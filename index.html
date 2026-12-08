@@ -297,10 +297,52 @@
     .fo02-head > div { border-right: none; border-bottom: 1px solid #0f172a; }
     .fo02-head > div:last-child { border-bottom: none; }
   }
+  #print-root { display: none; }
   @media print {
-    body * { visibility: hidden; }
-    #fo02-print-area, #fo02-print-area * { visibility: visible; }
-    #fo02-print-area { position: absolute; left: 0; top: 0; width: 100%; }
+    @page { size: A4 portrait; margin: 10mm; }
+    html, body {
+      background: #fff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    body.print-clean > *:not(#print-root) { display: none !important; }
+    body.print-clean #print-root {
+      display: block !important;
+      position: static !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #fff !important;
+    }
+    #print-root .fo02-paper {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+      border: 1.5px solid #0f172a !important;
+      padding: 10px 12px !important;
+      background: #fff !important;
+      color: #0f172a !important;
+      page-break-inside: avoid;
+    }
+    #print-root .fo02-head {
+      display: table !important;
+      width: 100% !important;
+      table-layout: fixed !important;
+      border: 1px solid #0f172a !important;
+      margin-bottom: 10px !important;
+    }
+    #print-root .fo02-head > div {
+      display: table-cell !important;
+      vertical-align: middle !important;
+      padding: 6px 8px !important;
+      border-right: 1px solid #0f172a !important;
+    }
+    #print-root .fo02-head > div:last-child { border-right: none !important; }
+    #print-root .fo02-tbl { width: 100% !important; border-collapse: collapse !important; }
+    #print-root .fo02-tbl th, #print-root .fo02-tbl td { border: 1px solid #0f172a !important; padding: 5px 7px !important; }
+    #print-root img { max-width: 100% !important; page-break-inside: avoid; }
   }
 
   /* Coherence Alerts & Traceability Badges */
@@ -2017,6 +2059,49 @@
   body.dark-mode .plus-item, body.dark-mode .machine-row-card { background: #1e293b; border-color: #334155; color: #f8fafc; }
   body.dark-mode .plus-item-left svg { stroke: #cbd5e1; }
   @media print { .bottom-nav, .plus-drawer, .plus-backdrop { display: none !important; } }
+
+  /* === KPI COCKPIT ORGANISE (TABS + SOUS-TABS + DRILL-DOWN) === */
+  .kpi-filter-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-top:8px; }
+  .kpi-filter-bar .field label { font-size:10.5px; margin-bottom:2px; }
+  .kpi-main-tabs { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin:10px 0 6px; }
+  .kpi-mtab {
+    flex:0 0 auto; padding:8px 13px; border-radius:10px; border:1.5px solid #cbd5e1;
+    background:#fff; color:#334155; font-size:12.5px; font-weight:800; cursor:pointer;
+    transition:all .15s ease;
+  }
+  .kpi-mtab.active { background:#1e3a8a; color:#fff; border-color:#1e3a8a; box-shadow:0 3px 10px rgba(30,58,138,.22); }
+  .kpi-sub-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .kpi-stab {
+    padding:6px 11px; border-radius:999px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:#475569; font-size:11.5px; font-weight:700; cursor:pointer;
+  }
+  .kpi-stab.active { background:#e0e7ff; color:#1e40af; border-color:#818cf8; font-weight:800; }
+  .kpi-formula { font-size:10.5px; color:#64748b; font-weight:700; margin-top:2px; }
+  .kpi-clickable { cursor:pointer; transition:transform .12s ease, filter .12s ease; }
+  .kpi-clickable:hover { filter:brightness(0.95); }
+  .kpi-bar-row {
+    display:grid; grid-template-columns:minmax(105px, 145px) 1fr auto;
+    align-items:center; gap:8px; padding:6px 8px; border-radius:8px; cursor:pointer;
+    border:1px solid transparent; transition:background .12s ease, border-color .12s ease;
+  }
+  .kpi-bar-row:hover, .kpi-bar-row.selected { background:#eef2ff; border-color:#a5b4fc; }
+  .kpi-bar-track { height:16px; background:#f1f5f9; border-radius:999px; overflow:hidden; position:relative; }
+  .kpi-bar-fill { height:100%; border-radius:999px; transition:width .25s ease; }
+  .kpi-drill-card {
+    margin-top:12px; border:1.5px solid #bfdbfe; background:#f8fafc; border-radius:12px; padding:12px;
+  }
+  .kpi-drill-row {
+    display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;
+    padding:8px 10px; background:#fff; border:1px solid #e2e8f0; border-radius:9px; margin-top:6px;
+  }
+  body.dark-mode .kpi-mtab { background:#1e293b; color:#e2e8f0; border-color:#334155; }
+  body.dark-mode .kpi-mtab.active { background:#2563eb; border-color:#2563eb; }
+  body.dark-mode .kpi-stab { background:#0f172a; color:#cbd5e1; border-color:#334155; }
+  body.dark-mode .kpi-stab.active { background:#1e3a8a; color:#fff; border-color:#3b82f6; }
+  body.dark-mode .kpi-bar-track { background:#334155; }
+  body.dark-mode .kpi-bar-row:hover, body.dark-mode .kpi-bar-row.selected { background:#1e293b; border-color:#3b82f6; }
+  body.dark-mode .kpi-drill-card { background:#0f172a; border-color:#1e3a8a; }
+  body.dark-mode .kpi-drill-row { background:#1e293b; border-color:#334155; }
 </style>
 </head>
 <body>
@@ -2779,152 +2864,99 @@
 
     <!-- TAB: DASHBOARD KPI -->
     <section id="view-dashboard" class="view">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <div class="d-subtabs" id="d-subtabs">
-          <button type="button" class="d-stab active" data-dtab="synthese">Synthèse</button>
-          <button type="button" class="d-stab" data-dtab="organes">Organes</button>
-          <button type="button" class="d-stab" data-dtab="actions">Actions &amp; Agents</button>
-          <button type="button" class="d-stab" data-dtab="zones">Zones &amp; Mois</button>
-          <button type="button" class="d-stab" data-dtab="chs">Accidents &amp; CHS</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <strong style="color:var(--navy);font-size:16px;">Bilan &amp; KPI Organisés</strong>
+          <div style="font-size:11px;color:var(--muted);" id="d-period-lbl">Toutes les dates (Global)</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm btn-primary" id="btn-dash-bilan">Bilan</button>
-          <button type="button" class="btn btn-sm btn-outline" id="btn-dash-xlsx"> .xlsx</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-dash-bilan">Bilan Slides / PDF</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-dash-xlsx">.xlsx</button>
         </div>
       </div>
 
-      <div class="card" style="padding:10px 14px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <div>
-            <strong style="color:var(--navy);font-size:13.5px;">Période Dashboard</strong>
-            <div style="font-size:11px;color:var(--muted);" id="d-period-lbl">Toutes les dates</div>
-          </div>
-          <div class="seg-group">
-            <button type="button" class="seg-btn active" id="btn-df-all">Tout</button>
-            <button type="button" class="seg-btn" id="btn-df-month">Mois</button>
-            <button type="button" class="seg-btn" id="btn-df-day">Jour</button>
+      <!-- FILTRES GLOBAUX -->
+      <div class="card" style="padding:10px 12px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong style="font-size:12.5px;color:var(--navy);">Filtres</strong>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span id="kpi-filter-badge" style="font-size:11px;color:#1e40af;font-weight:700;"></span>
+            <button type="button" class="btn btn-xs btn-outline" id="kpi-reset-filters">Réinitialiser</button>
           </div>
         </div>
-        <div id="d-filter-inputs" style="display:none;margin-top:10px;" class="grid-2">
-          <div class="field" id="df-month-wrap" style="display:none;">
-            <label for="d-filter-month">Choisir le Mois</label>
-            <input type="month" id="d-filter-month" class="input">
+        <div class="kpi-filter-bar">
+          <div class="field"><label for="kf-period">Période</label>
+            <select id="kf-period" class="select">
+              <option value="ALL">Année / Global (Tout)</option>
+              <option value="MONTH">Un mois précis</option>
+              <option value="QUARTER">Trimestre (3 mois)</option>
+              <option value="RANGE">Plage libre (Du... au...)</option>
+              <option value="DAY">Un jour précis</option>
+            </select>
           </div>
-          <div class="field" id="df-day-wrap" style="display:none;">
-            <label for="d-filter-day">Choisir le Jour</label>
-            <input type="date" id="d-filter-day" class="input">
+          <div class="field" id="kf-month-wrap" style="display:none;"><label for="kf-month">Mois</label><input type="month" id="kf-month" class="input"></div>
+          <div class="field" id="kf-quarter-wrap" style="display:none;"><label for="kf-quarter">Trimestre</label>
+            <select id="kf-quarter" class="select">
+              <option value="2026-Q4">T4 2026 (Oct–Déc)</option>
+              <option value="2026-Q3">T3 2026 (Jul–Sep)</option>
+              <option value="2026-Q2">T2 2026 (Avr–Jun)</option>
+              <option value="2026-Q1">T1 2026 (Jan–Mar)</option>
+              <option value="2027-Q1">T1 2027 (Jan–Mar)</option>
+            </select>
+          </div>
+          <div class="field" id="kf-from-wrap" style="display:none;"><label for="kf-from">Du</label><input type="date" id="kf-from" class="input"></div>
+          <div class="field" id="kf-to-wrap" style="display:none;"><label for="kf-to">Au</label><input type="date" id="kf-to" class="input"></div>
+          <div class="field" id="kf-day-wrap" style="display:none;"><label for="kf-day">Jour</label><input type="date" id="kf-day" class="input"></div>
+
+          <div class="field"><label for="kf-zone">Zone</label><select id="kf-zone" class="select"><option value="ALL">Toutes les zones</option></select></div>
+          <div class="field"><label for="kf-machine">Machine</label><select id="kf-machine" class="select"><option value="ALL">Toutes machines</option></select></div>
+          <div class="field"><label for="kf-canal">Canal</label>
+            <select id="kf-canal" class="select">
+              <option value="ALL">Tous canaux</option>
+              <option value="TECH">Agent Technique</option>
+              <option value="5S">Agent 5S</option>
+            </select>
+          </div>
+          <div class="field"><label for="kf-grav">Gravité</label>
+            <select id="kf-grav" class="select">
+              <option value="ALL">Toutes (MAJ + MIN)</option>
+              <option value="MAJ">MAJ uniquement</option>
+              <option value="MIN">MIN uniquement</option>
+            </select>
+          </div>
+          <div class="field"><label for="kf-shift">Shift / Poste</label>
+            <select id="kf-shift" class="select">
+              <option value="ALL">Tous shifts</option>
+              <option value="Jour">Jour (06h–22h)</option>
+              <option value="Nuit">Nuit (22h–06h)</option>
+            </select>
+          </div>
+          <div class="field"><label for="kf-nature">Nature</label>
+            <select id="kf-nature" class="select">
+              <option value="ALL">Toutes natures</option>
+              <option value="Corrective">Corrective</option>
+              <option value="Amélioration">Amélioration</option>
+            </select>
           </div>
         </div>
       </div>
 
-      <!-- SUBTAB 1: SYNTHÈSE -->
-      <div class="d-panel active" data-dpanel="synthese">
-        <div class="dash-score-card" id="d-score-hero"></div>
-        <div class="kpi-grid" id="d-kpis"></div>
-        <div class="card" style="padding:12px;">
-          <div class="card-header" style="margin-bottom:8px;">
-            <h2 class="card-title" style="font-size:13.5px;">Graphique Synthèse (Tournées &amp; Clôture Écarts)</h2>
-            <span class="card-code">Vue globale</span>
-          </div>
-          <div id="d-chart-synthese" class="svg-chart-box"></div>
-        </div>
-        <div class="d-ins-grid" id="d-top-insights"></div>
-        <div class="card" id="d-defis-card">
-          <div class="card-header" style="margin-bottom:8px;">
-            <h2 class="card-title">DÉFIS DU MOIS</h2>
-            <span class="card-code" id="d-defis-badge">En cours</span>
-          </div>
-          <div id="d-defis-list"></div>
-        </div>
+      <!-- 4 ONGLETS PRINCIPAUX -->
+      <div class="kpi-main-tabs" id="kpi-main-tabs">
+        <button type="button" class="kpi-mtab active" data-kmain="ecarts">Écarts &amp; Actions</button>
+        <button type="button" class="kpi-mtab" data-kmain="tournees">Tournées Terrain</button>
+        <button type="button" class="kpi-mtab" data-kmain="organes">Organes &amp; Levage</button>
+        <button type="button" class="kpi-mtab" data-kmain="permis">Travaux &amp; Permis / CHS</button>
       </div>
 
-      <!-- SUBTAB 2: ORGANES -->
-      <div class="d-panel" data-dpanel="organes">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Organes de Sécurité : Tournée (/4) vs Mensuel</h2>
-            <span class="card-code">Indicateur Croisé</span>
-          </div>
-          <div id="d-chart-organes" class="svg-chart-box"></div>
-          <details class="d-tbl-acc">
-            <summary>▸ Voir le tableau détaillé par machine</summary>
-            <div id="d-tbl-organes" class="dash-tbl-wrap"></div>
-          </details>
-        </div>
-      </div>
+      <!-- SOUS-ONGLETS DYNAMIQUES -->
+      <div class="kpi-sub-tabs" id="kpi-sub-tabs"></div>
 
-      <!-- SUBTAB 3: ACTIONS & AGENTS -->
-      <div class="d-panel" data-dpanel="actions">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Écarts &amp; Bons : Agent Technique vs Agent 5S</h2>
-            <span class="card-code">Plan d'Action</span>
-          </div>
-          <div id="d-chart-canaux" class="svg-chart-box"></div>
-          <details class="d-tbl-acc">
-            <summary>▸ Voir le tableau détaillé par canal</summary>
-            <div id="d-tbl-canaux" class="dash-tbl-wrap"></div>
-          </details>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Charge par Responsable (Ouverts / Soldés)</h2>
-            <span class="card-code">Cliquer pour filtrer</span>
-          </div>
-          <div id="d-agents-breakdown" style="display:flex;flex-direction:column;gap:7px;"></div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Corrective vs Amélioration / Prévention</h2>
-            <span class="card-code">Ajout / Fixation / Installation</span>
-          </div>
-          <div id="d-chart-nature" class="svg-chart-box"></div>
-        </div>
-      </div>
+      <!-- CONTENU GRAPHIQUE ACTIF -->
+      <div class="card" id="kpi-chart-card" style="padding:12px 14px;"></div>
 
-      <!-- SUBTAB 4: ZONES & MOIS -->
-      <div class="d-panel" data-dpanel="zones">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Performance Tournées SST par Zone</h2>
-            <span class="card-code">Objectif 90% / 100%</span>
-          </div>
-          <div id="d-chart-zones" class="svg-chart-box"></div>
-          <details class="d-tbl-acc">
-            <summary>▸ Voir le tableau détaillé par zone</summary>
-            <div id="d-tbl-zones" class="dash-tbl-wrap"></div>
-          </details>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Comparaison Mensuelle (Tournées &amp; Écarts)</h2>
-            <span class="card-code">Mois par Mois</span>
-          </div>
-          <div id="d-tbl-months" class="dash-tbl-wrap"></div>
-        </div>
-      </div>
-
-      <div class="d-panel" data-dpanel="chs">
-        <div class="kpi-grid" id="d-chs-kpis" style="margin-bottom:10px;"></div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Accidents, Soins &amp; Gravité (FO-04 / FO-21)</h2>
-            <button type="button" class="btn btn-sm btn-danger" onclick="goToTab('fo04')">+ Nouveau FO-04</button>
-          </div>
-          <div id="d-chart-chs-grav" class="svg-chart-box"></div>
-        </div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Jours d'arrêt &amp; Cas CHS par Zone / Filière</h2>
-            <span class="card-code">PS-01/FO-04</span>
-          </div>
-          <div id="d-chart-chs-zones" class="svg-chart-box"></div>
-          <details class="d-tbl-acc">
-            <summary>▸ Voir le tableau détaillé des dossiers CHS (FO-04)</summary>
-            <div id="d-tbl-chs" class="dash-tbl-wrap"></div>
-          </details>
-        </div>
-      </div>
+      <!-- TABLEAU DRILL-DOWN INTERACTIF -->
+      <div id="kpi-drilldown-wrap"></div>
     </section>
 
     <!-- TAB 4: HISTORIQUE & EXPORT EXCEL -->
@@ -3169,6 +3201,35 @@
         </select>
       </div>
     </div>
+    <div class="field" id="m-ec-emplacement-wrap" style="margin-top:8px;">
+      <label for="m-ec-emplacement">Emplacement / Composant machine (Dérouleur, Enrouleur, Soleil...)</label>
+      <input type="text" id="m-ec-emplacement" class="input" list="m-ec-emplacement-list" placeholder="Ex: Dérouleur 1, Enrouleur 1 côté gauche, Soleil, Rubaneuse...">
+      <datalist id="m-ec-emplacement-list">
+        <option value="Dérouleur">
+        <option value="Dérouleur 1">
+        <option value="Dérouleur 2">
+        <option value="Dérouleur côté gauche">
+        <option value="Dérouleur côté droit">
+        <option value="Dérouleur 1 côté gauche">
+        <option value="Dérouleur 1 côté droit">
+        <option value="Dérouleur 2 côté gauche">
+        <option value="Dérouleur 2 côté droit">
+        <option value="Enrouleur">
+        <option value="Enrouleur 1">
+        <option value="Enrouleur 2">
+        <option value="Enrouleur côté gauche">
+        <option value="Enrouleur côté droit">
+        <option value="Enrouleur 1 côté gauche">
+        <option value="Enrouleur 1 côté droit">
+        <option value="Enrouleur 2 côté gauche">
+        <option value="Enrouleur 2 côté droit">
+        <option value="Soleil">
+        <option value="Rubaneuse">
+        <option value="Passerelle / Parties tournantes">
+        <option value="Armoire électrique">
+        <option value="Palan / Levage">
+      </datalist>
+    </div>
     <div class="field" id="m-ec-organe-wrap" style="margin-top:8px;">
       <label for="m-ec-organe">Organe &amp; Emplacement précis (FC-60 à FC-64)</label>
       <select id="m-ec-organe" class="select"></select>
@@ -3237,7 +3298,7 @@
       <strong id="fo02-modal-title" style="color:var(--navy);font-size:15px;">Aperçu Officiel IMACAB &bull; PS-01/FO-02 v07</strong>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button type="button" class="btn btn-sm btn-green" id="btn-modal-docx-fo02">Word (.docx)</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btn-print-fo02">Imprimer / PDF</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-print-fo02">Télécharger / Imprimer PDF</button>
         <button type="button" class="btn btn-sm btn-outline" id="btn-modal-share-fo02">Partager / OneDrive</button>
         <button type="button" class="btn btn-sm btn-outline" id="btn-close-fo02">Fermer</button>
       </div>
@@ -3252,7 +3313,7 @@
       <strong style="color:var(--navy);font-size:16px;">Aperçu Officiel PS-01/FO-04 v03 (2 Pages)</strong>
       <div style="display:flex;gap:6px;">
         <button type="button" class="btn btn-sm btn-green" id="btn-modal-docx-fo04">Word (.docx)</button>
-        <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">Imprimer / PDF</button>
+        <button type="button" class="btn btn-sm btn-primary" onclick="printElementClean('#fo04-print-area')">Télécharger / Imprimer PDF</button>
         <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('fo04-modal').classList.remove('open')">✕ Fermer</button>
       </div>
     </div>
@@ -4788,21 +4849,60 @@
 
   try { history.replaceState({ tab: state.tab || 'home', m: null }, ''); } catch (e) {}
 
+  function isOverlayOpen(el) {
+    if (!el) return false;
+    return el.classList.contains('open') || el.style.display === 'flex';
+  }
   function closeTopOverlayIfAny() {
     const confirmM = document.getElementById('app-confirm-modal');
-    if (confirmM && confirmM.style.display === 'flex') { confirmM.style.display = 'none'; return true; }
+    if (isOverlayOpen(confirmM)) { confirmM.style.display = 'none'; confirmM.classList.remove('open'); return true; }
+    const photoLb = document.getElementById('photo-lightbox');
+    if (isOverlayOpen(photoLb)) { photoLb.classList.remove('open'); photoLb.style.display = ''; return true; }
+    const fo04M = document.getElementById('fo04-modal');
+    if (isOverlayOpen(fo04M)) { fo04M.classList.remove('open'); return true; }
+    const fo02M = document.getElementById('fo02-modal');
+    if (isOverlayOpen(fo02M)) { fo02M.classList.remove('open'); return true; }
+    const bilanM = document.getElementById('bilan-modal');
+    if (isOverlayOpen(bilanM)) { bilanM.classList.remove('open'); return true; }
+    const ecartM = document.getElementById('ecart-modal');
+    if (isOverlayOpen(ecartM)) { ecartM.classList.remove('open'); return true; }
     const plusD = document.getElementById('plus-drawer');
-    if (plusD && plusD.classList.contains('open')) { plusD.classList.remove('open'); return true; }
-    const ecM = document.getElementById('ec-modal');
-    if (ecM && ecM.style.display === 'flex') { ecM.style.display = 'none'; return true; }
-    const lb = document.getElementById('lightbox');
-    if (lb && lb.classList.contains('open')) { lb.classList.remove('open'); return true; }
+    if (isOverlayOpen(plusD)) {
+      plusD.classList.remove('open');
+      document.getElementById('plus-backdrop')?.classList.remove('open');
+      return true;
+    }
     return false;
   }
 
+  // Push a history entry whenever any modal/drawer opens so Android hardware Back closes it cleanly
+  (function setupAndroidBackForOverlays() {
+    try {
+      if (!history.state) history.replaceState({ tab: state.tab || 'home', m: null }, '');
+    } catch (e) {}
+    const overlayIds = ['app-confirm-modal', 'photo-lightbox', 'fo04-modal', 'fo02-modal', 'bilan-modal', 'ecart-modal', 'plus-drawer'];
+    const wasOpenMap = {};
+    const observer = new MutationObserver(() => {
+      overlayIds.forEach(id => {
+        const el = document.getElementById(id);
+        const nowOpen = isOverlayOpen(el);
+        if (nowOpen && !wasOpenMap[id]) {
+          try { history.pushState({ overlay: id, tab: state.tab, m: selectedMachineDetail }, ''); } catch (e) {}
+        }
+        wasOpenMap[id] = nowOpen;
+      });
+    });
+    overlayIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        wasOpenMap[id] = isOverlayOpen(el);
+        observer.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+      }
+    });
+  })();
+
   window.addEventListener('popstate', e => {
     if (closeTopOverlayIfAny()) {
-      try { history.pushState({ tab: state.tab, m: selectedMachineDetail }, ''); } catch (err) {}
       return;
     }
     const st = e.state;
@@ -4816,6 +4916,11 @@
       return;
     }
     selectedMachineDetail = null;
+    if (st && st.tab === state.tab && !st.m && navStack.length) {
+      const prev = navStack.pop();
+      goToTab(prev || 'home', false);
+      return;
+    }
     const t = (st && st.tab) ? st.tab : (navStack.length ? navStack.pop() : 'home');
     if (st && st.tab && navStack.length) navStack.pop();
     goToTab(t, false);
@@ -7546,6 +7651,8 @@
     if (src.canal) document.getElementById('m-ec-canal').value = isTechCanal(src.canal) ? 'Agent Technique' : src.canal;
     document.getElementById('m-ec-grav').value = src.gravite || inferGravite(document.getElementById('m-ec-crit').value, '');
     populateModalZones(src.zone || '', src.machine || '');
+    const empInp = document.getElementById('m-ec-emplacement');
+    if (empInp) empInp.value = src.emplacement || '';
     document.getElementById('m-ec-desc').value = src.desc || '';
     document.getElementById('m-ec-risque').value = src.risque || '';
     document.getElementById('m-ec-cause').value = src.cause || '';
@@ -7583,6 +7690,7 @@
     const canal = isTechCanal(rawCanal) ? formatCanalTech(machVal) : rawCanal;
     const critVal = document.getElementById('m-ec-crit').value;
     const orgInput = document.getElementById('m-ec-organe').value || '';
+    const empInput = (document.getElementById('m-ec-emplacement')?.value || '').trim();
     const dateVal = document.getElementById('m-ec-date').value || TODAY;
     const descVal = document.getElementById('m-ec-desc').value.trim() || 'Écart signalé sur terrain';
     const risqueVal = document.getElementById('m-ec-risque').value.trim() || 'Exposition opérateur à un risque SST';
@@ -7604,6 +7712,10 @@
       targetEc.critCat = critVal;
       if (orgInput) {
         targetEc.organe = orgInput.toLowerCase().includes('interrupteur') ? 'Interrupteur de sécurité' : "Arrêt d'urgence";
+      }
+      if (empInput) {
+        targetEc.emplacement = empInput;
+      } else if (orgInput) {
         targetEc.emplacement = orgInput;
       }
       targetEc.gravite = gravVal;
@@ -7622,7 +7734,8 @@
       const enq = hasAnyPh ? ensureLinkedEnqueteForEcart(targetEc) : findLinkedEnqueteForEcart(targetEc);
       if (enq) {
         enq.date = dateVal;
-        enq.zone = `${machVal} (${zoneVal})`;
+        enq.zone = (targetEc.emplacement ? `${machVal} — ${targetEc.emplacement} (${zoneVal})` : `${machVal} (${zoneVal})`);
+        enq.emplacement = targetEc.emplacement || '';
         enq.desc = descVal;
         enq.causes = causeVal;
         enq.bon = bon;
@@ -7768,7 +7881,7 @@
     if (fZone) rows = rows.filter(x =>x.zone === fZone);
     if (q) {
       rows = rows.filter(x => (
-        (x.machine || '') + ' ' + (x.zone || '') + ' ' + (x.bon || '') + ' ' + (x.desc || '') + ' ' + (x.critCat || '') + ' ' + (x.action || '')
+        (x.machine || '') + ' ' + (x.zone || '') + ' ' + (x.emplacement || '') + ' ' + (x.organe || '') + ' ' + (x.bon || '') + ' ' + (x.desc || '') + ' ' + (x.critCat || '') + ' ' + (x.action || '')
       ).toLowerCase().includes(q));
     }
     if (sortBy === 'asc') rows.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
@@ -7789,6 +7902,7 @@
           <div class="hist-top" style="align-items:center;">
             <strong>${escXml(ec.machine)} (${escXml(ec.zone)}) &bull; ${fmtFrDate(ec.date)}</strong>
           </div>
+          ${ec.emplacement ? `<div style="font-size:12px;font-weight:800;color:#1e40af;margin-top:3px;">Emplacement : ${escXml(ec.emplacement)}${ec.organe ? ' <span style="font-weight:600;color:#475569;">(' + escXml(ec.organe) + ')</span>' : ''}</div>` : (ec.organe ? `<div style="font-size:12px;font-weight:700;color:#475569;margin-top:3px;">Composant : ${escXml(ec.organe)}</div>` : '')}
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
             <span class="badge ${(ec.gravite || inferGravite(ec.critCat, ec.organe)) === 'MAJ' ? 'badge-ko' : 'badge-warn'}">${escXml(ec.gravite || inferGravite(ec.critCat, ec.organe))}</span>
             ${inferActionNature(ec) === 'Amélioration' ? '<span class="badge" style="background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;">Amélioration</span>' : ''}
@@ -7825,6 +7939,7 @@
           <button type="button" class="btn btn-xs btn-outline" style="color:#4F46E5;border-color:#C7D2FE;" data-ec-edit="${ec.id}">Modifier</button>
           <button type="button" class="btn btn-xs btn-outline" style="color:#15803d;border-color:#86efac;" data-ec-wa="${ec.id}">WhatsApp</button>
           <button type="button" class="btn btn-xs btn-outline" data-ec-fo02="${ec.id}">Ouvrir FO-02</button>
+          <button type="button" class="btn btn-xs btn-primary" data-ec-pdf="${ec.id}">Télécharger PDF</button>
           <button type="button" class="btn btn-xs btn-outline" style="color:#DC2626;border-color:#FECACA;" data-ec-del="${ec.id}">Supprimer</button>
         </div>
         ${ec._justClosed ? `
@@ -8008,6 +8123,7 @@
           <button type="button" class="btn btn-xs btn-outline" style="color:#4F46E5;border-color:#C7D2FE;" data-real-edit="${ec.id}">Modifier</button>
           <button type="button" class="btn btn-xs btn-outline" style="color:#15803d;border-color:#86efac;" data-real-wa="${ec.id}">WhatsApp</button>
           <button type="button" class="btn btn-xs btn-teal" data-real-preuve="${ec.id}">Avant / Après</button>
+          <button type="button" class="btn btn-xs btn-primary" data-real-pdf="${ec.id}">Télécharger PDF</button>
           ${hasSigned
             ? `<button type="button" class="btn btn-xs btn-green" data-real-zoom-signed="${ec.id}">Voir FO-02 Signée</button>
                <button type="button" class="btn btn-xs btn-outline" data-real-sign-cam="${ec.id}">↻ Reprendre</button>
@@ -8072,6 +8188,12 @@
     const edBtn = e.target.closest('[data-real-edit]');
     if (edBtn) {
       openEcartModal({ editId: edBtn.dataset.realEdit });
+      return;
+    }
+    const realPdfB = e.target.closest('[data-real-pdf]');
+    if (realPdfB) {
+      const ec = (db.ecarts || []).find(x => x.id === realPdfB.dataset.realPdf);
+      if (ec) openEcartPdf(ec);
       return;
     }
     const pBtn = e.target.closest('[data-real-preuve]');
@@ -8247,6 +8369,12 @@
       openEcartModal({ editId: ecEdBtn.dataset.ecEdit });
       return;
     }
+    const ecPdfBtn = e.target.closest('button[data-ec-pdf]');
+    if (ecPdfBtn) {
+      const ec = (db.ecarts || []).find(x => x.id === ecPdfBtn.dataset.ecPdf);
+      if (ec) openEcartPdf(ec);
+      return;
+    }
     const fo02Btn = e.target.closest('button[data-ec-fo02]');
     if (fo02Btn) {
       const ec = db.ecarts.find(x =>x.id === fo02Btn.dataset.ecFo02);
@@ -8353,692 +8481,566 @@
     return true;
   }
 
-  function renderDashboard() {
-    const pLbl = state.dMode === 'ALL' ? 'Toutes les dates (Global)'
-      : (state.dMode === 'MONTH' ? 'Mois : ' + state.dMonth : 'Jour : ' + fmtFrDate(state.dDay));
-    document.getElementById('d-period-lbl').textContent = pLbl;
+  const kpiUiState = {
+    mainTab: 'ecarts',
+    subTab: 'donut',
+    drill: null
+  };
+  const KPI_SUBTABS = {
+    ecarts: [
+      { id: 'donut', label: 'Statut & Gravité (Donut)' },
+      { id: 'zones_canaux', label: 'Zones & Canaux (Barres)' },
+      { id: 'evolution', label: 'Évolution Mensuelle' }
+    ],
+    tournees: [
+      { id: 'zones_pct', label: 'Conformité par Zone (%)' },
+      { id: 'top5_nc', label: 'Top 5 Non-Conformités' }
+    ],
+    organes: [
+      { id: 'org_vs_pal', label: 'Organes vs Palans (%)' },
+      { id: 'machines_ctrl', label: 'Machines Contrôlées' }
+    ],
+    permis: [
+      { id: 'permis_type', label: 'Permis par Type (FO-21)' },
+      { id: 'chs_fo04', label: 'Accidents & CHS (FO-04)' }
+    ]
+  };
 
-    const fTour = (db.tournees || []).filter(x =>matchPeriod(x.date));
-    const fOrg = (db.organes || []).filter(x =>matchPeriod(x.date));
-    const fEc = (db.ecarts || []).filter(x =>matchPeriod(x.date));
-
-    const avgT = fTour.length ? +(fTour.reduce((s, x) =>s + x.pct, 0) / fTour.length).toFixed(1) : 0;
-    const avgO = fOrg.length ? +(fOrg.reduce((s, x) =>s + x.pct, 0) / fOrg.length).toFixed(1) : 0;
-    const ecReal = fEc.filter(x =>x.statut === 'Réalisé').length;
-    const ecCloture = fEc.length ? Math.round(ecReal * 100 / fEc.length) : 100;
-    const ecNuit = fEc.filter(x =>x.statut.includes('Attente')).length;
-
-    document.getElementById('d-kpis').innerHTML = `
-      <div class="kpi-box"><div class="kpi-val">${fTour.length ? avgT + '%' : '—'}</div><div class="kpi-lbl">Moy. Tournées (${fTour.length})</div></div>
-      <div class="kpi-box"><div class="kpi-val" style="color:var(--indigo);">${fOrg.length ? avgO + '%' : '—'}</div><div class="kpi-lbl">Moy. Organes (${fOrg.length})</div></div>
-      <div class="kpi-box"><div class="kpi-val" style="color:var(--green);">${fEc.length ? ecCloture + '%' : '—'}</div><div class="kpi-lbl">Clôture Écarts (${fEc.length})</div></div>
-      <div class="kpi-box"><div class="kpi-val" style="color:var(--red);">${ecNuit}</div><div class="kpi-lbl">Attente Bon (Nuit)</div></div>
-    `;
-
-    // OSS-style Score Ring Hero & Défis du mois
-    const avgPal = (db.palans || []).length ? Math.round(db.palans.reduce((s, x) =>s + x.pct, 0) / db.palans.length) : 100;
-    const scoreGlobal = Math.round((avgT * 0.35) + (avgO * 0.3) + (avgPal * 0.15) + (ecCloture * 0.2));
-    const scoreLbl = scoreGlobal >= 85 ? 'Excellent' : (scoreGlobal >= 65 ? 'Correct' : 'À améliorer');
-    const r = 44, circ = 2 * Math.PI * r, offset = circ - (scoreGlobal / 100) * circ;
-    const majOpenCnt = fEc.filter(x =>x.statut !== 'Réalisé' && (x.gravite || inferGravite(x.critCat, x.organe)) === 'MAJ').length;
-    const heroEl = document.getElementById('d-score-hero');
-    if (heroEl) {
-      heroEl.innerHTML = `
-        <div class="dash-ring-row">
-          <div class="dash-ring-wrap">
-            <svg width="108" height="108" viewBox="0 0 108 108">
-              <circle cx="54" cy="54" r="${r}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="10"/>
-              <circle cx="54" cy="54" r="${r}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"
-                stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" transform="rotate(-90 54 54)"/>
-            </svg>
-            <div class="dash-ring-val">${scoreGlobal}</div>
-          </div>
-          <div style="flex:1;min-width:180px;">
-            <div style="font-size:13px;opacity:0.9;">Score SST du jour</div>
-            <div style="font-family:Georgia,serif;font-size:26px;font-weight:700;line-height:1.15;">${scoreLbl}</div>
-            <div style="margin-top:6px;background:rgba(255,255,255,0.16);padding:6px 12px;border-radius:10px;font-size:12.5px;display:inline-block;">
-              ${fTour.length} tournée(s) &bull; ${fOrg.length} organe(s) &bull; ${fEc.length} écart(s)
-            </div>
-          </div>
-        </div>
-        <div class="subpill-row">
-          <div class="subpill"><span class="subpill-num" style="background:#DBEAFE;color:#1D4ED8;">${Math.round(avgT)}%</span>Tournées</div>
-          <div class="subpill"><span class="subpill-num" style="background:#DCFCE7;color:#15803D;">${Math.round(avgO)}%</span>Organes</div>
-          <div class="subpill"><span class="subpill-num" style="background:#FEF3C7;color:#B45309;">${avgPal}%</span>Palans</div>
-          <div class="subpill"><span class="subpill-num" style="background:${ecCloture>=70?'#DCFCE7':'#FEE2E2'};color:${ecCloture>=70?'#15803D':'#DC2626'};">${ecCloture}%</span>Clôture</div>
-        </div>
-        ${majOpenCnt ? `<div class="oss-darija-bar" style="margin-top:14px;" onclick="document.querySelector('[data-home-go=ecarts]')?.click()">
-          <span>${majOpenCnt} écart(s) MAJ ouvert(s) — هادو الأولوية</span>
-          <span style="background:#fff;color:#1E3A8A;padding:4px 10px;border-radius:999px;font-size:12px;">‹ Écarts</span>
-        </div>` : ''}`;
+  function kpiMatchDate(d) {
+    if (!d) return false;
+    const mode = document.getElementById('kf-period')?.value || 'ALL';
+    if (mode === 'ALL') return true;
+    if (mode === 'MONTH') {
+      const m = document.getElementById('kf-month')?.value;
+      return !m || String(d).startsWith(m);
     }
-    const synChartEl = document.getElementById('d-chart-synthese');
-    if (synChartEl) {
-      const ecTot = fEc.length || 1;
-      const pctClose = Math.round((ecReal * 100) / ecTot);
-      const bars = [
-        { lbl: 'Tournées SST', val: Math.round(avgT), col: '#2563EB' },
-        { lbl: 'Organes (/4)', val: Math.round(avgO), col: '#0D9488' },
-        { lbl: 'Clôture Écarts', val: pctClose, col: '#059669' }
-      ];
-      synChartEl.innerHTML = `<svg viewBox="0 0 360 118" style="width:100%;height:auto;display:block;">
-        ${bars.map((b, i) => {
-          const y = 12 + i * 36;
-          const w = Math.max(4, Math.round((b.val / 100) * 195));
-          return `<text x="6" y="${y + 16}" font-size="11.5" font-weight="700" fill="#334155">${b.lbl}</text>
-            <rect x="115" y="${y + 3}" width="195" height="16" rx="8" fill="#E2E8F0"/>
-            <rect x="115" y="${y + 3}" width="${w}" height="16" rx="8" fill="${b.col}"/>
-            <text x="318" y="${y + 15}" font-size="11.5" font-weight="800" fill="${b.col}">${b.val}%</text>`;
-        }).join('')}
-      </svg>`;
+    if (mode === 'DAY') {
+      const day = document.getElementById('kf-day')?.value;
+      return !day || d === day;
     }
-    const insEl = document.getElementById('d-top-insights');
-    if (insEl) {
-      const openEc = fEc.filter(x =>x.statut !== 'Réalisé');
-      const machMap = {};
-      openEc.forEach(x => {
-        const k = x.machine || 'Autre';
-        if (!machMap[k]) machMap[k] = { machine: k, zone: x.zone || '', open: 0, maj: 0 };
-        machMap[k].open++;
-        if ((x.gravite || inferGravite(x.critCat, x.organe)) === 'MAJ') machMap[k].maj++;
-      });
-      const topMach = Object.values(machMap).sort((a, b) => (b.maj * 10 + b.open) - (a.maj * 10 + a.open)).slice(0, 4);
-
-      const agMap = {};
-      fEc.forEach(x => {
-        const k = isTechCanal(x.canal) ? ('Tech : ' + (getAgentTechniqueForMachine(x.machine) || 'Maintenance')) : 'Agent 5S';
-        if (!agMap[k]) agMap[k] = { label: k, open: 0, closed: 0, is5s: !isTechCanal(x.canal) };
-        if (x.statut === 'Réalisé') agMap[k].closed++;
-        else agMap[k].open++;
-      });
-      const agList = Object.values(agMap).sort((a, b) =>b.open - a.open);
-
-      insEl.innerHTML = `
-        <div class="card" style="padding:12px;">
-          <div class="card-header" style="margin-bottom:8px;">
-            <h2 class="card-title" style="font-size:13.5px;">Top Machines à suivre</h2>
-            <span class="card-code">${openEc.length} ouvert(s)</span>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            ${topMach.length ? topMach.map(m => `
-              <div class="d-ins-row" data-d-go-ec="${m.is5s ? '5S' : 'ALL'}">
-                <div><strong style="font-size:12.5px;">${escXml(m.machine)}</strong> <span style="font-size:11px;color:var(--muted);">(${escXml(m.zone)})</span></div>
-                <div style="display:flex;gap:4px;">
-                  ${m.maj ? `<span class="badge badge-ko">${m.maj} MAJ</span>` : ''}
-                  <span class="badge badge-warn">${m.open} ouvert(s)</span>
-                </div>
-              </div>`).join('') : '<div style="font-size:12px;color:var(--green);font-weight:700;">Aucun écart ouvert sur la période !</div>'}
-          </div>
-        </div>
-        <div class="card" style="padding:12px;">
-          <div class="card-header" style="margin-bottom:8px;">
-            <h2 class="card-title" style="font-size:13.5px;">Charge par Responsable</h2>
-            <span class="card-code">Ouverts / Soldés</span>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            ${agList.length ? agList.map(a => `
-              <div class="d-ins-row" data-d-go-ec="${a.is5s ? '5S' : 'TECH'}">
-                <strong style="font-size:12.5px;">${escXml(a.label)}</strong>
-                <div style="display:flex;gap:4px;">
-                  <span class="badge ${a.open ? 'badge-ko' : 'badge-ok'}">${a.open} ouv.</span>
-                  <span class="badge badge-ok">${a.closed} sold.</span>
-                </div>
-              </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">Aucune donnée sur la période.</div>'}
-          </div>
-        </div>`;
-      const abEl = document.getElementById('d-agents-breakdown');
-      if (abEl) {
-        abEl.innerHTML = agList.length ? agList.map(a => `
-          <div class="d-ins-row" data-d-go-ec="${a.is5s ? '5S' : 'TECH'}">
-            <strong style="font-size:13px;">${escXml(a.label)}</strong>
-            <div style="display:flex;gap:5px;">
-              <span class="badge ${a.open ? 'badge-ko' : 'badge-ok'}">${a.open} ouvert(s)</span>
-              <span class="badge badge-ok">${a.closed} réalisé(s)</span>
-            </div>
-          </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">Aucune donnée.</div>';
-      }
+    if (mode === 'RANGE') {
+      const f = document.getElementById('kf-from')?.value;
+      const t = document.getElementById('kf-to')?.value;
+      if (f && d < f) return false;
+      if (t && d > t) return false;
+      return true;
     }
-    const defisEl = document.getElementById('d-defis-list');
-    if (defisEl) {
-      const defis = [
-        { lbl: 'Clôturer 5 écart(s)', cur: ecReal, max: 5, col: '#059669' },
-        { lbl: 'Réaliser 10 tournées SST', cur: fTour.length, max: 10, col: '#2563EB' },
-        { lbl: '0 écart en attente Nuit', cur: ecNuit === 0 ? 1 : 0, max: 1, col: ecNuit === 0 ? '#059669' : '#DC2626', txt: ecNuit === 0 ? 'Atteint' : `${ecNuit} en attente` }
-      ];
-      defisEl.innerHTML = defis.map(d => {
-        const pct = Math.min(100, Math.round(d.cur * 100 / d.max));
-        return `<div class="defi-row">
-          <div class="defi-top"><span>${pct >= 100 ? '' : '⬜ '}${d.lbl}</span><span>${d.txt || (d.cur + ' / ' + d.max)}</span></div>
-          <div class="defi-bar-bg"><div class="defi-bar-fill" style="width:${pct}%;background:${d.col};"></div></div>
-        </div>`;
-      }).join('');
+    if (mode === 'QUARTER') {
+      const qv = document.getElementById('kf-quarter')?.value || '';
+      const [yr, q] = qv.split('-');
+      if (!yr || !String(d).startsWith(yr)) return false;
+      const mo = parseInt(String(d).slice(5, 7), 10);
+      if (q === 'Q1') return mo >= 1 && mo <= 3;
+      if (q === 'Q2') return mo >= 4 && mo <= 6;
+      if (q === 'Q3') return mo >= 7 && mo <= 9;
+      if (q === 'Q4') return mo >= 10 && mo <= 12;
     }
-
-    // 1. Cross-linked Organes: Tournée vs Mensuel
-    const zonesOrg = ['Armure', 'Assemblage', 'Dévidage', 'Isolation', 'Gainage'];
-    const crossRows = zonesOrg.map(zName => {
-      const tRows = fTour.filter(t =>t.zone === zName);
-      const tOrgVals = tRows.map(t => {
-        if (typeof t.orgPct === 'number') return t.orgPct;
-        const m = (t.obs || '').match(/organes\s*s[ée]cu\s*=\s*(\d)/i);
-        return m ? Math.round(Number(m[1]) * 100 / 4) : 100;
-      });
-      const oRows = fOrg.filter(o => {
-        const oz = (o.zone || '').toLowerCase();
-        if (zName === 'Dévidage') return oz.includes('dévidage') || oz.includes('nicoletti');
-        return oz.includes(zName.toLowerCase());
-      });
-      const tPct = tOrgVals.length ? Math.round(tOrgVals.reduce((s, v) =>s + v, 0) / tOrgVals.length) : 0;
-      const oPct = oRows.length ? Math.round(oRows.reduce((s, x) =>s + x.pct, 0) / oRows.length) : 0;
-      const openCnt = fEc.filter(e =>e.statut !== 'Réalisé' && e.zone.toLowerCase().includes(zName.toLowerCase()) && e.critCat === 'Organes de sécurité').length;
-      return { zName, tPct, oPct, tCnt: tRows.length, oCnt: oRows.length, openCnt };
-    });
-
-    const w1 = 560, h1 = 190, barW = 24;
-    const bars1 = crossRows.map((r, i) => {
-      const gx = 55 + i * 100;
-      const hT = Math.round(r.tPct * 1.25);
-      const hO = Math.round(r.oPct * 1.25);
-      return `
-        <rect x="${gx}" y="${145 - hT}" width="${barW}" height="${hT}" rx="4" fill="#3730a3"/>
-        <text x="${gx + 12}" y="${140 - hT}" font-size="10" font-weight="700" text-anchor="middle" fill="#1e1b4b">${r.tCnt ? r.tPct + '%' : '—'}</text>
-        <rect x="${gx + 28}" y="${145 - hO}" width="${barW}" height="${hO}" rx="4" fill="#0d9488"/>
-        <text x="${gx + 40}" y="${140 - hO}" font-size="10" font-weight="700" text-anchor="middle" fill="#0f766e">${r.oCnt ? r.oPct + '%' : '—'}</text>
-        <text x="${gx + 26}" y="164" font-size="11" font-weight="700" text-anchor="middle" fill="#334155">${r.zName}</text>
-      `;
-    }).join('');
-    document.getElementById('d-chart-organes').innerHTML = `
-      <svg viewBox="0 0 ${w1} ${h1}" style="width:100%;max-width:640px;height:auto;">
-        <line x1="35" y1="145" x2="${w1 - 15}" y2="145" stroke="#cbd5e1" stroke-width="1"/>
-        <line x1="35" y1="20" x2="${w1 - 15}" y2="20" stroke="#e2e8f0" stroke-dasharray="4 4"/>
-        <text x="8" y="24" font-size="10" fill="#64748b">100%</text>
-        ${bars1}
-        <rect x="140" y="175" width="12" height="10" rx="2" fill="#3730a3"/><text x="156" y="184" font-size="10" font-weight="700" fill="#1e1b4b">Tournée (Crit. Organes /4)</text>
-        <rect x="295" y="175" width="12" height="10" rx="2" fill="#0d9488"/><text x="311" y="184" font-size="10" font-weight="700" fill="#0f766e">Mensuel Organes (FC-60..64)</text>
-      </svg>`;
-
-    document.getElementById('d-tbl-organes').innerHTML = `
-      <table class="dash-tbl">
-        <thead><tr><th>Zone</th><th>Tournée (/4)</th><th>Mensuel</th><th>Arrêt d'urgence ouv.</th><th>État</th></tr></thead>
-        <tbody>${crossRows.map(r => `<tr>
-          <td><strong>${r.zName}</strong></td>
-          <td>${r.tCnt ? r.tPct + '%' : '—'}</td>
-          <td>${r.oCnt ? r.oPct + '%' : '—'}</td>
-          <td>${r.openCnt}</td>
-          <td><span class="badge ${r.openCnt === 0 ? 'badge-ok' : 'badge-warn'}">${r.openCnt === 0 ? 'OK' : r.openCnt + " Arrêt d'urgence"}</span></td>
-        </tr>`).join('')}</tbody>
-      </table>`;
-
-    // 2. Agent Technique vs Agent 5S
-    const canaux = ['Agent Technique', 'Agent 5S'];
-    const cStats = canaux.map(c => {
-      const sub = fEc.filter(e =>c === 'Agent Technique' ? isTechCanal(e.canal) : e.canal === c);
-      const att = sub.filter(e =>e.statut.includes('Attente')).length;
-      const enc = sub.filter(e =>e.statut === 'Bon en cours').length;
-      const rea = sub.filter(e =>e.statut === 'Réalisé').length;
-      const tot = sub.length;
-      const pct = tot ? Math.round(rea * 100 / tot) : 100;
-      return { c, att, enc, rea, tot, pct };
-    });
-    const maxC = Math.max(1, ...cStats.map(x =>x.tot));
-    const barsC = cStats.map((x, i) => {
-      const y = 24 + i * 48;
-      const wAtt = Math.round(x.att / maxC * 280);
-      const wEnc = Math.round(x.enc / maxC * 280);
-      const wRea = Math.round(x.rea / maxC * 280);
-      return `
-        <text x="10" y="${y + 18}" font-size="12" font-weight="700" fill="#1e1b4b">${x.c}</text>
-        <rect x="145" y="${y + 4}" width="${wAtt}" height="20" fill="#dc2626"/>
-        <rect x="${145 + wAtt}" y="${y + 4}" width="${wEnc}" height="20" fill="#d97706"/>
-        <rect x="${145 + wAtt + wEnc}" y="${y + 4}" width="${wRea}" height="20" fill="#059669"/>
-        <text x="${155 + wAtt + wEnc + wRea}" y="${y + 18}" font-size="11" font-weight="700" fill="#334155">${x.tot} (${x.att} Nuit)</text>
-      `;
-    }).join('');
-    document.getElementById('d-chart-canaux').innerHTML = `
-      <svg viewBox="0 0 560 135" style="width:100%;max-width:640px;height:auto;">
-        ${barsC}
-        <rect x="145" y="116" width="10" height="10" fill="#dc2626"/><text x="159" y="125" font-size="10" font-weight="700" fill="#991b1b">Attente Bon (Nuit)</text>
-        <rect x="275" y="116" width="10" height="10" fill="#d97706"/><text x="289" y="125" font-size="10" font-weight="700" fill="#92400e">Bon en cours</text>
-        <rect x="380" y="116" width="10" height="10" fill="#059669"/><text x="394" y="125" font-size="10" font-weight="700" fill="#065f46">Réalisé</text>
-      </svg>`;
-    document.getElementById('d-tbl-canaux').innerHTML = `
-      <table class="dash-tbl">
-        <thead><tr><th>Canal</th><th>Nuit</th><th>En cours</th><th>Réalisé</th><th>Total</th><th>Clôture</th></tr></thead>
-        <tbody>${cStats.map(x => `<tr>
-          <td><strong>${x.c}</strong></td><td>${x.att}</td><td>${x.enc}</td><td>${x.rea}</td><td>${x.tot}</td><td><strong>${x.pct}%</strong></td>
-        </tr>`).join('')}</tbody>
-      </table>`;
-
-    // 3. Zones Performance vs Objectif
-    const zStats = ZONES_TOURNEE.map(z => {
-      const rows = fTour.filter(t =>t.zone === z.name);
-      const avg = rows.length ? +(rows.reduce((s, x) =>s + x.pct, 0) / rows.length).toFixed(1) : 0;
-      const openZ = fEc.filter(e =>e.statut !== 'Réalisé' && e.zone.toLowerCase().includes(z.name.toLowerCase())).length;
-      return { name: z.name, code: z.code, obj: z.obj, cnt: rows.length, avg, openZ };
-    });
-    const zBars = zStats.map((z, i) => {
-      const y = 12 + i * 24;
-      const w = Math.round(z.avg * 3.1);
-      const col = z.avg >= z.obj ? '#059669' : (z.avg >0 ? '#d97706' : '#cbd5e1');
-      return `
-        <text x="6" y="${y + 13}" font-size="11" font-weight="700" fill="#1e1b4b">${z.name}</text>
-        <rect x="135" y="${y + 2}" width="${w}" height="14" rx="4" fill="${col}"/>
-        <text x="${142 + w}" y="${y + 13}" font-size="10.5" font-weight="700" fill="#334155">${z.cnt ? z.avg + '%' : '—'}</text>
-      `;
-    }).join('');
-    document.getElementById('d-chart-zones').innerHTML = `
-      <svg viewBox="0 0 540 ${16 + zStats.length * 24}" style="width:100%;max-width:640px;height:auto;">
-        <line x1="${135 + 90 * 3.1}" y1="6" x2="${135 + 90 * 3.1}" y2="${10 + zStats.length * 24}" stroke="#dc2626" stroke-dasharray="3 3"/>
-        ${zBars}
-      </svg>`;
-    const fPal = (db.palans || []).filter(x =>matchPeriod(x.date));
-    const palMensAvg = fPal.length ? (fPal.reduce((s, x) =>s + x.pct, 0) / fPal.length).toFixed(1) + '%' : '—';
-    const tPalVals = fTour.filter(t =>typeof t.palanPct === 'number').map(t =>t.palanPct);
-    const palTourAvg = tPalVals.length ? Math.round(tPalVals.reduce((s, v) =>s + v, 0) / tPalVals.length) + '%' : '100% (réf.)';
-    const palOpen = fEc.filter(e =>e.statut !== 'Réalisé' && e.critCat === 'Palan / Levage').length;
-
-    document.getElementById('d-tbl-zones').innerHTML = `
-      <table class="dash-tbl">
-        <thead><tr><th>Zone</th><th>Relevés</th><th>Moy.</th><th>Obj.</th><th>Écarts</th></tr></thead>
-        <tbody>${zStats.map(z => `<tr>
-          <td><strong>${z.name}</strong></td><td>${z.cnt}</td>
-          <td><strong>${z.cnt ? z.avg + '%' : '—'}</strong></td><td>${z.obj}%</td><td>${z.openZ}</td>
-        </tr>`).join('')}</tbody>
-      </table>
-      <div style="margin-top:12px;">
-        <div style="font-size:12px;font-weight:800;color:var(--navy);margin-bottom:6px;">Cohérence Palans : Critère /3 (Tournée) vs Mensuel FC-70</div>
-        <table class="dash-tbl">
-          <thead><tr><th>Tournée (Crit. Palan /3)</th><th>Mensuel FC-70 (${fPal.length})</th><th>Écarts Palans Ouverts</th></tr></thead>
-          <tbody><tr><td><strong>${palTourAvg}</strong></td><td><strong>${palMensAvg}</strong></td><td>${palOpen}</td></tr></tbody>
-        </table>
-      </div>`;
-
-    // 4. Monthly Comparison Table (always shows all months so user sees which month has more activity/defects)
-    const monthsMap = {};
-    (db.tournees || []).forEach(t => {
-      const m = (t.date || '').slice(0, 7);
-      if (!m) return;
-      if (!monthsMap[m]) monthsMap[m] = { tSum: 0, tCnt: 0, ecCnt: 0, ecOpen: 0 };
-      monthsMap[m].tSum += t.pct; monthsMap[m].tCnt++;
-    });
-    (db.ecarts || []).forEach(e => {
-      const m = (e.date || '').slice(0, 7);
-      if (!m) return;
-      if (!monthsMap[m]) monthsMap[m] = { tSum: 0, tCnt: 0, ecCnt: 0, ecOpen: 0 };
-      monthsMap[m].ecCnt++;
-      if (e.statut !== 'Réalisé') monthsMap[m].ecOpen++;
-    });
-    const mKeys = Object.keys(monthsMap).sort().reverse();
-    document.getElementById('d-tbl-months').innerHTML = `
-      <table class="dash-tbl">
-        <thead><tr><th>Mois</th><th>Tournées</th><th>Moy. %</th><th>Total Écarts</th><th>Ouverts</th></tr></thead>
-        <tbody>${mKeys.map(m => {
-          const r = monthsMap[m];
-          const avg = r.tCnt ? (r.tSum / r.tCnt).toFixed(1) + '%' : '—';
-          return `<tr><td><strong>${m}</strong></td><td>${r.tCnt}</td><td>${avg}</td><td>${r.ecCnt}</td><td>${r.ecOpen}</td></tr>`;
-        }).join('')}</tbody>
-      </table>`;
-
-    // 4b. Corrective vs Amélioration / Prévention
-    const natEl = document.getElementById('d-chart-nature');
-    if (natEl) {
-      const allEcP = (db.ecarts || []).filter(e =>matchPeriod(e.date));
-      const corAll = allEcP.filter(e =>inferActionNature(e) === 'Corrective');
-      const ameAll = allEcP.filter(e =>inferActionNature(e) === 'Amélioration');
-      const corOk = corAll.filter(e =>e.statut === 'Réalisé').length;
-      const ameOk = ameAll.filter(e =>e.statut === 'Réalisé').length;
-      const maxN = Math.max(1, corAll.length, ameAll.length);
-      const wCor = Math.round((corAll.length / maxN) * 165);
-      const wAme = Math.round((ameAll.length / maxN) * 165);
-      natEl.innerHTML = `<svg viewBox="0 0 360 95" style="width:100%;height:auto;display:block;">
-        <text x="6" y="25" font-size="11" font-weight="800" fill="currentColor">Corrective (${corOk}/${corAll.length})</text>
-        <rect x="165" y="12" width="${Math.max(4, wCor)}" height="18" rx="6" fill="#ea580c" opacity="0.88"/>
-        <text x="${173 + Math.max(4, wCor)}" y="25" font-size="11" font-weight="800" fill="#ea580c">${corAll.length}</text>
-        <text x="6" y="62" font-size="11" font-weight="800" fill="currentColor">Amélioration (${ameOk}/${ameAll.length})</text>
-        <rect x="165" y="49" width="${Math.max(4, wAme)}" height="18" rx="6" fill="#6d28d9" opacity="0.9"/>
-        <text x="${173 + Math.max(4, wAme)}" y="62" font-size="11" font-weight="800" fill="#6d28d9">${ameAll.length}</text>
-        <text x="6" y="86" font-size="9.5" font-weight="700" fill="#64748b">Marquage manuel :  Amélioration</text>
-      </svg>`;
-    }
-
-    // 5. Accidents & CHS (FO-04 + FO-21)
-    const f4All = (db.rapportsFo04 || []).filter(x =>matchPeriod(x.accDate || x.dateEnquete));
-    const rapAll = (db.rapports || []).filter(x =>matchPeriod(x.date));
-    const f4AvecArret = f4All.filter(x => !x.sansArret && Number(x.arretJours) >0).length;
-    const f4SansArret = f4All.filter(x =>x.sansArret || !(Number(x.arretJours) >0)).length;
-    const f4Trajet = f4All.filter(x =>x.accType === 'Trajet').length;
-    const f4Mp = f4All.filter(x => !!x.isMp).length;
-    const f4Jours = f4All.reduce((s, x) =>s + (x.sansArret ? 0 : (Number(x.arretJours) || 0)), 0);
-    const allDisp = f4All.flatMap(x =>x.dispositions || []);
-    const dispDone = allDisp.filter(d => !!(d.dateFin && d.dateFin.trim())).length;
-    const dispRate = allDisp.length ? Math.round((dispDone / allDisp.length) * 100) + '%' : '—';
-    const fo21Soins = rapAll.reduce((s, x) =>s + (Number(x.soins) || 0), 0);
-    const fo21Pat = rapAll.reduce((s, x) =>s + (Number(x.pat) || 0), 0);
-
-    const kpiEl = document.getElementById('d-chs-kpis');
-    if (kpiEl) {
-      kpiEl.innerHTML = `
-        <div class="kpi-box"><div class="kpi-val">${f4All.length}</div><div class="kpi-lbl">Dossiers FO-04</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:var(--red);">${f4AvecArret}</div><div class="kpi-lbl">AT avec arrêt</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:var(--amber);">${f4Jours} j</div><div class="kpi-lbl">Jours perdus</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:var(--green);">${dispRate}</div><div class="kpi-lbl">Clôture CHS</div></div>
-      `;
-    }
-
-    const gravEl = document.getElementById('d-chart-chs-grav');
-    if (gravEl) {
-      const bars = [
-        { lbl: 'AT avec arrêt (FO-04)', val: f4AvecArret, col: '#dc2626' },
-        { lbl: 'AT sans arrêt (FO-04)', val: f4SansArret, col: '#f59e0b' },
-        { lbl: 'Trajet / Maladie Pro', val: f4Trajet + f4Mp, col: '#7c3aed' },
-        { lbl: 'Soins internes (FO-21)', val: fo21Soins, col: '#0284c7' },
-        { lbl: 'Presque AT (FO-21)', val: fo21Pat, col: '#0d9488' }
-      ];
-      const maxV = Math.max(1, ...bars.map(b =>b.val));
-      gravEl.innerHTML = `<svg viewBox="0 0 360 175" style="width:100%;height:auto;display:block;">
-        ${bars.map((b, i) => {
-          const y = 14 + i * 32;
-          const bw = Math.round((b.val / maxV) * 165);
-          return `<text x="6" y="${y + 13}" font-size="10.5" font-weight="700" fill="currentColor">${escXml(b.lbl)}</text>
-            <rect x="165" y="${y}" width="${Math.max(4, bw)}" height="18" rx="6" fill="${b.col}" opacity="0.9"/>
-            <text x="${173 + Math.max(4, bw)}" y="${y + 13}" font-size="11" font-weight="800" fill="${b.col}">${b.val}</text>`;
-        }).join('')}
-      </svg>`;
-    }
-
-    const zChsEl = document.getElementById('d-chart-chs-zones');
-    if (zChsEl) {
-      const zMap = {};
-      f4All.forEach(x => {
-        const z = (x.vicService || x.accLieu || 'Non précisé').split('—')[0].trim();
-        if (!zMap[z]) zMap[z] = { cas: 0, js: 0 };
-        zMap[z].cas++;
-        zMap[z].js += x.sansArret ? 0 : (Number(x.arretJours) || 0);
-      });
-      const zKeys = Object.keys(zMap);
-      if (!zKeys.length) {
-        zChsEl.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12px;">Aucun dossier FO-04 sur cette période — cliquez sur « + Nouveau FO-04 » pour déclarer un cas.</div>';
-      } else {
-        const maxJ = Math.max(1, ...zKeys.map(k =>Math.max(zMap[k].js, zMap[k].cas)));
-        const colW = Math.min(72, Math.floor(320 / zKeys.length));
-        zChsEl.innerHTML = `<svg viewBox="0 0 360 155" style="width:100%;height:auto;display:block;">
-          ${zKeys.slice(0, 6).map((k, i) => {
-            const cx = 34 + i * colW;
-            const hJ = Math.round((zMap[k].js / maxJ) * 88);
-            const hC = Math.round((zMap[k].cas / maxJ) * 88);
-            return `<rect x="${cx - 12}" y="${115 - hJ}" width="14" height="${Math.max(3, hJ)}" rx="4" fill="#dc2626"/>
-              <rect x="${cx + 4}" y="${115 - hC}" width="14" height="${Math.max(3, hC)}" rx="4" fill="#2563eb"/>
-              <text x="${cx - 5}" y="${110 - hJ}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#dc2626">${zMap[k].js}j</text>
-              <text x="${cx + 11}" y="${110 - hC}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#2563eb">${zMap[k].cas}</text>
-              <text x="${cx + 2}" y="132" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">${escXml(k.slice(0, 10))}</text>`;
-          }).join('')}
-          <text x="12" y="149" font-size="9" font-weight="700" fill="#dc2626">■ Jours arrêt</text>
-          <text x="95" y="149" font-size="9" font-weight="700" fill="#2563eb">■ Nb cas FO-04</text>
-        </svg>`;
-      }
-    }
-
-    const tblChsEl = document.getElementById('d-tbl-chs');
-    if (tblChsEl) {
-      tblChsEl.innerHTML = f4All.length ? `
-        <table class="dash-tbl">
-          <thead><tr><th>Réf</th><th>Date</th><th>Victime</th><th>Lieu</th><th>Arrêt</th><th>Signée</th></tr></thead>
-          <tbody>${f4All.map(x => `<tr><td><strong>${escXml(x.num)}</strong></td><td>${fmtFrDate(x.accDate)}</td><td>${escXml(x.vicNom)}</td><td>${escXml(x.accLieu||'—')}</td><td>${x.sansArret ? 'Sans arrêt' : (x.arretJours + ' j')}</td><td>${x.photoFo04Signee ? 'Oui' : 'Non'}</td></tr>`).join('')}</tbody>
-        </table>` : '<div style="padding:10px;color:var(--muted);font-size:12px;">Aucun dossier FO-04 enregistré.</div>';
-    }
+    return true;
   }
 
-  // --- TAB 4: HISTORIQUE & EXPORT ---
-  document.getElementById('btn-toggle-cards').addEventListener('click', () => {
-    const w = document.getElementById('h-list-wrap');
-    w.style.display = w.style.display === 'none' ? 'block' : 'none';
-  });
+  function getKpiFilteredData() {
+    const fZone = document.getElementById('kf-zone')?.value || 'ALL';
+    const fMach = document.getElementById('kf-machine')?.value || 'ALL';
+    const fCanal = document.getElementById('kf-canal')?.value || 'ALL';
+    const fGrav = document.getElementById('kf-grav')?.value || 'ALL';
+    const fShift = document.getElementById('kf-shift')?.value || 'ALL';
+    const fNature = document.getElementById('kf-nature')?.value || 'ALL';
 
-  document.getElementById('xl-sheet-tabs').addEventListener('click', e => {
-    const b = e.target.closest('.xl-tab[data-xlsheet]');
-    if (!b) return;
-    state.xlSheet = b.dataset.xlsheet;
-    document.querySelectorAll('#xl-sheet-tabs .xl-tab').forEach(t =>t.classList.toggle('active', t === b));
-    const smEl = document.getElementById('h-storage-meter');
-    if (smEl) {
-      const rawStr = JSON.stringify(db || {});
-      const bytes = rawStr.length * 2;
-      const mb = (bytes / (1024 * 1024)).toFixed(2);
-      const maxMb = 5.0;
-      const pct = Math.min(100, Math.round((bytes / (maxMb * 1024 * 1024)) * 100));
-      const col = pct >85 ? '#dc2626' : (pct >60 ? '#d97706' : '#059669');
-      smEl.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:var(--navy);">
-          <span>Espace mémoire localStorage (avec photos)</span>
-          <span style="color:${col};">${mb} MB / ${maxMb} MB (${pct}%)</span>
-        </div>
-        <div class="storage-track"><div class="storage-fill" style="width:${pct}%;background:${col};"></div></div>`;
-    }
-    populateExcelFilters();
-    renderExcelTable();
-  });
-
-  document.getElementById('xl-f-date-mode').addEventListener('change', () => {
-    populateExcelDateValues();
-    renderExcelTable();
-  });
-  document.getElementById('xl-f-zone').addEventListener('change', () => {
-    populateExcelDependentFilters();
-    renderExcelTable();
-  });
-  ['xl-f-date-val', 'xl-f-machine', 'xl-f-crit', 'xl-f-statut'].forEach(id => {
-    document.getElementById(id).addEventListener('change', renderExcelTable);
-  });
-  document.getElementById('xl-f-search').addEventListener('input', renderExcelTable);
-  document.getElementById('xl-f-reset').addEventListener('click', () => {
-    ['xl-f-date-mode', 'xl-f-date-val', 'xl-f-zone', 'xl-f-machine', 'xl-f-crit', 'xl-f-statut'].forEach(id => { document.getElementById(id).value = ''; });
-    document.getElementById('xl-f-date-val-wrap').style.display = 'none';
-    document.getElementById('xl-f-search').value = '';
-    populateExcelFilters();
-    renderExcelTable();
-  });
-
-  function getSheetData(sheetKey) {
-    const meta = d =>getDateMeta(d);
-    if (sheetKey === 'ecarts') {
-      return {
-        headers: ['N°', 'Date', 'Shift', 'Zone', 'Machine', 'Organe / Critère', 'Emplacement', 'MAJ/MIN', 'Nature', 'Canal', 'Action', 'Remarque Terrain', 'Responsable', 'N° Bon', 'Statut', 'Date Réal.'],
-        rows: (db.ecarts || []).map((x, idx) => {
-          const dm = meta(x.date);
-          const grav = x.gravite || inferGravite(x.critCat, x.organe);
-          return {
-            id: x.id, isoDate: x.date || '', dateVal: dm.dateLbl, weekVal: dm.weekLbl, monthVal: dm.monthLbl,
-            zone: x.zone, machine: x.machine, crit: `${x.organe || x.critCat} (${x.canal})`, statut: x.statut,
-            cells: [idx + 1, fmtFrDate(x.date), (x.shift ? x.shift.replace('->', '→') : (x.posteType === 'Nuit' ? '22h → 06h' : '06h → 14h')), x.zone, x.machine, x.organe || x.critCat, x.emplacement || '—', grav, inferActionNature(x), x.canal, x.action, x.remarqueTerrain || '—', x.resp || '—', x.bon || '—', x.statut, fmtFrDate(x.dateReal) || '—']
-          };
-        })
-      };
-    }
-    if (sheetKey === 'tournees') {
-      return {
-        headers: ['Date', 'Jour', 'Semaine', 'Mois', 'Poste', 'Zone', 'Code Doc', 'Machine', 'Opérateur', 'Chef Équipe', 'État', 'Score', 'Max', 'Taux %', 'Organes (/4)', 'Observations'],
-        rows: (db.tournees || []).map(x => {
-          const dm = meta(x.date);
-          return {
-            isoDate: x.date || '', dateVal: dm.dateLbl, weekVal: dm.weekLbl, monthVal: dm.monthLbl,
-            zone: x.zone, machine: x.machine, crit: 'Tournée ' + x.zone, statut: x.pct >= x.obj ? 'Conforme' : 'Sous objectif',
-            cells: [fmtFrDate(x.date), dm.jourFr, dm.weekLbl, dm.monthLbl, x.poste, x.zone, x.code, x.machine, x.operateur, x.chef, x.etat, x.score, x.max, x.pct + '%', typeof x.orgPct === 'number' ? x.orgPct + '%' : '—', x.obs]
-          };
-        })
-      };
-    }
-    if (sheetKey === 'organes') {
-      return {
-        headers: ['Date', 'Zone', 'Code Doc', 'Machine', 'Organes OK', 'Total Actifs', 'Taux %', 'N° Bon', 'Observations'],
-        rows: (db.organes || []).map(x => {
-          const dm = meta(x.date);
-          return {
-            isoDate: x.date || '', dateVal: dm.dateLbl, weekVal: dm.weekLbl, monthVal: dm.monthLbl,
-            zone: x.zone, machine: x.machine, crit: 'Organes ' + x.zone, statut: x.pct >= 100 ? 'Conforme (100%)' : 'Panne détectée',
-            cells: [fmtFrDate(x.date), x.zone, x.code, x.machine, x.ok, x.total, x.pct + '%', x.bon || '—', x.obs]
-          };
-        })
-      };
-    }
-    if (sheetKey === 'palans') {
-      return {
-        headers: ['Date', 'Zone', 'Équipement / Palan', 'Points OK', 'Total Actifs', 'Taux %', 'Observations'],
-        rows: (db.palans || []).map(x => {
-          const dm = meta(x.date);
-          return {
-            isoDate: x.date || '', dateVal: dm.dateLbl, weekVal: dm.weekLbl, monthVal: dm.monthLbl,
-            zone: 'Énergie', machine: x.equip, crit: 'Check-list Palans & Ponts', statut: x.pct >= 100 ? 'Conforme (100%)' : 'Anomalie',
-            cells: [fmtFrDate(x.date), 'Énergie', x.equip, x.ok, x.total, x.pct + '%', x.obs]
-          };
-        })
-      };
-    }
-    if (sheetKey === 'fo04') {
-      return {
-        headers: ['Référence', 'Date Enquête', 'Victime', 'Matricule', 'Filière / Service', 'Date Accident', 'Type', 'Lieu', 'Arrêt (j)', 'Taux Temp.', 'Taux Perm.', 'Signée'],
-        rows: (db.rapportsFo04 || []).map(x => {
-          const dm = meta(x.accDate || x.dateEnquete);
-          const arretTxt = x.sansArret ? 'Sans arrêt' : ((x.arretJours || 0) + ' j');
-          return {
-            isoDate: x.accDate || x.dateEnquete || '', dateVal: dm.dateLbl, weekVal: dm.weekLbl, monthVal: dm.monthLbl,
-            zone: x.vicService || 'IMACAB', machine: x.accLieu || '—', crit: 'Rapport CHS FO-04',
-            statut: x.sansArret ? 'Sans arrêt' : (Number(x.arretJours) >0 ? 'Avec arrêt' : 'Déclaré'),
-            cells: [x.num || '—', fmtFrDate(x.dateEnquete), x.vicNom || '—', x.vicMat || '—', x.vicService || '—', fmtFrDate(x.accDate), x.accType || 'Travail', x.accLieu || '—', arretTxt, x.tauxTemp || '—', x.tauxPerm || '—', x.photoFo04Signee ? 'Oui' : 'Non']
-          };
-        })
-      };
-    }
-    if (sheetKey === 'enquetes') {
-      return {
-        headers: ['Date', 'Type', 'Émetteur', 'Zone / Machine', 'Canal', 'Description / Risque', 'Causes', 'Actions', 'N° Bon'],
-        rows: (db.enquetes || []).map(x => {
-          const dm = meta(x.date);
-          return {
-            isoDate: x.date || '', dateVal: dm.dateLbl, weekVal: dm.weekLbl, monthVal: dm.monthLbl,
-            zone: x.zone, machine: (x.zone || '').split('(')[0].trim(), crit: x.canal || x.type, statut: x.type,
-            cells: [fmtFrDate(x.date), x.type, x.emetteur, x.zone, x.canal || '—', x.desc, x.causes, (x.actions || []).map(a =>a.action).join(' ; '), x.bon || '—']
-          };
-        })
-      };
-    }
-    return {
-      headers: ['Date', 'Horaire', 'Animateur', 'Scores Check-lists', 'AT', 'PAT', 'Soins', 'NC Maj', 'NC Min', 'Action Majeure', 'N° Bon', 'Responsable', 'État'],
-      rows: (db.rapports || []).map(x => {
-        const dm = meta(x.date);
-        return {
-          isoDate: x.date || '', dateVal: dm.dateLbl, weekVal: dm.weekLbl, monthVal: dm.monthLbl,
-          zone: 'Énergie', machine: 'Multi-machines', crit: x.source, statut: x.etat,
-          cells: [fmtFrDate(x.date), x.horaire, x.animateur, x.scores, x.at, x.pat, x.soins, x.ncMaj, x.ncMin, x.action, x.bon, x.resp, x.etat]
-        };
-      })
+    const matchZM = (x) => {
+      if (fZone !== 'ALL' && (x.zone || '') !== fZone) return false;
+      if (fMach !== 'ALL' && (x.machine || '') !== fMach) return false;
+      return true;
     };
-  }
 
-  function populateExcelDateValues() {
-    const mode = document.getElementById('xl-f-date-mode').value;
-    const wrap = document.getElementById('xl-f-date-val-wrap');
-    const lbl = document.getElementById('xl-f-date-val-lbl');
-    const sel = document.getElementById('xl-f-date-val');
-    if (!mode) {
-      wrap.style.display = 'none';
-      sel.innerHTML = '<option value="">Tous</option>';
-      sel.value = '';
-      return;
-    }
-    const data = getSheetData(state.xlSheet);
-    const dateRows = [...data.rows].sort((a, b) => (b.isoDate || '').localeCompare(a.isoDate || ''));
-    const prev = sel.value;
-    let vals = [];
-    let defLbl = 'Tous';
-    if (mode === 'jour') {
-      lbl.textContent = 'Choisir le Jour';
-      defLbl = 'Tous les jours';
-      vals = dateRows.map(r =>r.dateVal);
-    } else if (mode === 'semaine') {
-      lbl.textContent = 'Choisir la Semaine';
-      defLbl = 'Toutes les semaines';
-      vals = dateRows.map(r =>r.weekVal);
-    } else if (mode === 'mois') {
-      lbl.textContent = 'Choisir le Mois';
-      defLbl = 'Tous les mois';
-      vals = dateRows.map(r =>r.monthVal);
-    }
-    const uniq = [...new Set(vals.filter(Boolean))];
-    sel.innerHTML = `<option value="">${defLbl}</option>` + uniq.map(v => `<option value="${escXml(v)}">${escXml(v)}</option>`).join('');
-    sel.value = (prev && uniq.includes(prev)) ? prev : '';
-    wrap.style.display = '';
-  }
-
-  function fillExcelSelect(id, vals, defLbl) {
-    const sel = document.getElementById(id);
-    const prev = sel.value;
-    const uniq = [...new Set(vals.filter(Boolean))].sort();
-    sel.innerHTML = `<option value="">${defLbl}</option>` + uniq.map(v => `<option value="${escXml(v)}">${escXml(v)}</option>`).join('');
-    sel.value = (prev && uniq.includes(prev)) ? prev : '';
-  }
-
-  function populateExcelDependentFilters() {
-    const data = getSheetData(state.xlSheet);
-    const fZ = document.getElementById('xl-f-zone').value;
-    const mWrap = document.getElementById('xl-f-machine-wrap');
-    const mSel = document.getElementById('xl-f-machine');
-    const zoneRows = fZ ? data.rows.filter(r =>r.zone === fZ) : data.rows;
-    if (!fZ) {
-      mWrap.style.display = 'none';
-      mSel.innerHTML = '<option value="">Toutes les machines</option>';
-      mSel.value = '';
-    } else {
-      fillExcelSelect('xl-f-machine', zoneRows.map(r =>r.machine), `Toutes (${fZ})`);
-      mWrap.style.display = '';
-    }
-    fillExcelSelect('xl-f-crit', zoneRows.map(r =>r.crit), 'Tous');
-    fillExcelSelect('xl-f-statut', zoneRows.map(r =>r.statut), 'Tous');
-  }
-
-  function populateExcelFilters() {
-    const data = getSheetData(state.xlSheet);
-    populateExcelDateValues();
-    fillExcelSelect('xl-f-zone', data.rows.map(r =>r.zone), 'Toutes les zones / filières');
-    populateExcelDependentFilters();
-  }
-
-  function renderExcelTable() {
-    const data = getSheetData(state.xlSheet);
-    const dMode = document.getElementById('xl-f-date-mode').value;
-    const dVal = document.getElementById('xl-f-date-val').value;
-    const fZ = document.getElementById('xl-f-zone').value;
-    const fM = document.getElementById('xl-f-machine').value;
-    const fC = document.getElementById('xl-f-crit').value;
-    const fS = document.getElementById('xl-f-statut').value;
-    const q = (document.getElementById('xl-f-search').value || '').trim().toLowerCase();
-
-    const filtered = data.rows.filter(r => {
-      if (dMode && dVal) {
-        if (dMode === 'jour' && r.dateVal !== dVal) return false;
-        if (dMode === 'semaine' && r.weekVal !== dVal) return false;
-        if (dMode === 'mois' && r.monthVal !== dVal) return false;
-      }
-      if (fZ && r.zone !== fZ) return false;
-      if (fM && r.machine !== fM) return false;
-      if (fC && r.crit !== fC) return false;
-      if (fS && r.statut !== fS) return false;
-      if (q && !r.cells.join(' ').toLowerCase().includes(q)) return false;
+    const ecarts = (db.ecarts || []).filter(ec => {
+      if (!kpiMatchDate(ec.date)) return false;
+      if (!matchZM(ec)) return false;
+      if (fCanal === 'TECH' && !isTechCanal(ec.canal)) return false;
+      if (fCanal === '5S' && ec.canal !== 'Agent 5S') return false;
+      const g = ec.gravite || inferGravite(ec.critCat, ec.organe);
+      if (fGrav !== 'ALL' && g !== fGrav) return false;
+      const sh = ec.posteType || (String(ec.shift || '').includes('22h') ? 'Nuit' : 'Jour');
+      if (fShift !== 'ALL' && sh !== fShift) return false;
+      const nat = inferActionNature(ec);
+      if (fNature !== 'ALL' && nat !== fNature) return false;
       return true;
     });
 
-    document.getElementById('xl-count-lbl').textContent = `${filtered.length} / ${data.rows.length} ligne(s)`;
-    const wrap = document.getElementById('xl-grid-wrap');
-    if (!filtered.length) {
-      wrap.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);">Aucune ligne ne correspond aux filtres.</div>';
-      return;
-    }
-    wrap.innerHTML = `
-      <table class="xl-tbl">
-        <thead><tr>${data.headers.map(h => `<th>${escXml(h)}</th>`).join('')}</tr></thead>
-        <tbody>${filtered.map(r => `<tr${r.id ? ` data-xl-id="${escXml(r.id)}"` : ''}>${r.cells.map(c => `<td>${escXml(c)}</td>`).join('')}</tr>`).join('')}</tbody>
-      </table>`;
+    const tournees = (db.tournees || []).filter(t => {
+      if (!kpiMatchDate(t.date)) return false;
+      if (!matchZM(t)) return false;
+      const sh = t.posteType || (String(t.shift || '').includes('22h') ? 'Nuit' : 'Jour');
+      if (fShift !== 'ALL' && sh !== fShift) return false;
+      return true;
+    });
+
+    const organes = (db.organes || []).filter(o => kpiMatchDate(o.date) && matchZM(o));
+    const palans = (db.palans || []).filter(p => kpiMatchDate(p.date) && matchZM(p));
+    const rapports = (db.rapports || []).filter(r => kpiMatchDate(r.date));
+    const fo04 = (db.fo04 || []).filter(f => kpiMatchDate(f.date) && matchZM(f));
+
+    return { ecarts, tournees, organes, palans, rapports, fo04 };
   }
 
-  document.getElementById('h-filter-type').addEventListener('change', renderHistory);
+  function makeSvgDonut(segments, centerTop, centerSub, drillType) {
+    const total = segments.reduce((s, x) => s + x.val, 0);
+    const r = 46, cx = 60, cy = 60, circ = 2 * Math.PI * r;
+    let offset = 0;
+    const arcs = total ? segments.filter(s => s.val > 0).map(seg => {
+      const len = (seg.val / total) * circ;
+      const arc = `<circle class="kpi-clickable" data-drill="${escXml(drillType)}" data-dval="${escXml(seg.key)}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${seg.color}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${(circ - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"><title>${escXml(seg.label)} : ${seg.val}</title></circle>`;
+      offset += len;
+      return arc;
+    }).join('') : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="18"/>`;
+
+    const legend = segments.map(seg => {
+      const pct = total ? Math.round((seg.val * 100) / total) : 0;
+      return `<div class="kpi-clickable" data-drill="${escXml(drillType)}" data-dval="${escXml(seg.key)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:7px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:4px;">
+        <span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;"><span style="width:10px;height:10px;border-radius:3px;background:${seg.color};display:inline-block;"></span>${escXml(seg.label)}</span>
+        <span style="font-size:12px;font-weight:800;color:var(--navy);">${seg.val} <span style="font-weight:600;color:#64748b;">(${pct}%)</span></span>
+      </div>`;
+    }).join('');
+
+    return `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;">
+      <svg width="120" height="120" viewBox="0 0 120 120" style="flex:0 0 auto;">
+        ${arcs}
+        <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="18" font-weight="900" fill="#0f172a">${escXml(centerTop)}</text>
+        <text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="10" font-weight="700" fill="#64748b">${escXml(centerSub)}</text>
+      </svg>
+      <div style="flex:1;min-width:170px;">${legend}</div>
+    </div>`;
+  }
+
+  function syncKpiFilterOptions() {
+    const zSel = document.getElementById('kf-zone');
+    const mSel = document.getElementById('kf-machine');
+    if (!zSel || !mSel) return;
+    const prevZ = zSel.value;
+    const prevM = mSel.value;
+    const zones = new Set();
+    const machs = new Set();
+    [...(db.ecarts || []), ...(db.tournees || []), ...(db.organes || [])].forEach(x => {
+      if (x.zone) zones.add(x.zone);
+      if (x.machine && (prevZ === 'ALL' || x.zone === prevZ)) machs.add(x.machine);
+    });
+    zSel.innerHTML = '<option value="ALL">Toutes les zones</option>' + [...zones].sort().map(z => `<option value="${escXml(z)}">${escXml(z)}</option>`).join('');
+    if ([...zones].includes(prevZ)) zSel.value = prevZ;
+    mSel.innerHTML = '<option value="ALL">Toutes machines</option>' + [...machs].sort().map(m => `<option value="${escXml(m)}">${escXml(m)}</option>`).join('');
+    if ([...machs].includes(prevM)) mSel.value = prevM;
+  }
+
+  function renderKpiDrilldown(data) {
+    const wrap = document.getElementById('kpi-drilldown-wrap');
+    if (!wrap) return;
+    const dr = kpiUiState.drill;
+    if (!dr) {
+      wrap.innerHTML = `<div style="text-align:center;font-size:12px;color:var(--muted);padding:10px;">Appuyez sur n'importe quel chiffre, barre ou secteur du graphique pour afficher son tableau détaillé ici.</div>`;
+      return;
+    }
+
+    let title = dr.label || 'Détail';
+    let rowsHtml = '';
+
+    if (dr.kind === 'ecart') {
+      const list = (data.ecarts || []).filter(dr.fn);
+      rowsHtml = list.length ? list.map(ec => `
+        <div class="kpi-drill-row">
+          <div style="flex:1;min-width:200px;">
+            <strong style="font-size:12.5px;color:var(--navy);">${escXml(ec.machine)} (${escXml(ec.zone)}) &bull; ${fmtFrDate(ec.date)}</strong>
+            ${ec.emplacement ? `<div style="font-size:11.5px;font-weight:700;color:#1e40af;">Emplacement : ${escXml(ec.emplacement)}</div>` : ''}
+            <div style="font-size:11.5px;color:#475569;">${escXml(ec.critCat)} — ${escXml(ec.desc)}</div>
+            <div style="font-size:11px;color:#64748b;">${escXml(ec.canal)} &bull; <strong>${escXml(ec.statut)}</strong>${ec.bon ? ' • Bon ' + escXml(ec.bon) : ''}</div>
+          </div>
+          <button type="button" class="btn btn-xs btn-primary" data-drill-ec="${escXml(ec.id)}">Ouvrir</button>
+        </div>`).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px;">Aucun écart correspondant.</div>';
+    } else if (dr.kind === 'tournee') {
+      const list = (data.tournees || []).filter(dr.fn);
+      rowsHtml = list.length ? list.map(t => `
+        <div class="kpi-drill-row">
+          <div style="flex:1;min-width:200px;">
+            <strong style="font-size:12.5px;color:var(--navy);">${escXml(t.machine)} (${escXml(t.zone)}) &bull; ${fmtFrDate(t.date)}</strong>
+            <div style="font-size:11.5px;color:#475569;">Score : <strong>${t.pct}%</strong> (${t.totalScore || 0}/${t.maxScore || 0}) &bull; ${escXml(t.posteType || 'Jour')}</div>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline" data-drill-tab="history">Historique</button>
+        </div>`).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px;">Aucune tournée correspondante.</div>';
+    } else if (dr.kind === 'organe_palan') {
+      const list = dr.src === 'palan' ? (data.palans || []).filter(dr.fn) : (data.organes || []).filter(dr.fn);
+      rowsHtml = list.length ? list.map(o => `
+        <div class="kpi-drill-row">
+          <div style="flex:1;min-width:200px;">
+            <strong style="font-size:12.5px;color:var(--navy);">${escXml(o.machine)} (${escXml(o.zone || '')}) &bull; ${fmtFrDate(o.date)}</strong>
+            <div style="font-size:11.5px;color:#475569;">Conformité : <strong>${o.pct}%</strong></div>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline" data-drill-tab="mensuels">Mensuels</button>
+        </div>`).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px;">Aucun contrôle mensuel correspondant.</div>';
+    } else if (dr.kind === 'fo04') {
+      const list = (data.fo04 || []).filter(dr.fn);
+      rowsHtml = list.length ? list.map(f => `
+        <div class="kpi-drill-row">
+          <div style="flex:1;min-width:200px;">
+            <strong style="font-size:12.5px;color:var(--navy);">${escXml(f.type || 'Cas CHS')} — ${escXml(f.zone || '')} &bull; ${fmtFrDate(f.date)}</strong>
+            <div style="font-size:11.5px;color:#475569;">${escXml(f.desc || f.machine || '')}</div>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline" data-drill-tab="fo04">Ouvrir FO-04</button>
+        </div>`).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px;">Aucun dossier FO-04 correspondant.</div>';
+    } else if (dr.kind === 'permis') {
+      const list = (data.rapports || []).filter(dr.fn);
+      rowsHtml = list.length ? list.map(r => `
+        <div class="kpi-drill-row">
+          <div style="flex:1;min-width:200px;">
+            <strong style="font-size:12.5px;color:var(--navy);">Rapport FO-21 &bull; ${fmtFrDate(r.date)}</strong>
+            <div style="font-size:11.5px;color:#475569;">Permis déclarés ce jour</div>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline" data-drill-tab="rapport">Voir FO-21</button>
+        </div>`).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px;">Aucun permis enregistré sur cette période.</div>';
+    }
+
+    wrap.innerHTML = `<div class="kpi-drill-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <strong style="color:var(--navy);font-size:13px;">${escXml(title)}</strong>
+        <button type="button" class="btn btn-xs btn-outline" id="kpi-close-drill">Fermer</button>
+      </div>
+      ${rowsHtml}
+    </div>`;
+    document.getElementById('kpi-close-drill')?.addEventListener('click', () => {
+      kpiUiState.drill = null;
+      renderKpiDrilldown(data);
+    });
+    wrap.querySelectorAll('[data-drill-ec]').forEach(b => b.addEventListener('click', () => jumpToEcart(b.dataset.drillEc)));
+    wrap.querySelectorAll('[data-drill-tab]').forEach(b => b.addEventListener('click', () => goToTab(b.dataset.drillTab)));
+  }
+
+  function renderDashboard() {
+    syncKpiFilterOptions();
+    const pMode = document.getElementById('kf-period')?.value || 'ALL';
+    const lblMap = {
+      ALL: 'Toutes les dates (Cumul Global)',
+      MONTH: 'Mois : ' + (document.getElementById('kf-month')?.value || '—'),
+      QUARTER: 'Trimestre : ' + (document.getElementById('kf-quarter')?.value || '—'),
+      RANGE: 'Du ' + (fmtFrDate(document.getElementById('kf-from')?.value) || '...') + ' au ' + (fmtFrDate(document.getElementById('kf-to')?.value) || '...'),
+      DAY: 'Jour : ' + (fmtFrDate(document.getElementById('kf-day')?.value) || '—')
+    };
+    const pLblEl = document.getElementById('d-period-lbl');
+    if (pLblEl) pLblEl.textContent = lblMap[pMode] || 'Global';
+
+    const data = getKpiFilteredData();
+
+    // Update main tab active state
+    document.querySelectorAll('#kpi-main-tabs .kpi-mtab').forEach(b => {
+      b.classList.toggle('active', b.dataset.kmain === kpiUiState.mainTab);
+    });
+
+    // Render sub-tabs for current mainTab
+    const subList = KPI_SUBTABS[kpiUiState.mainTab] || [];
+    if (!subList.some(s => s.id === kpiUiState.subTab)) kpiUiState.subTab = subList[0]?.id || '';
+    const subWrap = document.getElementById('kpi-sub-tabs');
+    if (subWrap) {
+      subWrap.innerHTML = subList.map(s => `<button type="button" class="kpi-stab ${s.id === kpiUiState.subTab ? 'active' : ''}" data-ksub="${s.id}">${escXml(s.label)}</button>`).join('');
+    }
+
+    const card = document.getElementById('kpi-chart-card');
+    if (!card) return;
+    const ec = data.ecarts;
+    const totEc = ec.length;
+    const realEc = ec.filter(x => x.statut === 'Réalisé');
+    const encEc = ec.filter(x => x.statut === 'Bon en cours');
+    const attEc = ec.filter(x => x.statut.includes('Attente'));
+    const majEc = ec.filter(x => (x.gravite || inferGravite(x.critCat, x.organe)) === 'MAJ');
+    const minEc = ec.filter(x => (x.gravite || inferGravite(x.critCat, x.organe)) !== 'MAJ');
+
+    let bodyHtml = '';
+
+    if (kpiUiState.mainTab === 'ecarts') {
+      if (kpiUiState.subTab === 'donut') {
+        const clotPct = totEc ? Math.round((realEc.length * 100) / totEc) : 100;
+        const majPct = totEc ? Math.round((majEc.length * 100) / totEc) : 0;
+        bodyHtml = `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
+            <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;">
+              <strong style="font-size:13px;color:var(--navy);">Statut de Clôture</strong>
+              <div class="kpi-formula">${realEc.length} clôturés &divide; ${totEc} total = ${clotPct}%</div>
+              <div style="margin-top:8px;">
+                ${makeSvgDonut([
+                  { key: 'REAL', label: 'Clôturés (Réalisés)', val: realEc.length, color: '#059669' },
+                  { key: 'ENC', label: 'Bon en cours', val: encEc.length, color: '#d97706' },
+                  { key: 'ATT', label: 'Attente Bon', val: attEc.length, color: '#dc2626' }
+                ], clotPct + '%', 'Clôture', 'ec_statut')}
+              </div>
+            </div>
+            <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;">
+              <strong style="font-size:13px;color:var(--navy);">Répartition par Gravité (MAJ / MIN)</strong>
+              <div class="kpi-formula">${majEc.length} MAJ &divide; ${totEc} total = ${majPct}%</div>
+              <div style="margin-top:8px;">
+                ${makeSvgDonut([
+                  { key: 'MAJ', label: 'Majeures (MAJ)', val: majEc.length, color: '#dc2626' },
+                  { key: 'MIN', label: 'Mineures (MIN)', val: minEc.length, color: '#f59e0b' }
+                ], String(totEc), 'Écarts', 'ec_grav')}
+              </div>
+            </div>
+          </div>`;
+      } else if (kpiUiState.subTab === 'zones_canaux') {
+        const zCounts = {};
+        ec.forEach(x => { const z = x.zone || 'Autre'; zCounts[z] = (zCounts[z] || 0) + 1; });
+        const zEntries = Object.entries(zCounts).sort((a, b) => b[1] - a[1]);
+        const maxZ = Math.max(1, ...zEntries.map(x => x[1]));
+        const nTech = ec.filter(x => isTechCanal(x.canal)).length;
+        const n5s = ec.filter(x => x.canal === 'Agent 5S').length;
+        const maxC = Math.max(1, nTech, n5s);
+        bodyHtml = `
+          <strong style="font-size:13px;color:var(--navy);">Écarts par Zone (${totEc} total)</strong>
+          <div style="margin:6px 0 14px;">
+            ${zEntries.length ? zEntries.map(([z, cnt]) => `
+              <div class="kpi-bar-row" data-drill="ec_zone" data-dval="${escXml(z)}">
+                <span style="font-size:12px;font-weight:700;">${escXml(z)}</span>
+                <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${Math.round(cnt * 100 / maxZ)}%;background:#2563eb;"></div></div>
+                <strong style="font-size:12px;">${cnt}</strong>
+              </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">Aucun écart.</div>'}
+          </div>
+          <strong style="font-size:13px;color:var(--navy);">Agent Technique vs Agent 5S</strong>
+          <div style="margin-top:6px;">
+            <div class="kpi-bar-row" data-drill="ec_canal" data-dval="TECH">
+              <span style="font-size:12px;font-weight:700;">Agent Technique</span>
+              <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${Math.round(nTech * 100 / maxC)}%;background:#4f46e5;"></div></div>
+              <strong style="font-size:12px;">${nTech}</strong>
+            </div>
+            <div class="kpi-bar-row" data-drill="ec_canal" data-dval="5S">
+              <span style="font-size:12px;font-weight:700;">Agent 5S</span>
+              <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${Math.round(n5s * 100 / maxC)}%;background:#0d9488;"></div></div>
+              <strong style="font-size:12px;">${n5s}</strong>
+            </div>
+          </div>`;
+      } else {
+        const mMap = {};
+        ec.forEach(x => {
+          const ym = String(x.date || '').slice(0, 7) || 'Inconnu';
+          if (!mMap[ym]) mMap[ym] = { tot: 0, real: 0 };
+          mMap[ym].tot++;
+          if (x.statut === 'Réalisé') mMap[ym].real++;
+        });
+        const mEntries = Object.entries(mMap).sort((a, b) => a[0].localeCompare(b[0]));
+        const maxM = Math.max(1, ...mEntries.map(x => x[1].tot));
+        bodyHtml = `
+          <strong style="font-size:13px;color:var(--navy);">Évolution Mensuelle (Détectés vs Clôturés)</strong>
+          <div style="margin-top:8px;">
+            ${mEntries.length ? mEntries.map(([ym, v]) => `
+              <div class="kpi-bar-row" data-drill="ec_month" data-dval="${escXml(ym)}">
+                <span style="font-size:12px;font-weight:700;">${escXml(ym)}</span>
+                <div class="kpi-bar-track">
+                  <div class="kpi-bar-fill" style="width:${Math.round(v.tot * 100 / maxM)}%;background:#93c5fd;"></div>
+                  <div class="kpi-bar-fill" style="position:absolute;left:0;top:0;width:${Math.round(v.real * 100 / maxM)}%;background:#059669;"></div>
+                </div>
+                <strong style="font-size:11.5px;">${v.real}/${v.tot} clôturés</strong>
+              </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">Aucune donnée mensuelle.</div>'}
+          </div>`;
+      }
+    } else if (kpiUiState.mainTab === 'tournees') {
+      const tours = data.tournees;
+      if (kpiUiState.subTab === 'zones_pct') {
+        const zMap = {};
+        tours.forEach(t => {
+          const z = t.zone || 'Autre';
+          if (!zMap[z]) zMap[z] = { sum: 0, n: 0 };
+          zMap[z].sum += Number(t.pct || 0);
+          zMap[z].n++;
+        });
+        const zRows = Object.entries(zMap).map(([z, v]) => ({ z, avg: Math.round(v.sum / v.n), n: v.n })).sort((a, b) => b.avg - a.avg);
+        bodyHtml = `
+          <strong style="font-size:13px;color:var(--navy);">Conformité Moyenne par Zone (${tours.length} tournées)</strong>
+          <div style="margin-top:8px;">
+            ${zRows.length ? zRows.map(r => `
+              <div class="kpi-bar-row" data-drill="tour_zone" data-dval="${escXml(r.z)}">
+                <span style="font-size:12px;font-weight:700;">${escXml(r.z)} <span style="color:#64748b;font-weight:600;">(${r.n})</span></span>
+                <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${r.avg}%;background:${r.avg >= 90 ? '#059669' : (r.avg >= 75 ? '#d97706' : '#dc2626')};"></div></div>
+                <strong style="font-size:12px;">${r.avg}%</strong>
+              </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">Aucune tournée sur cette sélection.</div>'}
+          </div>`;
+      } else {
+        const cMap = {};
+        ec.forEach(x => { const c = x.critCat || 'Autre'; cMap[c] = (cMap[c] || 0) + 1; });
+        const top5 = Object.entries(cMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        const maxT = Math.max(1, ...top5.map(x => x[1]));
+        bodyHtml = `
+          <strong style="font-size:13px;color:var(--navy);">Top 5 Non-Conformités Récurrentes</strong>
+          <div style="margin-top:8px;">
+            ${top5.length ? top5.map(([c, cnt]) => `
+              <div class="kpi-bar-row" data-drill="ec_crit" data-dval="${escXml(c)}">
+                <span style="font-size:12px;font-weight:700;">${escXml(c)}</span>
+                <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${Math.round(cnt * 100 / maxT)}%;background:#dc2626;"></div></div>
+                <strong style="font-size:12px;">${cnt}</strong>
+              </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">Aucune non-conformité enregistrée.</div>'}
+          </div>`;
+      }
+    } else if (kpiUiState.mainTab === 'organes') {
+      const orgs = data.organes;
+      const pals = data.palans;
+      const avgO = orgs.length ? Math.round(orgs.reduce((s, x) => s + Number(x.pct || 0), 0) / orgs.length) : 0;
+      const avgP = pals.length ? Math.round(pals.reduce((s, x) => s + Number(x.pct || 0), 0) / pals.length) : 0;
+      if (kpiUiState.subTab === 'org_vs_pal') {
+        bodyHtml = `
+          <strong style="font-size:13px;color:var(--navy);">Organes de Sécurité (FC-60..64) vs Palans (FC-70/76)</strong>
+          <div style="margin-top:8px;">
+            <div class="kpi-bar-row" data-drill="org_all" data-dval="ORG">
+              <span style="font-size:12px;font-weight:700;">Organes (${orgs.length} contrôles)</span>
+              <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${avgO}%;background:#4f46e5;"></div></div>
+              <strong style="font-size:12px;">${orgs.length ? avgO + '%' : '—'}</strong>
+            </div>
+            <div class="kpi-bar-row" data-drill="pal_all" data-dval="PAL">
+              <span style="font-size:12px;font-weight:700;">Palans (${pals.length} contrôles)</span>
+              <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${avgP}%;background:#0d9488;"></div></div>
+              <strong style="font-size:12px;">${pals.length ? avgP + '%' : '—'}</strong>
+            </div>
+          </div>`;
+      } else {
+        const mMap = {};
+        orgs.forEach(o => {
+          const m = o.machine || 'Machine';
+          if (!mMap[m]) mMap[m] = { sum: 0, n: 0 };
+          mMap[m].sum += Number(o.pct || 0);
+          mMap[m].n++;
+        });
+        const mRows = Object.entries(mMap).map(([m, v]) => ({ m, avg: Math.round(v.sum / v.n), n: v.n })).sort((a, b) => a.avg - b.avg);
+        bodyHtml = `
+          <strong style="font-size:13px;color:var(--navy);">Machines Contrôlées — Organes (${orgs.length})</strong>
+          <div style="margin-top:8px;">
+            ${mRows.length ? mRows.map(r => `
+              <div class="kpi-bar-row" data-drill="org_mach" data-dval="${escXml(r.m)}">
+                <span style="font-size:12px;font-weight:700;">${escXml(r.m)} (${r.n})</span>
+                <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${r.avg}%;background:${r.avg >= 90 ? '#059669' : '#d97706'};"></div></div>
+                <strong style="font-size:12px;">${r.avg}%</strong>
+              </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">Aucun contrôle mensuel enregistré.</div>'}
+          </div>`;
+      }
+    } else {
+      if (kpiUiState.subTab === 'permis_type') {
+        const types = [
+          { k: 'hauteur', lbl: 'Travail en hauteur (FO-03)' },
+          { k: 'feu', lbl: 'Permis de feu (FO-07)' },
+          { k: 'consignation', lbl: 'Consignation électrique' },
+          { k: 'chimique', lbl: 'Produits chimiques' },
+          { k: 'nettoyage', lbl: 'Permis de nettoyage' },
+          { k: 'levage', lbl: 'Levage / Élingage' }
+        ];
+        const counts = types.map(t => {
+          const sum = (data.rapports || []).reduce((s, r) => s + Number((r.permisDetail && r.permisDetail[t.k]) || 0), 0);
+          return { ...t, val: sum };
+        });
+        const maxP = Math.max(1, ...counts.map(c => c.val));
+        bodyHtml = `
+          <strong style="font-size:13px;color:var(--navy);">Permis de Travail enregistrés (FO-21)</strong>
+          <div style="margin-top:8px;">
+            ${counts.map(c => `
+              <div class="kpi-bar-row" data-drill="permis_k" data-dval="${escXml(c.k)}">
+                <span style="font-size:12px;font-weight:700;">${escXml(c.lbl)}</span>
+                <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${Math.round(c.val * 100 / maxP)}%;background:#0284c7;"></div></div>
+                <strong style="font-size:12px;">${c.val}</strong>
+              </div>`).join('')}
+          </div>`;
+      } else {
+        const fo04List = data.fo04 || [];
+        const tMap = {};
+        fo04List.forEach(f => { const t = f.type || 'Accident / Soin'; tMap[t] = (tMap[t] || 0) + 1; });
+        const tRows = Object.entries(tMap);
+        const maxF = Math.max(1, ...tRows.map(x => x[1]));
+        bodyHtml = `
+          <strong style="font-size:13px;color:var(--navy);">Dossiers Accidents &amp; CHS (PS-01/FO-04 : ${fo04List.length})</strong>
+          <div style="margin-top:8px;">
+            ${tRows.length ? tRows.map(([t, cnt]) => `
+              <div class="kpi-bar-row" data-drill="fo04_type" data-dval="${escXml(t)}">
+                <span style="font-size:12px;font-weight:700;">${escXml(t)}</span>
+                <div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${Math.round(cnt * 100 / maxF)}%;background:#dc2626;"></div></div>
+                <strong style="font-size:12px;">${cnt}</strong>
+              </div>`).join('') : '<div style="font-size:12px;color:var(--muted);">Aucun dossier FO-04 sur cette période (0 accident).</div>'}
+          </div>`;
+      }
+    }
+
+    card.innerHTML = bodyHtml;
+    renderKpiDrilldown(data);
+  }
+
+  // Event bindings for KPI Cockpit (Tabs, Subtabs, Filters, Drilldown clicks)
+  document.getElementById('kpi-main-tabs')?.addEventListener('click', e => {
+    const btn = e.target.closest('.kpi-mtab[data-kmain]');
+    if (!btn) return;
+    kpiUiState.mainTab = btn.dataset.kmain;
+    kpiUiState.subTab = (KPI_SUBTABS[kpiUiState.mainTab] || [])[0]?.id || '';
+    kpiUiState.drill = null;
+    renderDashboard();
+  });
+  document.getElementById('kpi-sub-tabs')?.addEventListener('click', e => {
+    const btn = e.target.closest('.kpi-stab[data-ksub]');
+    if (!btn) return;
+    kpiUiState.subTab = btn.dataset.ksub;
+    kpiUiState.drill = null;
+    renderDashboard();
+  });
+  document.getElementById('kf-period')?.addEventListener('change', e => {
+    const v = e.target.value;
+    document.getElementById('kf-month-wrap').style.display = v === 'MONTH' ? '' : 'none';
+    document.getElementById('kf-quarter-wrap').style.display = v === 'QUARTER' ? '' : 'none';
+    document.getElementById('kf-from-wrap').style.display = v === 'RANGE' ? '' : 'none';
+    document.getElementById('kf-to-wrap').style.display = v === 'RANGE' ? '' : 'none';
+    document.getElementById('kf-day-wrap').style.display = v === 'DAY' ? '' : 'none';
+    kpiUiState.drill = null;
+    renderDashboard();
+  });
+  ['kf-month', 'kf-quarter', 'kf-from', 'kf-to', 'kf-day', 'kf-zone', 'kf-machine', 'kf-canal', 'kf-grav', 'kf-shift', 'kf-nature'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => {
+      kpiUiState.drill = null;
+      renderDashboard();
+    });
+  });
+  document.getElementById('kpi-reset-filters')?.addEventListener('click', () => {
+    document.getElementById('kf-period').value = 'ALL';
+    document.getElementById('kf-period').dispatchEvent(new Event('change'));
+    ['kf-zone', 'kf-machine', 'kf-canal', 'kf-grav', 'kf-shift', 'kf-nature'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = 'ALL';
+    });
+    kpiUiState.drill = null;
+    renderDashboard();
+  });
+  document.getElementById('kpi-chart-card')?.addEventListener('click', e => {
+    const el = e.target.closest('[data-drill]');
+    if (!el) return;
+    const type = el.dataset.drill;
+    const val = el.dataset.dval;
+    if (type === 'ec_statut') {
+      const lbls = { REAL: 'Écarts Clôturés (Réalisés)', ENC: 'Écarts Bon en cours', ATT: 'Écarts Attente Bon' };
+      kpiUiState.drill = {
+        kind: 'ecart',
+        label: lbls[val] || 'Écarts',
+        fn: x => val === 'REAL' ? x.statut === 'Réalisé' : (val === 'ENC' ? x.statut === 'Bon en cours' : x.statut.includes('Attente'))
+      };
+    } else if (type === 'ec_grav') {
+      kpiUiState.drill = {
+        kind: 'ecart',
+        label: 'Écarts Gravité : ' + val,
+        fn: x => (x.gravite || inferGravite(x.critCat, x.organe)) === val
+      };
+    } else if (type === 'ec_zone') {
+      kpiUiState.drill = { kind: 'ecart', label: 'Écarts Zone : ' + val, fn: x => (x.zone || 'Autre') === val };
+    } else if (type === 'ec_canal') {
+      kpiUiState.drill = { kind: 'ecart', label: 'Écarts Canal : ' + (val === 'TECH' ? 'Agent Technique' : 'Agent 5S'), fn: x => val === 'TECH' ? isTechCanal(x.canal) : x.canal === 'Agent 5S' };
+    } else if (type === 'ec_month') {
+      kpiUiState.drill = { kind: 'ecart', label: 'Écarts Mois : ' + val, fn: x => String(x.date || '').startsWith(val) };
+    } else if (type === 'ec_crit') {
+      kpiUiState.drill = { kind: 'ecart', label: 'Non-conformité : ' + val, fn: x => (x.critCat || 'Autre') === val };
+    } else if (type === 'tour_zone') {
+      kpiUiState.drill = { kind: 'tournee', label: 'Tournées Zone : ' + val, fn: t => (t.zone || 'Autre') === val };
+    } else if (type === 'org_all') {
+      kpiUiState.drill = { kind: 'organe_palan', src: 'organe', label: 'Contrôles Organes (FC-60..64)', fn: () => true };
+    } else if (type === 'pal_all') {
+      kpiUiState.drill = { kind: 'organe_palan', src: 'palan', label: 'Contrôles Palans (FC-70/76)', fn: () => true };
+    } else if (type === 'org_mach') {
+      kpiUiState.drill = { kind: 'organe_palan', src: 'organe', label: 'Organes Machine : ' + val, fn: o => (o.machine || 'Machine') === val };
+    } else if (type === 'permis_k') {
+      kpiUiState.drill = { kind: 'permis', label: 'Rapports FO-21 avec Permis (' + val + ')', fn: r => Number((r.permisDetail && r.permisDetail[val]) || 0) > 0 };
+    } else if (type === 'fo04_type') {
+      kpiUiState.drill = { kind: 'fo04', label: 'Dossiers FO-04 : ' + val, fn: f => (f.type || 'Accident / Soin') === val };
+    }
+    renderKpiDrilldown(getKpiFilteredData());
+  });
 
   function renderHistory() {
     populateExcelFilters();
@@ -9935,6 +9937,39 @@
   let currentPreviewFo02 = null;
   let currentPreviewNum = '';
 
+  function openEcartPdf(ec) {
+    if (!ec) return;
+    let enq = findLinkedEnqueteForEcart(ec);
+    const numMap = typeof getFo02NumberMap === 'function' ? getFo02NumberMap() : {};
+    if (!enq) {
+      const empTxt = ec.emplacement ? ` — ${ec.emplacement}` : '';
+      enq = {
+        id: ec.id,
+        type: 'NC SST',
+        date: ec.date || TODAY,
+        emetteur: 'BAAZIZ Adnan',
+        zone: `${ec.machine || 'Machine'}${empTxt} (${ec.zone || 'IMACAB'})`,
+        desc: `${ec.critCat ? ec.critCat + ' : ' : ''}${ec.desc || ''}${ec.risque ? ' — Risque : ' + ec.risque : ''}`,
+        participants: [
+          { nom: 'Marouane Rhazi', qualite: 'Responsable SST' },
+          { nom: 'Adnan Baaziz', qualite: 'Animateur SST' }
+        ],
+        causes: ec.cause || 'Anomalie constatée lors de la tournée SST terrain.',
+        actions: [{
+          action: ec.action || 'Intervention corrective requise',
+          resp: ec.resp || ec.canal || 'Maintenance',
+          datePrevue: ec.date || TODAY,
+          dateReal: ec.dateReal || ''
+        }],
+        bon: ec.bon || ''
+      };
+    } else if (ec.emplacement && enq.zone && !enq.zone.toLowerCase().includes(ec.emplacement.toLowerCase())) {
+      enq = Object.assign({}, enq, { zone: `${enq.zone} — ${ec.emplacement}` });
+    }
+    openFo02PreviewModal(enq, numMap[enq.id] || '');
+    setTimeout(() => printElementClean('#fo02-print-area'), 200);
+  }
+
   function openFo02PreviewModal(f, numLabel) {
     currentPreviewTournee = null;
     currentPreviewFo02 = f;
@@ -9959,7 +9994,7 @@
     document.getElementById('fo02-print-area').innerHTML = `
       <div class="fo02-paper">
         <div class="fo02-head">
-          <div style="display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;font-style:italic;letter-spacing:1px;">imacab</div>
+          <div style="display:flex;align-items:center;justify-content:center;">${(() => { const ls = document.querySelector('.oss-logo-pill img')?.src || ''; return ls ? `<img src="${ls}" alt="imacab" style="max-height:36px;max-width:105px;object-fit:contain;">` : '<strong style="font-size:16px;font-style:italic;letter-spacing:1px;">imacab</strong>'; })()}</div>
           <div style="text-align:center;">
             <div style="font-weight:800;font-size:14px;margin-bottom:4px;">Fiche d'enquête SST ${numLabel ? `<span style="font-size:11px;color:#4338CA;">(${escXml(numLabel)})</span>` : ''}</div>
             <div style="font-size:11px;">${chk('Incident')} Incident &nbsp; ${chk('Presque accident')} Presque accident &nbsp; ${chk('NC SST')} NC SST &nbsp; ${chk('Réclamation')} Réclamation</div>
@@ -10125,8 +10160,24 @@
   document.getElementById('btn-close-fo02').addEventListener('click', () => {
     document.getElementById('fo02-modal').classList.remove('open');
   });
+  window.printElementClean = function(selector) {
+    const src = document.querySelector(selector || '#fo02-print-area');
+    const root = document.getElementById('print-root');
+    if (!src || !root) { window.print(); return; }
+    root.innerHTML = src.innerHTML;
+    document.body.classList.add('print-clean');
+    const cleanup = () => {
+      document.body.classList.remove('print-clean');
+      root.innerHTML = '';
+    };
+    window.addEventListener('afterprint', cleanup, { once: true });
+    setTimeout(() => {
+      window.print();
+      setTimeout(cleanup, 2500);
+    }, 80);
+  };
   document.getElementById('btn-print-fo02').addEventListener('click', () => {
-    window.print();
+    printElementClean('#fo02-print-area');
   });
 
   // --- ACCUEIL DYNAMIQUE & THEME SOMBRE/CLAIR ---
@@ -11709,7 +11760,7 @@
         </table>
       </div>`;
     document.getElementById('fo02-modal').classList.add('open');
-    if (triggerPrint) setTimeout(() =>window.print(), 250);
+    if (triggerPrint) setTimeout(() => printElementClean('#fo02-print-area'), 200);
   }
 
   // --- DOSSIER ARCHIVES FICHES FO-02 ---
@@ -11846,7 +11897,7 @@
       const enq = (db.enquetes || []).find(x =>x.id === pdfB.dataset.dfPdf);
       if (enq) {
         openFo02PreviewModal(enq, numMap[enq.id]);
-        setTimeout(() =>window.print(), 250);
+        setTimeout(() => printElementClean('#fo02-print-area'), 200);
       }
       return;
     }
@@ -12627,5 +12678,6 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   });
 }
 </script>
+<div id="print-root"></div>
 </body>
 </html>
