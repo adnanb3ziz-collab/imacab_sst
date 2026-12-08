@@ -2113,7 +2113,7 @@
       </div>
       <div>
         <div class="brand-title">IMACAB &bull; ÉNERGIE</div>
-        <div class="brand-sub" id="top-date-sub">100% Hors-ligne &bull; SST Terrain</div>
+        <div class="brand-sub" id="top-date-sub">Hors-ligne + Cloud <span id="cloud-sync-pill" style="display:inline-block;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,0.2);color:#fff;font-size:10px;font-weight:800;margin-left:4px;">Drive...</span></div>
       </div>
     </div>
     <div class="topbar-actions">
@@ -3329,6 +3329,7 @@
     <button type="button" id="btn-close-plus" class="btn btn-xs btn-outline" style="min-height:32px;">Fermer</button>
   </div>
   <div id="plus-menu-list">
+    <button type="button" class="plus-item" data-fab-action="cloud-sync" style="background:#eff6ff;border-color:#bfdbfe;"><span class="plus-item-left" style="color:#1e40af;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>Synchroniser Google Drive</span></button>
     <button type="button" class="plus-item" data-fab-action="rapport"><span class="plus-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Rapport journalier FO-21</span></button>
     <button type="button" class="plus-item" data-fab-action="mensuels"><span class="plus-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Contrôles mensuels</span></button>
     <button type="button" class="plus-item" data-fab-action="enquete"><span class="plus-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Enquête FO-02</span></button>
@@ -4701,7 +4702,19 @@
     }
   }
 
-  function saveDB() {
+  const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbx_cbvZXoNpIzbxXqbFvksLDdIYHabvTitkZlMpsF89-Ov6ooU8cdZmagBXuFUy9gkf/exec';
+  const CLOUD_SYNC_TOKEN = 'IMACAB_ADNAN_5621';
+  let cloudPushTimer = null;
+  let cloudSyncBusy = false;
+
+  function setCloudPill(txt, bg) {
+    const el = document.getElementById('cloud-sync-pill');
+    if (!el) return;
+    el.textContent = txt;
+    if (bg) el.style.background = bg;
+  }
+
+  function saveLocalOnly() {
     syncPhotosToIDB();
     syncMainDBToIDB();
     try {
@@ -4714,6 +4727,107 @@
       } catch (e2) {}
     }
   }
+
+  async function pushDbToGoogleDrive(showFeedback) {
+    if (!navigator.onLine) {
+      setCloudPill('Hors-ligne', 'rgba(217,119,6,0.75)');
+      if (showFeedback) showToast('Mode hors-ligne : enregistré sur le téléphone');
+      return false;
+    }
+    if (cloudSyncBusy) return false;
+    cloudSyncBusy = true;
+    setCloudPill('Sync Drive...', 'rgba(37,99,235,0.75)');
+    try {
+      const res = await fetch(CLOUD_SYNC_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ token: CLOUD_SYNC_TOKEN, db: db })
+      });
+      const json = await res.json();
+      if (json && json.ok) {
+        const hhmm = new Date().toTimeString().slice(0, 5);
+        setCloudPill('Drive OK ' + hhmm, 'rgba(5,150,105,0.85)');
+        try { localStorage.setItem('imacab_cloud_dirty', '0'); } catch (e) {}
+        if (showFeedback) showToast('Sauvegardé sur Google Drive');
+        cloudSyncBusy = false;
+        return true;
+      }
+      throw new Error((json && json.error) || 'Erreur Drive');
+    } catch (err) {
+      setCloudPill('Drive Attente', 'rgba(217,119,6,0.75)');
+      try { localStorage.setItem('imacab_cloud_dirty', '1'); } catch (e) {}
+      if (showFeedback) showToast('Drive indisponible, gardé en local');
+      cloudSyncBusy = false;
+      return false;
+    }
+  }
+
+  async function pullDbFromGoogleDrive(showFeedback) {
+    if (!navigator.onLine) {
+      setCloudPill('Hors-ligne', 'rgba(217,119,6,0.75)');
+      return;
+    }
+    setCloudPill('Vérif Drive...', 'rgba(37,99,235,0.75)');
+    try {
+      const res = await fetch(CLOUD_SYNC_URL + '?token=' + encodeURIComponent(CLOUD_SYNC_TOKEN));
+      const json = await res.json();
+      if (!json || !json.ok) throw new Error((json && json.error) || 'Erreur lecture');
+      if (json.empty || !json.data) {
+        await pushDbToGoogleDrive(showFeedback);
+        return;
+      }
+      const cloudDb = json.data;
+      const cloudTs = Number(cloudDb._lastUpdated || 0);
+      const localTs = Number(db._lastUpdated || 0);
+      const dirty = localStorage.getItem('imacab_cloud_dirty') === '1';
+
+      if (!dirty && cloudTs > localTs) {
+        db = cloudDb;
+        saveLocalOnly();
+        if (typeof renderHome === 'function') renderHome();
+        if (typeof renderEcarts === 'function') renderEcarts();
+        if (typeof renderRealises === 'function') renderRealises();
+        if (typeof renderDashboard === 'function') renderDashboard();
+        const hhmm = new Date().toTimeString().slice(0, 5);
+        setCloudPill('Drive OK ' + hhmm, 'rgba(5,150,105,0.85)');
+        if (showFeedback) showToast('Données récupérées depuis Google Drive');
+      } else if (dirty || localTs > cloudTs) {
+        await pushDbToGoogleDrive(showFeedback);
+      } else {
+        const hhmm = new Date().toTimeString().slice(0, 5);
+        setCloudPill('Drive OK ' + hhmm, 'rgba(5,150,105,0.85)');
+        if (showFeedback) showToast('Google Drive déjà à jour');
+      }
+    } catch (err) {
+      setCloudPill('Drive Attente', 'rgba(217,119,6,0.75)');
+    }
+  }
+
+  function syncCloudNow(manual) {
+    if (manual) pullDbFromGoogleDrive(true);
+    else pushDbToGoogleDrive(false);
+  }
+
+  function scheduleCloudPush() {
+    try { localStorage.setItem('imacab_cloud_dirty', '1'); } catch (e) {}
+    if (cloudPushTimer) clearTimeout(cloudPushTimer);
+    cloudPushTimer = setTimeout(() => { pushDbToGoogleDrive(false); }, 1500);
+  }
+
+  function saveDB() {
+    db._lastUpdated = Date.now();
+    saveLocalOnly();
+    scheduleCloudPush();
+  }
+
+  window.addEventListener('online', () => {
+    setTimeout(() => {
+      if (localStorage.getItem('imacab_cloud_dirty') === '1') pushDbToGoogleDrive(false);
+      else pullDbFromGoogleDrive(false);
+    }, 800);
+  });
+  window.addEventListener('offline', () => setCloudPill('Hors-ligne', 'rgba(217,119,6,0.75)'));
+  setTimeout(() => { pullDbFromGoogleDrive(false); }, 1200);
 
   // --- STATE ---
   let state = {
@@ -10447,7 +10561,8 @@
     if (!item) return;
     const act = item.getAttribute('data-fab-action');
     toggleFabMenu(false);
-    if (act === 'new-ecart') { openEcartModal({}); }
+    if (act === 'cloud-sync') { if (typeof syncCloudNow === 'function') syncCloudNow(true); }
+    else if (act === 'new-ecart') { openEcartModal({}); }
     else if (act === 'bilan') { openBilanModal(); }
     else { goToTab(act); }
   });
