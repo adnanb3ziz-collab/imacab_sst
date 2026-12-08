@@ -8444,35 +8444,7 @@
     }
   });
 
-  function setDashMode(mode) {
-    state.dMode = mode;
-    document.getElementById('btn-df-all').classList.toggle('active', mode === 'ALL');
-    document.getElementById('btn-df-month').classList.toggle('active', mode === 'MONTH');
-    document.getElementById('btn-df-day').classList.toggle('active', mode === 'DAY');
-    document.getElementById('d-filter-inputs').style.display = mode === 'ALL' ? 'none' : 'grid';
-    document.getElementById('df-month-wrap').style.display = mode === 'MONTH' ? 'flex' : 'none';
-    document.getElementById('df-day-wrap').style.display = mode === 'DAY' ? 'flex' : 'none';
-    renderDashboard();
-  }
-  document.getElementById('btn-df-all').addEventListener('click', () =>setDashMode('ALL'));
-  document.getElementById('btn-df-month').addEventListener('click', () => {
-    const inp = document.getElementById('d-filter-month');
-    if (!inp.value) inp.value = state.dMonth;
-    setDashMode('MONTH');
-  });
-  document.getElementById('btn-df-day').addEventListener('click', () => {
-    const inp = document.getElementById('d-filter-day');
-    if (!inp.value) inp.value = state.dDay;
-    setDashMode('DAY');
-  });
-  document.getElementById('d-filter-month').addEventListener('change', e => {
-    state.dMonth = e.target.value || TODAY.slice(0, 7);
-    renderDashboard();
-  });
-  document.getElementById('d-filter-day').addEventListener('change', e => {
-    state.dDay = e.target.value || TODAY;
-    renderDashboard();
-  });
+  function setDashMode(mode) { state.dMode = mode; renderDashboard(); }
 
   function matchPeriod(dateStr) {
     if (!dateStr) return state.dMode === 'ALL';
