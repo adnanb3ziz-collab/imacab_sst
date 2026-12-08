@@ -2102,6 +2102,51 @@
   body.dark-mode .kpi-bar-row:hover, body.dark-mode .kpi-bar-row.selected { background:#1e293b; border-color:#3b82f6; }
   body.dark-mode .kpi-drill-card { background:#0f172a; border-color:#1e3a8a; }
   body.dark-mode .kpi-drill-row { background:#1e293b; border-color:#334155; }
+
+  /* === ANIMATIONS & MODULE PLANS / PERMIS === */
+  @keyframes viewFadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .view.active { animation: viewFadeSlide .22s ease-out; }
+  .btn:active, .kpi-mtab:active, .kpi-stab:active, .plus-item:active { transform: scale(0.98); }
+  .pp-steps { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px; }
+  .pp-step-btn {
+    padding:8px 6px; border-radius:10px; border:1.5px solid #cbd5e1; background:#f8fafc;
+    color:#475569; font-size:11.5px; font-weight:800; cursor:pointer; text-align:center;
+    transition:all .18s ease;
+  }
+  .pp-step-btn.active { background:#1e3a8a; color:#fff; border-color:#1e3a8a; box-shadow:0 4px 12px rgba(30,58,138,.22); }
+  .pp-step-btn.done { background:#ecfdf5; color:#065f46; border-color:#6ee7b7; }
+  .pp-step-pane { display:none; animation: viewFadeSlide .18s ease-out; }
+  .pp-step-pane.active { display:block; }
+  .ghs-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(135px,1fr)); gap:8px; margin:8px 0; }
+  .ghs-card {
+    display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:10px;
+    border:1.5px solid #e2e8f0; background:#fff; cursor:pointer; font-size:11.5px; font-weight:700;
+    transition:all .15s ease;
+  }
+  .ghs-card.checked { border-color:#dc2626; background:#fef2f2; color:#991b1b; }
+  .ghs-diamond {
+    width:24px; height:24px; border:2px solid #dc2626; transform:rotate(45deg);
+    display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; background:#fff;
+  }
+  .ghs-diamond span { transform:rotate(-45deg); font-size:11px; font-weight:900; color:#0f172a; }
+  .chk-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:6px; margin:6px 0; }
+  .chk-pill {
+    display:flex; align-items:flex-start; gap:7px; padding:7px 9px; border-radius:9px;
+    border:1px solid #e2e8f0; background:#f8fafc; font-size:12px; cursor:pointer;
+  }
+  .chk-pill input { margin-top:2px; }
+  .risk-stage-card {
+    border:1px solid #cbd5e1; border-left:4px solid #1e3a8a; border-radius:10px;
+    padding:10px 12px; background:#f8fafc; margin-bottom:8px;
+  }
+  .flash-paper { border:2px solid #0f172a; padding:14px; background:#fff; color:#0f172a; font-size:12px; }
+  .flash-banner { background:#fde68a; color:#059669; font-weight:900; font-size:16px; text-align:center; padding:8px; border:1px solid #0f172a; margin-top:10px; }
+  body.dark-mode .pp-step-btn { background:#1e293b; color:#cbd5e1; border-color:#334155; }
+  body.dark-mode .pp-step-btn.active { background:#2563eb; color:#fff; }
+  body.dark-mode .chk-pill, body.dark-mode .ghs-card, body.dark-mode .risk-stage-card { background:#1e293b; color:#e2e8f0; border-color:#334155; }
 </style>
 </head>
 <body>
@@ -3159,7 +3204,275 @@
         <div id="machine-detail-body"></div>
       </div>
     </section>
+
+    <!-- SECTION PLANS DE PRÉVENTION -->
+    <section id="view-plans-prev" class="view">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <strong style="color:var(--navy);font-size:16px;">Plans de prévention</strong>
+          <div style="font-size:11.5px;color:var(--muted);">Travaux neufs, modifications majeures et entreprises extérieures</div>
+        </div>
+      </div>
+
+      <div class="kpi-main-tabs" id="pp-main-tabs">
+        <button type="button" class="kpi-mtab active" data-pptab="form">Nouveau Plan</button>
+        <button type="button" class="kpi-mtab" data-pptab="list">Dossiers &amp; Archives</button>
+        <button type="button" class="kpi-mtab" data-pptab="kpi">KPI Plans de prévention</button>
+      </div>
+
+      <!-- TAB 1: FORMULAIRE -->
+      <div id="pp-pane-form" class="card" style="padding:12px 14px;">
+        <div class="field" style="margin-bottom:10px;">
+          <label>Type de Plan de prévention</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="chip active" data-pptype="PV_COMPLET">PV Plan de prévention des travaux (Complet)</button>
+            <button type="button" class="chip" data-pptype="COURT">Plan de prévention (Version courte)</button>
+          </div>
+        </div>
+
+        <div class="pp-steps" id="pp-steps-bar">
+          <button type="button" class="pp-step-btn active" data-ppstep="1">1. Généralités</button>
+          <button type="button" class="pp-step-btn" data-ppstep="2">2. Équipe &amp; Habilitations</button>
+          <button type="button" class="pp-step-btn" data-ppstep="3">3. Risques &amp; Permis</button>
+          <button type="button" class="pp-step-btn" data-ppstep="4">4. Validation &amp; Export</button>
+        </div>
+
+        <!-- STEP 1 -->
+        <div class="pp-step-pane active" data-pppane="1">
+          <div class="grid-2">
+            <div class="field"><label>Date</label><input type="date" id="pp-date" class="input"></div>
+            <div class="field"><label>Organisme intervenant</label>
+              <select id="pp-organisme" class="select">
+                <option value="Sous-traitant">Sous-traitant (Entreprise extérieure)</option>
+                <option value="IMACAB">IMACAB (Interne)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field"><label>Entreprise extérieure / Raison sociale</label><input type="text" id="pp-entreprise" class="input" placeholder="Ex: RIOSTEEL"></div>
+            <div class="field"><label>Représentant du sous-traitant</label><input type="text" id="pp-rep" class="input" placeholder="Nom et Prénom"></div>
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field"><label>Chargé d'opération (IMACAB)</label><input type="text" id="pp-charge" class="input" placeholder="Nom et Prénom"></div>
+            <div class="field"><label>Lieu d'intervention (Zone / Machine)</label><input type="text" id="pp-lieu" class="input" placeholder="Ex: Dévidoirs DTO 1600"></div>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label>Nature de l'opération</label>
+            <textarea id="pp-nature" class="textarea" rows="2" placeholder="Description de l'opération à effectuer..."></textarea>
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field"><label>Date &amp; heure début</label><div style="display:flex;gap:6px;"><input type="date" id="pp-d-deb" class="input"><input type="time" id="pp-h-deb" class="input" value="08:00"></div></div>
+            <div class="field"><label>Date &amp; heure fin (approx.)</label><div style="display:flex;gap:6px;"><input type="date" id="pp-d-fin" class="input"><input type="time" id="pp-h-fin" class="input" value="18:00"></div></div>
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field"><label>Contact urgence (Sous-traitant)</label><input type="text" id="pp-urg-nom" class="input" placeholder="Nom / Prénom"></div>
+            <div class="field"><label>Téléphone urgence</label><input type="text" id="pp-urg-tel" class="input" placeholder="06..."></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+            <button type="button" class="btn btn-primary" data-ppnext="2">Suivant : Équipe &amp; Habilitations &rarr;</button>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="pp-step-pane" data-pppane="2">
+          <div class="field">
+            <label>Personnel intervenant (1 personne par ligne : Nom - Organisme)</label>
+            <textarea id="pp-personnel" class="textarea" rows="3" placeholder="Ex:&#10;AHMED BEN AKKOUCHT - RIOSTEEL&#10;AHMED KHARISSI - RIOSTEEL"></textarea>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label>Autorisation de conduite (Nom | Type d'engin | N° permis)</label>
+            <textarea id="pp-conduite" class="textarea" rows="2" placeholder="Ex: ALI MANSOUR | Chariot élévateur / Nacelle | CACES-2026"></textarea>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label>Autorisation d'habilitation électrique (Nom | Type | N°)</label>
+            <textarea id="pp-hab" class="textarea" rows="2" placeholder="Ex: KARIM IDRISSI | B2V / BR | HAB-412"></textarea>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label>Conformité des équipements (Engin/Matériel | Matricule | Certificat)</label>
+            <textarea id="pp-conformite" class="textarea" rows="2" placeholder="Ex: Nacelle ciseaux | MAT-88 | Rapport conformité OK"></textarea>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:12px;">
+            <button type="button" class="btn btn-outline" data-ppnext="1">&larr; Précédent</button>
+            <button type="button" class="btn btn-primary" data-ppnext="3">Suivant : Risques &amp; Permis &rarr;</button>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="pp-step-pane" data-pppane="3">
+          <strong style="font-size:13px;color:var(--navy);">Étapes de travail (cliquer pour ajouter les risques &amp; moyens de maîtrise)</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;" id="pp-stage-presets">
+            <button type="button" class="chip" data-ppstage="chariot">+ Déplacement chariot élévateur</button>
+            <button type="button" class="chip" data-ppstage="demontage">+ Démontage / Levage pont roulant</button>
+            <button type="button" class="chip" data-ppstage="soudage">+ Tronçonnage &amp; Soudage</button>
+            <button type="button" class="chip" data-ppstage="hauteur">+ Travail en hauteur / Nacelle</button>
+            <button type="button" class="chip" data-ppstage="consignation">+ Consignation électrique / mécanique</button>
+            <button type="button" class="chip" data-ppstage="chimique">+ Produits chimiques</button>
+          </div>
+          <div id="pp-risks-list"></div>
+          <button type="button" class="btn btn-xs btn-outline" id="btn-pp-add-risk">+ Ajouter une étape manuellement</button>
+
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+            <strong style="font-size:13px;color:var(--navy);">Permis de travail à associer automatiquement :</strong>
+            <div class="chk-grid" id="pp-linked-permis-chks">
+              <label class="chk-pill"><input type="checkbox" value="HAUTEUR"> Permis de travail en hauteur</label>
+              <label class="chk-pill"><input type="checkbox" value="HARNAIS"> Fiche vérification harnais</label>
+              <label class="chk-pill"><input type="checkbox" value="FEU"> Permis de feu</label>
+              <label class="chk-pill"><input type="checkbox" value="CONSIGNATION"> Permis de consignation / déconsignation</label>
+              <label class="chk-pill"><input type="checkbox" value="CHIMIQUE"> Permis produits chimiques</label>
+              <label class="chk-pill"><input type="checkbox" value="NETTOYAGE"> Permis de nettoyage</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:12px;">
+            <button type="button" class="btn btn-outline" data-ppnext="2">&larr; Précédent</button>
+            <button type="button" class="btn btn-primary" data-ppnext="4">Suivant : Validation &rarr;</button>
+          </div>
+        </div>
+
+        <!-- STEP 4 -->
+        <div class="pp-step-pane" data-pppane="4">
+          <div class="grid-2">
+            <div class="field"><label>Animateur SST</label><input type="text" id="pp-anim" class="input" value="BAAZIZ Adnan"></div>
+            <div class="field"><label>Responsable SST</label><input type="text" id="pp-resp-sst" class="input" value="RHAZI Marouane"></div>
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field"><label>Statut du dossier</label>
+              <select id="pp-statut" class="select">
+                <option value="En cours">En cours</option>
+                <option value="Clôturé">Clôturé</option>
+              </select>
+            </div>
+            <div class="field"><label>Photo document signé (optionnel)</label><input type="file" id="pp-photo-signe" accept="image/*" class="input"></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+            <button type="button" class="btn btn-outline" data-ppnext="3">&larr; Précédent</button>
+            <button type="button" class="btn btn-green" style="flex:1;" id="btn-pp-save">Enregistrer le Plan</button>
+            <button type="button" class="btn btn-primary" id="btn-pp-pdf">Télécharger PDF</button>
+            <button type="button" class="btn btn-outline" id="btn-pp-word">Word (.docx)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LISTE & ARCHIVES -->
+      <div id="pp-pane-list" style="display:none;">
+        <div class="card" style="padding:10px 12px;margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="text" id="pp-search" class="input" placeholder="Rechercher entreprise, lieu..." style="flex:1;min-width:160px;">
+          <select id="pp-f-statut" class="select" style="width:140px;">
+            <option value="ALL">Tous statuts</option>
+            <option value="En cours">En cours</option>
+            <option value="Clôturé">Clôturés</option>
+          </select>
+        </div>
+        <div id="pp-list-wrap"></div>
+      </div>
+
+      <!-- TAB 3: KPI PLANS DE PREVENTION -->
+      <div id="pp-pane-kpi" style="display:none;">
+        <div class="card" id="pp-kpi-card" style="padding:12px 14px;"></div>
+        <div id="pp-kpi-drill"></div>
+      </div>
+    </section>
+
+    <!-- SECTION PERMIS DE TRAVAIL -->
+    <section id="view-permis" class="view">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <strong style="color:var(--navy);font-size:16px;">Permis de travail</strong>
+          <div style="font-size:11.5px;color:var(--muted);">Chaque permis séparé avec suivi, PDF, Word et KPI dédié</div>
+        </div>
+      </div>
+
+      <div class="kpi-main-tabs" id="pm-type-tabs">
+        <button type="button" class="kpi-mtab active" data-pmtab="HAUTEUR">Travail en hauteur</button>
+        <button type="button" class="kpi-mtab" data-pmtab="FEU">Permis de feu</button>
+        <button type="button" class="kpi-mtab" data-pmtab="HARNAIS">Vérification harnais</button>
+        <button type="button" class="kpi-mtab" data-pmtab="CONSIGNATION">Consignation / Déconsignation</button>
+        <button type="button" class="kpi-mtab" data-pmtab="CHIMIQUE">Produits chimiques</button>
+        <button type="button" class="kpi-mtab" data-pmtab="NETTOYAGE">Permis de nettoyage</button>
+        <button type="button" class="kpi-mtab" data-pmtab="LIST">Archives &amp; Suivi</button>
+        <button type="button" class="kpi-mtab" data-pmtab="KPI">KPI Permis</button>
+      </div>
+
+      <div id="pm-form-wrap" class="card" style="padding:12px 14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+          <strong id="pm-form-title" style="color:var(--navy);font-size:14px;">Permis de travail en hauteur</strong>
+          <select id="pm-import-plan" class="select" style="max-width:260px;font-size:12px;">
+            <option value="">-- Importer depuis un Plan de prévention --</option>
+          </select>
+        </div>
+
+        <!-- BLOC 1: IDENTIFICATION -->
+        <div class="grid-2">
+          <div class="field"><label>Date de début</label><input type="date" id="pm-date-deb" class="input"></div>
+          <div class="field"><label>Heure début</label><input type="time" id="pm-h-deb" class="input" value="08:00"></div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field"><label>Date de fin</label><input type="date" id="pm-date-fin" class="input"></div>
+          <div class="field"><label>Heure fin</label><input type="time" id="pm-h-fin" class="input" value="18:00"></div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field"><label>Demandeur (Nom &amp; Prénom)</label><input type="text" id="pm-demandeur" class="input" placeholder="Nom et Prénom"></div>
+          <div class="field"><label>Service / Sous-traitant</label><input type="text" id="pm-service" class="input" placeholder="Ex: Maintenance / RIOSTEEL"></div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field"><label>Zone / Machine / Lieu</label><input type="text" id="pm-lieu" class="input" placeholder="Ex: DTO 1600 / Armeuse 3"></div>
+          <div class="field"><label>N° Bon maintenance (optionnel)</label><input type="text" id="pm-bon" class="input" placeholder="N° Bon"></div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label>Nature des travaux / Opération</label>
+          <textarea id="pm-nature" class="textarea" rows="2" placeholder="Description précise des travaux..."></textarea>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label>Équipe d'intervention (Noms)</label>
+          <input type="text" id="pm-equipe" class="input" placeholder="Ex: Ahmed Ben Akkoucht, Ahmed Kharissi...">
+        </div>
+
+        <!-- BLOC 2: CHAMPS SPÉCIFIQUES DYNAMIQUES -->
+        <div id="pm-specific-fields" style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;"></div>
+
+        <!-- BLOC 3: VALIDATION & EXPORT -->
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+          <div class="grid-2">
+            <div class="field"><label>Chargé de l'opération</label><input type="text" id="pm-charge" class="input" placeholder="Nom"></div>
+            <div class="field"><label>Statut</label>
+              <select id="pm-statut" class="select">
+                <option value="En cours">En cours</option>
+                <option value="Clôturé">Clôturé</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <button type="button" class="btn btn-green" style="flex:1;" id="btn-pm-save">Enregistrer le Permis</button>
+            <button type="button" class="btn btn-primary" id="btn-pm-pdf">Télécharger PDF</button>
+            <button type="button" class="btn btn-outline" id="btn-pm-word">Word (.docx)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LISTE PERMIS -->
+      <div id="pm-list-wrap" style="display:none;">
+        <div class="card" style="padding:10px 12px;margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="pm-search" class="input" placeholder="Rechercher lieu, service, équipe..." style="flex:1;min-width:150px;">
+          <select id="pm-f-type" class="select" style="width:180px;">
+            <option value="ALL">Tous types de permis</option>
+            <option value="HAUTEUR">Travail en hauteur</option>
+            <option value="FEU">Permis de feu</option>
+            <option value="HARNAIS">Vérification harnais</option>
+            <option value="CONSIGNATION">Consignation / Déconsignation</option>
+            <option value="CHIMIQUE">Produits chimiques</option>
+            <option value="NETTOYAGE">Permis de nettoyage</option>
+          </select>
+        </div>
+        <div id="pm-cards-list"></div>
+      </div>
+
+      <!-- KPI PERMIS -->
+      <div id="pm-kpi-wrap" style="display:none;">
+        <div class="card" id="pm-kpi-card" style="padding:12px 14px;"></div>
+        <div id="pm-kpi-drill"></div>
+      </div>
+    </section>
   </main>
+
 </div>
 <div id="ecart-modal" class="modal-backdrop">
   <div class="modal-box" style="max-width:560px;">
@@ -3330,6 +3643,8 @@
   </div>
   <div id="plus-menu-list">
     <button type="button" class="plus-item" data-fab-action="cloud-sync" style="background:#eff6ff;border-color:#bfdbfe;"><span class="plus-item-left" style="color:#1e40af;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>Synchroniser Google Drive</span></button>
+    <button type="button" class="plus-item" data-fab-action="plans-prev" style="background:#f0fdf4;border-color:#bbf7d0;"><span class="plus-item-left" style="color:#166534;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>Plans de prévention</span></button>
+    <button type="button" class="plus-item" data-fab-action="permis-travail" style="background:#eef2ff;border-color:#c7d2fe;"><span class="plus-item-left" style="color:#3730a3;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>Permis de travail</span></button>
     <button type="button" class="plus-item" data-fab-action="rapport"><span class="plus-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Rapport journalier FO-21</span></button>
     <button type="button" class="plus-item" data-fab-action="mensuels"><span class="plus-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Contrôles mensuels</span></button>
     <button type="button" class="plus-item" data-fab-action="enquete"><span class="plus-item-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Enquête FO-02</span></button>
@@ -4926,6 +5241,8 @@
     }
     if (tab === 'home') renderHome();
     if (tab === 'machines') renderMachinesView();
+    if (tab === 'plans-prev' && typeof renderPlansPrevView === 'function') renderPlansPrevView();
+    if (tab === 'permis' && typeof renderPermisView === 'function') renderPermisView();
     document.querySelectorAll('#bottom-nav .bnav-btn[data-nav-tab]').forEach(b => {
       b.classList.toggle('active', b.dataset.navTab === tab);
     });
@@ -8054,6 +8371,7 @@
           <button type="button" class="btn btn-xs btn-outline" style="color:#15803d;border-color:#86efac;" data-ec-wa="${ec.id}">WhatsApp</button>
           <button type="button" class="btn btn-xs btn-outline" data-ec-fo02="${ec.id}">Ouvrir FO-02</button>
           <button type="button" class="btn btn-xs btn-primary" data-ec-pdf="${ec.id}">Télécharger PDF</button>
+          <button type="button" class="btn btn-xs btn-outline" style="color:#b45309;border-color:#fcd34d;background:#fffbeb;" data-ec-flash="${ec.id}">Flash SST</button>
           <button type="button" class="btn btn-xs btn-outline" style="color:#DC2626;border-color:#FECACA;" data-ec-del="${ec.id}">Supprimer</button>
         </div>
         ${ec._justClosed ? `
@@ -10562,6 +10880,8 @@
     const act = item.getAttribute('data-fab-action');
     toggleFabMenu(false);
     if (act === 'cloud-sync') { if (typeof syncCloudNow === 'function') syncCloudNow(true); }
+    else if (act === 'plans-prev') { goToTab('plans-prev'); if (typeof renderPlansPrevView === 'function') renderPlansPrevView(); }
+    else if (act === 'permis-travail') { goToTab('permis'); if (typeof renderPermisView === 'function') renderPermisView(); }
     else if (act === 'new-ecart') { openEcartModal({}); }
     else if (act === 'bilan') { openBilanModal(); }
     else { goToTab(act); }
@@ -12735,6 +13055,856 @@
     const card = e.target.closest('.home-tile, .kpi-box, .kpi');
     if (card && !card.contains(e.relatedTarget)) card.style.transform = '';
   });
+
+  // =========================================================================
+  // MODULE PLANS DE PRÉVENTION, PERMIS DE TRAVAIL & FLASH SST
+  // =========================================================================
+  if (!Array.isArray(db.plansPrev)) db.plansPrev = [];
+  if (!Array.isArray(db.permis)) db.permis = [];
+
+  const PERMIS_META = {
+    HAUTEUR: { title: 'Permis de travail en hauteur', code: 'PS-01/FO-03', ver: '03', maj: '31/08/2024', fo21Key: 'hauteur' },
+    FEU: { title: 'Permis de feu', code: 'PS-01/FO-07', ver: '06', maj: '31/08/2024', fo21Key: 'feu' },
+    HARNAIS: { title: "Fiche vérification d'harnais de sécurité", code: 'PS-01/FO-34', ver: '01', maj: '22/07/2022', fo21Key: null },
+    CONSIGNATION: { title: 'Permis de Consignation / Déconsignation', code: 'PS-01/FO-36', ver: '02', maj: '16/10/2024', fo21Key: null },
+    CHIMIQUE: { title: 'Permis produits chimiques liquides', code: 'PS-01/FO-37', ver: '05', maj: '31/08/2024', fo21Key: 'chimique' },
+    NETTOYAGE: { title: 'Permis de nettoyage des machines', code: 'PS-01/FO-20', ver: '02', maj: '22/02/2023', fo21Key: 'nettoyage' }
+  };
+
+  const STAGE_PRESETS = {
+    chariot: {
+      etape: 'Déplacement du matériel vers la zone de travail',
+      situation: 'Collision entre les intervenants et les chariots élévateurs',
+      risque: 'Mort (5) / Fracture (4) / Traumatisme (3)',
+      gravite: 5,
+      maitrise: 'Contrôle réglementaire du chariot, Avertisseur sonore et lumineux, Klaxon, Miroir convexe, Qualification CACES, Limitation de vitesse, Suivi animateur SST'
+    },
+    demontage: {
+      etape: 'Démontage / Levage et manutention',
+      situation: 'Chute des objets et manipulation de pièces lourdes',
+      risque: 'Mort (5) / Fracture (4) / Traumatisme (3)',
+      gravite: 5,
+      maitrise: 'Contrôle réglementaire pont roulant et élingues, Balisage de la zone, Port des gants et casque, Suivi animateur SST'
+    },
+    soudage: {
+      etape: 'Tronçonnage et soudage des pièces métalliques',
+      situation: 'Projection étincelles, meule, bruit, câbles électriques',
+      risque: 'Électrisation (4) / Brûlure (4) / Plaie oculaire (4)',
+      gravite: 4,
+      maitrise: 'Permis de feu, Extincteur CO2, Mise à la terre, Protecteur meule, Masque de soudure, Lunettes, Gants anti-chaleur, Bouchons anti-bruit'
+    },
+    hauteur: {
+      etape: 'Travail en hauteur (Nacelle / Échafaudage)',
+      situation: 'Chute de hauteur ou chute d\'objets',
+      risque: 'Mort (5) / Fracture (4)',
+      gravite: 5,
+      maitrise: 'Permis de travail en hauteur, Nacelle contrôlée avec garde-corps, Harnais + longe vérifiés, Casque, Balisage au sol, Travail en binôme'
+    },
+    consignation: {
+      etape: 'Consignation électrique et/ou mécanique',
+      situation: 'Mise sous tension ou démarrage intempestif',
+      risque: 'Électrocution (5) / Écrasement (5)',
+      gravite: 5,
+      maitrise: 'Permis de consignation/déconsignation, Séparation et condamnation par cadenas, VAT, Balisage et panneau signalisation'
+    },
+    chimique: {
+      etape: 'Manipulation de produits chimiques liquides',
+      situation: 'Projection, inhalation ou déversement',
+      risque: 'Brûlure chimique (4) / Intoxication (4)',
+      gravite: 4,
+      maitrise: 'Permis produits chimiques, Bac de rétention, Masque facial / respiratoire, Gants et lunettes, FDS disponible'
+    }
+  };
+
+  let ppCurrentTab = 'form';
+  let ppCurrentType = 'PV_COMPLET';
+  let ppCurrentStep = 1;
+  let ppEditingId = '';
+  let ppRisks = [];
+  let ppPhotoSigne = '';
+
+  let pmCurrentTab = 'HAUTEUR';
+  let pmEditingId = '';
+
+  function buildWordDocBlobFromHtml(title, bodyHtml) {
+    const full = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${escXml(title)}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#0f172a;}table{border-collapse:collapse;width:100%;margin:6px 0;}th,td{border:1px solid #0f172a;padding:5px 7px;text-align:left;vertical-align:top;}th{background:#f1f5f9;}</style></head><body>${bodyHtml}</body></html>`;
+    return new Blob(['\ufeff', full], { type: 'application/msword' });
+  }
+
+  function downloadBlobFile(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    showToast('Fichier téléchargé : ' + filename);
+  }
+
+  function getImacabLogoImg() {
+    const ls = document.querySelector('.oss-logo-pill img')?.src || '';
+    return ls ? `<img src="${ls}" alt="imacab" style="max-height:36px;max-width:110px;object-fit:contain;">` : '<strong style="font-size:16px;font-style:italic;">imacab</strong>';
+  }
+
+  // --- FLASH SST (PS-01/FO-17) ---
+  function openFlashSstForEcart(ec) {
+    if (!ec) return;
+    const enq = findLinkedEnqueteForEcart(ec);
+    const p1 = (enq && enq.photoAvant) ? `<img src="${enq.photoAvant}" style="max-height:170px;max-width:100%;object-fit:contain;">` : '<div style="color:#94a3b8;padding:30px 0;">Photo 1 : Lieu de l\'incident</div>';
+    const p2 = (enq && enq.photoApres) ? `<img src="${enq.photoApres}" style="max-height:170px;max-width:100%;object-fit:contain;">` : (enq && enq.photoAvant2 ? `<img src="${enq.photoAvant2}" style="max-height:170px;max-width:100%;object-fit:contain;">` : '<div style="color:#94a3b8;padding:30px 0;">Photo 2 : Circonstances</div>');
+    const lieux = `${ec.machine || ''}${ec.emplacement ? ' — ' + ec.emplacement : ''} (${ec.zone || 'IMACAB'})`;
+    const flashHtml = `
+      <div class="fo02-paper flash-paper">
+        <div class="fo02-head">
+          <div style="display:flex;align-items:center;justify-content:center;">${getImacabLogoImg()}</div>
+          <div style="text-align:center;display:flex;align-items:center;justify-content:center;"><strong style="font-size:18px;letter-spacing:1px;">FLASH SST</strong></div>
+          <div style="font-size:10px;line-height:1.35;"><strong>PS-01/FO-17</strong><br>Version : 03<br>Date création : 28/01/2020<br>Page : 1/1</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;border:1px solid #0f172a;padding:6px 10px;margin-bottom:8px;font-weight:700;">
+          <span>Date : ${escXml(fmtFrDate(ec.date))}</span>
+          <span>Heure : ${escXml(ec.shift || '—')}</span>
+          <span>N° : ${escXml(ec.bon || ec.id)}</span>
+        </div>
+        <div style="border:1px solid #0f172a;padding:6px 10px;margin-bottom:8px;"><strong>Incident / Écart au niveau de :</strong> ${escXml(lieux)}</div>
+        <table class="fo02-tbl">
+          <tbody>
+            <tr>
+              <td style="width:50%;text-align:center;height:180px;">${p1}</td>
+              <td style="width:50%;text-align:center;height:180px;">${p2}</td>
+            </tr>
+            <tr>
+              <th style="font-size:11px;">Photo 1 : Illustration du lieu</th>
+              <th style="font-size:11px;">Photo 2 : Illustration des circonstances / Après</th>
+            </tr>
+          </tbody>
+        </table>
+        <div style="border:1px solid #0f172a;padding:8px 10px;margin:8px 0;">
+          <div style="color:#dc2626;font-weight:800;text-decoration:underline;margin-bottom:4px;">Description de l'événement (Constat / problème) :</div>
+          <div>${escXml(ec.critCat ? ec.critCat + ' — ' : '')}${escXml(ec.desc)}${ec.risque ? ' (' + escXml(ec.risque) + ')' : ''}</div>
+        </div>
+        <div style="border:1px solid #0f172a;padding:8px 10px;margin:8px 0;">
+          <div style="color:#dc2626;font-weight:800;text-decoration:underline;margin-bottom:4px;">Les mesures prises dans l'immédiat :</div>
+          <div>${escXml(ec.action || 'Mise en sécurité immédiate et action corrective engagée.')}</div>
+        </div>
+        <div class="flash-banner">La sécurité c'est l'affaire de tous</div>
+      </div>`;
+    document.getElementById('fo02-modal-title').textContent = 'Aperçu Flash SST';
+    document.getElementById('fo02-print-area').innerHTML = flashHtml;
+    document.getElementById('fo02-modal').classList.add('open');
+  }
+
+  document.getElementById('ec-list')?.addEventListener('click', e => {
+    const flBtn = e.target.closest('button[data-ec-flash]');
+    if (!flBtn) return;
+    e.stopPropagation();
+    const ec = (db.ecarts || []).find(x => x.id === flBtn.dataset.ecFlash);
+    if (ec) openFlashSstForEcart(ec);
+  });
+
+  // --- PLANS DE PRÉVENTION ---
+  function renderPpRisksEditor() {
+    const wrap = document.getElementById('pp-risks-list');
+    if (!wrap) return;
+    if (!ppRisks.length) {
+      wrap.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px 0;">Aucune étape ajoutée. Cliquez sur un bouton ci-dessus pour remplir automatiquement les risques.</div>';
+      return;
+    }
+    wrap.innerHTML = ppRisks.map((r, i) => `
+      <div class="risk-stage-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:12.5px;color:#1e3a8a;">Étape ${i + 1}</strong>
+          <button type="button" class="btn btn-xs btn-outline" style="color:#dc2626;" data-pp-delrisk="${i}">Supprimer</button>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Étape / Tâche</label><input type="text" class="input" data-ppr="${i}" data-ppf="etape" value="${escXml(r.etape)}"></div>
+          <div class="field"><label>Situation dangereuse</label><input type="text" class="input" data-ppr="${i}" data-ppf="situation" value="${escXml(r.situation)}"></div>
+        </div>
+        <div class="grid-2" style="margin-top:6px;">
+          <div class="field"><label>Risque HSE</label><input type="text" class="input" data-ppr="${i}" data-ppf="risque" value="${escXml(r.risque)}"></div>
+          <div class="field"><label>Gravité (1 à 5)</label><input type="number" min="1" max="5" class="input" data-ppr="${i}" data-ppf="gravite" value="${r.gravite || 4}"></div>
+        </div>
+        <div class="field" style="margin-top:6px;"><label>Moyens de maîtrise</label><textarea class="textarea" rows="2" data-ppr="${i}" data-ppf="maitrise">${escXml(r.maitrise)}</textarea></div>
+      </div>`).join('');
+  }
+
+  document.getElementById('pp-risks-list')?.addEventListener('input', e => {
+    const el = e.target.closest('[data-ppr]');
+    if (!el) return;
+    const idx = Number(el.dataset.ppr);
+    const f = el.dataset.ppf;
+    if (ppRisks[idx]) ppRisks[idx][f] = f === 'gravite' ? Number(el.value || 4) : el.value;
+  });
+  document.getElementById('pp-risks-list')?.addEventListener('click', e => {
+    const del = e.target.closest('[data-pp-delrisk]');
+    if (!del) return;
+    ppRisks.splice(Number(del.dataset.ppDelrisk), 1);
+    renderPpRisksEditor();
+  });
+
+  document.getElementById('pp-stage-presets')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-ppstage]');
+    if (!b) return;
+    const p = STAGE_PRESETS[b.dataset.ppstage];
+    if (p) {
+      ppRisks.push(Object.assign({}, p));
+      renderPpRisksEditor();
+    }
+  });
+  document.getElementById('btn-pp-add-risk')?.addEventListener('click', () => {
+    ppRisks.push({ etape: '', situation: '', risque: '', gravite: 4, maitrise: '' });
+    renderPpRisksEditor();
+  });
+
+  function setPpStep(n) {
+    ppCurrentStep = n;
+    document.querySelectorAll('#pp-steps-bar .pp-step-btn').forEach(b => {
+      const s = Number(b.dataset.ppstep);
+      b.classList.toggle('active', s === n);
+      b.classList.toggle('done', s < n);
+    });
+    document.querySelectorAll('#pp-pane-form .pp-step-pane').forEach(p => {
+      p.classList.toggle('active', Number(p.dataset.pppane) === n);
+    });
+  }
+  document.getElementById('pp-steps-bar')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-ppstep]');
+    if (b) setPpStep(Number(b.dataset.ppstep));
+  });
+  document.getElementById('pp-pane-form')?.addEventListener('click', e => {
+    const nx = e.target.closest('[data-ppnext]');
+    if (nx) setPpStep(Number(nx.dataset.ppnext));
+    const pt = e.target.closest('[data-pptype]');
+    if (pt) {
+      ppCurrentType = pt.dataset.pptype;
+      document.querySelectorAll('[data-pptype]').forEach(c => c.classList.toggle('active', c === pt));
+    }
+  });
+
+  document.getElementById('pp-photo-signe')?.addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { ppPhotoSigne = r.result; showToast('Photo jointe au Plan de prévention'); };
+    r.readAsDataURL(f);
+  });
+
+  function collectPpForm() {
+    const linked = Array.from(document.querySelectorAll('#pp-linked-permis-chks input:checked')).map(c => c.value);
+    return {
+      id: ppEditingId || ('PP-' + Date.now()),
+      planType: ppCurrentType,
+      date: document.getElementById('pp-date').value || TODAY,
+      organisme: document.getElementById('pp-organisme').value,
+      entreprise: document.getElementById('pp-entreprise').value.trim() || 'Entreprise',
+      representant: document.getElementById('pp-rep').value.trim(),
+      charge: document.getElementById('pp-charge').value.trim(),
+      lieu: document.getElementById('pp-lieu').value.trim() || 'IMACAB',
+      nature: document.getElementById('pp-nature').value.trim(),
+      dateDebut: document.getElementById('pp-d-deb').value || TODAY,
+      heureDebut: document.getElementById('pp-h-deb').value || '08:00',
+      dateFin: document.getElementById('pp-d-fin').value || TODAY,
+      heureFin: document.getElementById('pp-h-fin').value || '18:00',
+      urgNom: document.getElementById('pp-urg-nom').value.trim(),
+      urgTel: document.getElementById('pp-urg-tel').value.trim(),
+      personnel: document.getElementById('pp-personnel').value.trim(),
+      conduite: document.getElementById('pp-conduite').value.trim(),
+      habilitation: document.getElementById('pp-hab').value.trim(),
+      conformite: document.getElementById('pp-conformite').value.trim(),
+      risks: JSON.parse(JSON.stringify(ppRisks)),
+      linkedPermisTypes: linked,
+      animateur: document.getElementById('pp-anim').value.trim() || 'BAAZIZ Adnan',
+      respSst: document.getElementById('pp-resp-sst').value.trim() || 'RHAZI Marouane',
+      statut: document.getElementById('pp-statut').value || 'En cours',
+      photoSigne: ppPhotoSigne
+    };
+  }
+
+  function buildPpPaperHtml(pp) {
+    const isCourt = pp.planType === 'COURT';
+    const code = isCourt ? 'PS-01/FO-06' : 'PS-01/FO-18';
+    const ver = isCourt ? '01' : '05';
+    const maj = isCourt ? '18/07/2016' : '21/07/2025';
+    const title = isCourt ? 'Plan de prévention' : 'PV des travaux : Plan de prévention HSE des travaux';
+    const riskRows = (pp.risks || []).map(r => `<tr><td><strong>${escXml(r.etape)}</strong></td><td>${escXml(r.situation)}</td><td>${escXml(r.risque)}</td><td style="text-align:center;"><strong>${r.gravite || 4}</strong></td><td>${escXml(r.maitrise)}</td></tr>`).join('') || '<tr><td colspan="5">&nbsp;</td></tr>';
+    return `
+      <div class="fo02-paper">
+        <div class="fo02-head">
+          <div style="display:flex;align-items:center;justify-content:center;">${getImacabLogoImg()}</div>
+          <div style="text-align:center;font-weight:800;font-size:14px;">${escXml(title)}</div>
+          <div style="font-size:10px;line-height:1.35;"><strong>${code}</strong><br>Version : ${ver}<br>Date màj : ${maj}</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span><strong>Date :</strong> ${escXml(fmtFrDate(pp.date))}</span>
+          <span><strong>Organisme :</strong> ${escXml(pp.organisme)}</span>
+        </div>
+        <table class="fo02-tbl">
+          <thead><tr><th>Entreprise extérieure</th><th>Représentant sous-traitant</th><th>Chargé d'opération</th></tr></thead>
+          <tbody><tr><td>${escXml(pp.entreprise)}</td><td>${escXml(pp.representant)}</td><td>${escXml(pp.charge)}</td></tr></tbody>
+        </table>
+        <div style="margin:6px 0;"><strong>Lieu de l'intervention :</strong> ${escXml(pp.lieu)}</div>
+        <div style="margin:6px 0;"><strong>Nature de l'opération :</strong> ${escXml(pp.nature)}</div>
+        <div style="margin:6px 0;"><strong>Début :</strong> ${escXml(fmtFrDate(pp.dateDebut))} à ${escXml(pp.heureDebut)} &nbsp;|&nbsp; <strong>Fin :</strong> ${escXml(fmtFrDate(pp.dateFin))} à ${escXml(pp.heureFin)}</div>
+        <div style="margin:6px 0;"><strong>Personnel intervenant :</strong><br><span style="white-space:pre-line;">${escXml(pp.personnel || '—')}</span></div>
+        ${pp.conduite ? `<div style="margin:4px 0;"><strong>Autorisation de conduite :</strong> ${escXml(pp.conduite)}</div>` : ''}
+        ${pp.habilitation ? `<div style="margin:4px 0;"><strong>Habilitation électrique :</strong> ${escXml(pp.habilitation)}</div>` : ''}
+        ${pp.conformite ? `<div style="margin:4px 0;"><strong>Conformité équipements :</strong> ${escXml(pp.conformite)}</div>` : ''}
+        ${!isCourt ? `
+          <div style="font-weight:800;margin:8px 0 4px;">Identification des dangers et évaluation des risques HSE</div>
+          <table class="fo02-tbl">
+            <thead><tr><th>Étape / Tâche</th><th>Situation dangereuse</th><th>Risque HSE</th><th>Gravité</th><th>Moyen de maîtrise</th></tr></thead>
+            <tbody>${riskRows}</tbody>
+          </table>
+        ` : ''}
+        <table class="fo02-tbl" style="margin-top:8px;">
+          <thead><tr><th>Qualité</th><th>Nom / Prénom</th><th>Organisme</th><th>Signature</th></tr></thead>
+          <tbody>
+            <tr><td>Chargé d'opération</td><td>${escXml(pp.charge)}</td><td>IMACAB</td><td>&nbsp;</td></tr>
+            <tr><td>Représentant sous-traitant</td><td>${escXml(pp.representant)}</td><td>${escXml(pp.entreprise)}</td><td>&nbsp;</td></tr>
+            <tr><td>Animateur SST</td><td>${escXml(pp.animateur)}</td><td>IMACAB</td><td>&nbsp;</td></tr>
+            <tr><td>Responsable SST</td><td>${escXml(pp.respSst)}</td><td>IMACAB</td><td>&nbsp;</td></tr>
+          </tbody>
+        </table>
+        <div style="font-size:10px;margin-top:8px;border-top:1px solid #cbd5e1;padding-top:4px;"><strong>En cas d'urgence :</strong> Responsable sécurité : 8085 / 654 (06-60-11-58-49) &bull; Infirmier : 8101 / 670 &bull; Contact sous-traitant : ${escXml(pp.urgNom)} (${escXml(pp.urgTel)})</div>
+      </div>`;
+  }
+
+  function saveCurrentPlan(andPrintOrWord) {
+    const pp = collectPpForm();
+    const idx = db.plansPrev.findIndex(x => x.id === pp.id);
+    if (idx >= 0) db.plansPrev[idx] = pp;
+    else db.plansPrev.unshift(pp);
+
+    // Auto-create linked permits if none exist yet for this plan+type
+    (pp.linkedPermisTypes || []).forEach(t => {
+      const exists = (db.permis || []).some(pm => pm.planId === pp.id && pm.type === t);
+      if (!exists) {
+        db.permis.unshift({
+          id: 'PM-' + Date.now() + '-' + t,
+          planId: pp.id,
+          type: t,
+          dateDebut: pp.dateDebut,
+          heureDebut: pp.heureDebut,
+          dateFin: pp.dateFin,
+          heureFin: pp.heureFin,
+          demandeur: pp.charge || pp.animateur,
+          service: pp.entreprise,
+          lieu: pp.lieu,
+          nature: pp.nature,
+          equipe: pp.personnel.replace(/\n/g, ', '),
+          charge: pp.charge,
+          statut: pp.statut,
+          extra: {}
+        });
+      }
+    });
+    ppEditingId = '';
+    saveDB();
+    showToast('Plan de prévention enregistré' + (pp.linkedPermisTypes.length ? ` (+ ${pp.linkedPermisTypes.length} permis liés)` : ''));
+    if (andPrintOrWord === 'pdf') {
+      document.getElementById('fo02-modal-title').textContent = 'Aperçu Plan de prévention';
+      document.getElementById('fo02-print-area').innerHTML = buildPpPaperHtml(pp);
+      document.getElementById('fo02-modal').classList.add('open');
+      setTimeout(() => printElementClean('#fo02-print-area'), 200);
+    } else if (andPrintOrWord === 'word') {
+      downloadBlobFile(buildWordDocBlobFromHtml('Plan_Prevention_' + pp.entreprise, buildPpPaperHtml(pp)), `Plan_Prevention_${pp.entreprise}_${pp.date}.doc`);
+    }
+    renderPlansPrevView();
+  }
+
+  document.getElementById('btn-pp-save')?.addEventListener('click', () => saveCurrentPlan(''));
+  document.getElementById('btn-pp-pdf')?.addEventListener('click', () => saveCurrentPlan('pdf'));
+  document.getElementById('btn-pp-word')?.addEventListener('click', () => saveCurrentPlan('word'));
+
+  document.getElementById('pp-main-tabs')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-pptab]');
+    if (!b) return;
+    ppCurrentTab = b.dataset.pptab;
+    renderPlansPrevView();
+  });
+  document.getElementById('pp-search')?.addEventListener('input', renderPlansPrevList);
+  document.getElementById('pp-f-statut')?.addEventListener('change', renderPlansPrevList);
+
+  function renderPlansPrevList() {
+    const wrap = document.getElementById('pp-list-wrap');
+    if (!wrap) return;
+    const q = (document.getElementById('pp-search')?.value || '').trim().toLowerCase();
+    const fst = document.getElementById('pp-f-statut')?.value || 'ALL';
+    const rows = (db.plansPrev || []).filter(p => {
+      if (fst !== 'ALL' && p.statut !== fst) return false;
+      if (q && !(p.entreprise + ' ' + p.lieu + ' ' + p.nature).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (!rows.length) {
+      wrap.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:20px;">Aucun Plan de prévention enregistré.</div>';
+      return;
+    }
+    wrap.innerHTML = rows.map(p => {
+      const linked = (db.permis || []).filter(pm => pm.planId === p.id);
+      return `<div class="hist-item" style="padding:12px 14px;">
+        <div class="hist-top">
+          <strong>${escXml(p.entreprise)} &bull; ${escXml(p.lieu)}</strong>
+          <span class="badge ${p.statut === 'Clôturé' ? 'badge-ok' : 'badge-warn'}">${escXml(p.statut)}</span>
+        </div>
+        <div class="hist-meta">${p.planType === 'COURT' ? 'Plan de prévention (Court)' : 'PV Plan de prévention des travaux'} &bull; Du ${fmtFrDate(p.dateDebut)} au ${fmtFrDate(p.dateFin)}</div>
+        ${linked.length ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0;">${linked.map(pm => `<span class="badge" style="background:#e0e7ff;color:#3730a3;">${escXml(PERMIS_META[pm.type]?.title || pm.type)}</span>`).join('')}</div>` : ''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn btn-xs btn-primary" data-pp-pdf-id="${p.id}">Télécharger PDF</button>
+          <button type="button" class="btn btn-xs btn-outline" data-pp-word-id="${p.id}">Word (.docx)</button>
+          ${p.statut !== 'Clôturé' ? `<button type="button" class="btn btn-xs btn-green" data-pp-close-id="${p.id}">Clôturer</button>` : ''}
+          <button type="button" class="btn btn-xs btn-outline" style="color:#dc2626;" data-pp-del-id="${p.id}">Supprimer</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('pp-list-wrap')?.addEventListener('click', e => {
+    const pdfB = e.target.closest('[data-pp-pdf-id]');
+    if (pdfB) {
+      const pp = (db.plansPrev || []).find(x => x.id === pdfB.dataset.ppPdfId);
+      if (pp) {
+        document.getElementById('fo02-modal-title').textContent = 'Aperçu Plan de prévention';
+        document.getElementById('fo02-print-area').innerHTML = buildPpPaperHtml(pp);
+        document.getElementById('fo02-modal').classList.add('open');
+        setTimeout(() => printElementClean('#fo02-print-area'), 200);
+      }
+      return;
+    }
+    const wB = e.target.closest('[data-pp-word-id]');
+    if (wB) {
+      const pp = (db.plansPrev || []).find(x => x.id === wB.dataset.ppWordId);
+      if (pp) downloadBlobFile(buildWordDocBlobFromHtml('Plan_Prevention_' + pp.entreprise, buildPpPaperHtml(pp)), `Plan_Prevention_${pp.entreprise}_${pp.date}.doc`);
+      return;
+    }
+    const clB = e.target.closest('[data-pp-close-id]');
+    if (clB) {
+      const pp = (db.plansPrev || []).find(x => x.id === clB.dataset.ppCloseId);
+      if (pp) { pp.statut = 'Clôturé'; saveDB(); renderPlansPrevList(); }
+      return;
+    }
+    const delB = e.target.closest('[data-pp-del-id]');
+    if (delB) {
+      db.plansPrev = (db.plansPrev || []).filter(x => x.id !== delB.dataset.ppDelId);
+      saveDB(); renderPlansPrevList();
+    }
+  });
+
+  function renderPlansPrevKpi() {
+    const card = document.getElementById('pp-kpi-card');
+    if (!card) return;
+    const all = db.plansPrev || [];
+    const enc = all.filter(x => x.statut !== 'Clôturé').length;
+    const clo = all.filter(x => x.statut === 'Clôturé').length;
+    const byEnt = {};
+    all.forEach(p => { byEnt[p.entreprise] = (byEnt[p.entreprise] || 0) + 1; });
+    const entRows = Object.entries(byEnt).sort((a, b) => b[1] - a[1]);
+    const maxE = Math.max(1, ...entRows.map(x => x[1]));
+    card.innerHTML = `
+      <strong style="color:var(--navy);font-size:13.5px;">KPI Plans de prévention (${all.length} dossiers)</strong>
+      <div style="margin:10px 0;">
+        ${makeSvgDonut([
+          { key: 'ENC', label: 'En cours', val: enc, color: '#d97706' },
+          { key: 'CLO', label: 'Clôturés', val: clo, color: '#059669' }
+        ], String(all.length), 'Plans', 'pp_statut')}
+      </div>
+      <strong style="font-size:12.5px;color:var(--navy);">Par Entreprise / Intervenant</strong>
+      <div style="margin-top:6px;">
+        ${entRows.length ? entRows.map(([ent, cnt]) => `
+          <div class="kpi-bar-row"><span style="font-size:12px;font-weight:700;">${escXml(ent)}</span><div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${Math.round(cnt*100/maxE)}%;background:#1e3a8a;"></div></div><strong style="font-size:12px;">${cnt}</strong></div>`).join('') : '<div style="font-size:12px;color:var(--muted);">Aucun dossier.</div>'}
+      </div>`;
+  }
+
+  function renderPlansPrevView() {
+    document.querySelectorAll('#pp-main-tabs .kpi-mtab').forEach(b => b.classList.toggle('active', b.dataset.pptab === ppCurrentTab));
+    document.getElementById('pp-pane-form').style.display = ppCurrentTab === 'form' ? '' : 'none';
+    document.getElementById('pp-pane-list').style.display = ppCurrentTab === 'list' ? '' : 'none';
+    document.getElementById('pp-pane-kpi').style.display = ppCurrentTab === 'kpi' ? '' : 'none';
+    if (ppCurrentTab === 'form') {
+      if (!document.getElementById('pp-date').value) document.getElementById('pp-date').value = TODAY;
+      if (!document.getElementById('pp-d-deb').value) document.getElementById('pp-d-deb').value = TODAY;
+      if (!document.getElementById('pp-d-fin').value) document.getElementById('pp-d-fin').value = TODAY;
+      renderPpRisksEditor();
+    } else if (ppCurrentTab === 'list') {
+      renderPlansPrevList();
+    } else {
+      renderPlansPrevKpi();
+    }
+  }
+
+  // --- PERMIS DE TRAVAIL ---
+  function renderPermisSpecificFields() {
+    const wrap = document.getElementById('pm-specific-fields');
+    if (!wrap) return;
+    if (pmCurrentTab === 'HAUTEUR') {
+      wrap.innerHTML = `
+        <div class="field"><label>Matériels utilisés</label>
+          <div class="chk-grid" id="pm-h-mat">
+            <label class="chk-pill"><input type="checkbox" value="Échelle simple"> Échelle simple</label>
+            <label class="chk-pill"><input type="checkbox" value="Échelle double"> Échelle double</label>
+            <label class="chk-pill"><input type="checkbox" value="Échafaudage"> Échafaudage</label>
+            <label class="chk-pill"><input type="checkbox" value="Nacelle" checked> Nacelle</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Risques identifiés &amp; Moyens de prévention</label>
+          <div class="chk-grid" id="pm-h-prev">
+            <label class="chk-pill"><input type="checkbox" value="Chute de hauteur" checked> Chute de hauteur</label>
+            <label class="chk-pill"><input type="checkbox" value="Chute d'objet" checked> Chute d'objet</label>
+            <label class="chk-pill"><input type="checkbox" value="Vérification harnais" checked> Fiche vérification harnais</label>
+            <label class="chk-pill"><input type="checkbox" value="Balisage" checked> Balisage zone de travail</label>
+            <label class="chk-pill"><input type="checkbox" value="Consignation électrique"> Consignation électrique</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>EPI : Harnais + Absorbeur + Longe + Casque + Chaussures</label>
+          <input type="text" id="pm-ext-epi" class="input" value="Harnais, Absorbeur d'énergie, Longe avec mousquetons, Casque, Gants, Chaussures de protection">
+        </div>`;
+    } else if (pmCurrentTab === 'FEU') {
+      wrap.innerHTML = `
+        <div class="field"><label>Travaux exécutés par</label>
+          <div class="chk-grid" id="pm-f-trav">
+            <label class="chk-pill"><input type="checkbox" value="Chalumeau"> Chalumeau</label>
+            <label class="chk-pill"><input type="checkbox" value="Meulage, Tronçonnage" checked> Meulage, Tronçonnage</label>
+            <label class="chk-pill"><input type="checkbox" value="Arc électrique" checked> Arc électrique</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Moyens de prévention</label>
+          <div class="chk-grid" id="pm-f-prev">
+            <label class="chk-pill"><input type="checkbox" value="Déplacement produits inflammables"> Déplacement produits inflammables</label>
+            <label class="chk-pill"><input type="checkbox" value="Couverture anti-feu"> Couverture anti-feu</label>
+            <label class="chk-pill"><input type="checkbox" value="Balisage" checked> Balisage</label>
+            <label class="chk-pill"><input type="checkbox" value="Vérification tronçonneuse" checked> Vérification tronçonneuse</label>
+            <label class="chk-pill"><input type="checkbox" value="Consignation équipement"> Consignation de l'équipement</label>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field"><label>Extincteur (Type et nombre)</label><input type="text" id="pm-f-ext" class="input" value="Type CO2 (5 KG)"></div>
+          <div class="field"><label>EPI utilisés</label><input type="text" id="pm-ext-epi" class="input" value="Masque de soudure, Lunettes, Gants, Chaussures de protection"></div>
+        </div>`;
+    } else if (pmCurrentTab === 'HARNAIS') {
+      wrap.innerHTML = `
+        <div class="grid-2">
+          <div class="field"><label>N° Harnais / Longe / Absorbeur</label><input type="text" id="pm-har-num" class="input" placeholder="Ex: N° 4"></div>
+          <div class="field"><label>Conclusion générale</label>
+            <select id="pm-har-conc" class="select">
+              <option value="Conforme">Conforme (Harnais + Longe + Absorbeur)</option>
+              <option value="Non conforme">Non conforme (À retirer)</option>
+            </select>
+          </div>
+        </div>`;
+    } else if (pmCurrentTab === 'CONSIGNATION') {
+      wrap.innerHTML = `
+        <div class="grid-2">
+          <div class="field"><label>Chargé(s) de consignation</label><input type="text" id="pm-con-charge" class="input" placeholder="Nom et Fonction"></div>
+          <div class="field"><label>Équipement à consigner</label><input type="text" id="pm-con-equip" class="input" placeholder="Ex: Armoire / Moteur / Ligne"></div>
+        </div>
+        <div class="chk-grid" style="margin-top:8px;" id="pm-con-chks">
+          <label class="chk-pill"><input type="checkbox" value="Séparation électrique" checked> Séparation sources tension électrique</label>
+          <label class="chk-pill"><input type="checkbox" value="Condamnation ouverture" checked> Condamnation par cadenas + Balisage</label>
+          <label class="chk-pill"><input type="checkbox" value="VAT" checked> Vérification Absence de Tension (VAT)</label>
+          <label class="chk-pill"><input type="checkbox" value="Coupure pneumatique/hydraulique"> Coupure pneumatique / hydraulique</label>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field"><label>Date &amp; Heure Déconsignation</label><input type="text" id="pm-decon-dt" class="input" placeholder="Ex: 12/06/2026 à 10h15 (à remplir en fin de travaux)"></div>
+          <div class="field"><label>EPI diélectriques</label><input type="text" id="pm-ext-epi" class="input" value="Gants diélectriques, Chaussures diélectriques, Masque facial"></div>
+        </div>`;
+    } else if (pmCurrentTab === 'CHIMIQUE') {
+      wrap.innerHTML = `
+        <div class="grid-2">
+          <div class="field"><label>Nom du produit chimique</label><input type="text" id="pm-ch-nom" class="input" placeholder="Ex: Solvant / Acide / Résine"></div>
+          <div class="field"><label>Quantité demandée (L)</label><input type="number" step="0.1" id="pm-ch-qte" class="input" placeholder="Ex: 20"></div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Pictogrammes de danger (cliquer pour sélectionner)</label>
+          <div class="ghs-grid" id="pm-ghs-grid">
+            <label class="ghs-card"><input type="checkbox" value="Toxique"><span class="ghs-diamond"><span>☠</span></span> Toxique</label>
+            <label class="ghs-card"><input type="checkbox" value="Irritant"><span class="ghs-diamond"><span>!</span></span> Irritant</label>
+            <label class="ghs-card"><input type="checkbox" value="Inflammable"><span class="ghs-diamond"><span>🔥</span></span> Inflammable</label>
+            <label class="ghs-card"><input type="checkbox" value="Comburant"><span class="ghs-diamond"><span>O</span></span> Comburant</label>
+            <label class="ghs-card"><input type="checkbox" value="Explosif"><span class="ghs-diamond"><span>*</span></span> Explosif</label>
+            <label class="ghs-card"><input type="checkbox" value="Environnement"><span class="ghs-diamond"><span>🌿</span></span> Env.</label>
+            <label class="ghs-card"><input type="checkbox" value="Corrosif"><span class="ghs-diamond"><span>⚗</span></span> Corrosif</label>
+            <label class="ghs-card"><input type="checkbox" value="Sous pression"><span class="ghs-diamond"><span>⏣</span></span> Pression</label>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field"><label>Quantité restante (L) &amp; Nature</label><input type="text" id="pm-ch-rest" class="input" placeholder="Ex: 5 L (Matière première / Déchet)"></div>
+          <div class="field"><label>Zone de stockage</label><input type="text" id="pm-ch-stock" class="input" placeholder="Ex: Magasin produits chimiques"></div>
+        </div>`;
+    } else if (pmCurrentTab === 'NETTOYAGE') {
+      wrap.innerHTML = `
+        <div class="grid-2">
+          <div class="field"><label>Équipement(s) à nettoyer</label><input type="text" id="pm-net-eq" class="input" placeholder="Ex: Bac de rétention / Tête d'extrusion"></div>
+          <div class="field"><label>Matériels et produits utilisés</label><input type="text" id="pm-net-prod" class="input" placeholder="Ex: Chiffons, dégraissant, aspirateur"></div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Identification et analyse des dangers</label><textarea id="pm-net-dang" class="textarea" rows="2" placeholder="Ex: Risque de démarrage intempestif, coupure, glissade..."></textarea></div>
+        <div class="field" style="margin-top:8px;"><label>Actions préventives &amp; EPI à utiliser</label><input type="text" id="pm-ext-epi" class="input" value="Consignation machine, Gants de protection, Lunettes, Chaussures de sécurité"></div>`;
+    }
+  }
+
+  function buildPermisPaperHtml(pm) {
+    const meta = PERMIS_META[pm.type] || { title: pm.type, code: 'PS-01', ver: '01', maj: '2024' };
+    const ex = pm.extra || {};
+    let specHtml = '';
+    if (pm.type === 'HAUTEUR') {
+      specHtml = `<div><strong>Matériels :</strong> ${escXml((ex.materiels || []).join(', ') || '—')}</div>
+        <div style="margin-top:5px;"><strong>Prévention :</strong> ${escXml((ex.prevention || []).join(', ') || '—')}</div>`;
+    } else if (pm.type === 'FEU') {
+      specHtml = `<div><strong>Travaux exécutés par :</strong> ${escXml((ex.travaux || []).join(', ') || '—')}</div>
+        <div style="margin-top:5px;"><strong>Prévention :</strong> ${escXml((ex.prevention || []).join(', ') || '—')}</div>
+        <div style="margin-top:5px;"><strong>Extincteur :</strong> ${escXml(ex.extincteur || 'Type CO2 (5 KG)')}</div>`;
+    } else if (pm.type === 'HARNAIS') {
+      specHtml = `<div><strong>N° Harnais / Longe / Absorbeur :</strong> ${escXml(ex.numHarnais || '—')}</div>
+        <div style="margin-top:5px;"><strong>Conclusion :</strong> <strong>${escXml(ex.conclusion || 'Conforme')}</strong></div>`;
+    } else if (pm.type === 'CONSIGNATION') {
+      specHtml = `<div><strong>Chargé de consignation :</strong> ${escXml(ex.chargeCons || '—')} &bull; <strong>Équipement :</strong> ${escXml(ex.equipement || '—')}</div>
+        <div style="margin-top:5px;"><strong>Vérifications :</strong> ${escXml((ex.checks || []).join(', ') || '—')}</div>
+        <div style="margin-top:5px;"><strong>Déconsignation :</strong> ${escXml(ex.deconsignation || 'En attente de fin des travaux')}</div>`;
+    } else if (pm.type === 'CHIMIQUE') {
+      specHtml = `<div><strong>Produit :</strong> ${escXml(ex.produit || '—')} &bull; <strong>Quantité demandée :</strong> ${escXml(ex.qte || '—')} L</div>
+        <div style="margin-top:5px;"><strong>Pictogrammes de danger :</strong> ${escXml((ex.ghs || []).join(', ') || '—')}</div>
+        <div style="margin-top:5px;"><strong>Quantité restante :</strong> ${escXml(ex.restant || '—')} &bull; <strong>Stockage :</strong> ${escXml(ex.stockage || '—')}</div>`;
+    } else if (pm.type === 'NETTOYAGE') {
+      specHtml = `<div><strong>Équipement(s) à nettoyer :</strong> ${escXml(ex.equipements || '—')}</div>
+        <div style="margin-top:5px;"><strong>Matériels &amp; Produits :</strong> ${escXml(ex.produits || '—')}</div>
+        <div style="margin-top:5px;"><strong>Analyse des dangers :</strong> ${escXml(ex.dangers || '—')}</div>`;
+    }
+
+    return `
+      <div class="fo02-paper">
+        <div class="fo02-head">
+          <div style="display:flex;align-items:center;justify-content:center;">${getImacabLogoImg()}</div>
+          <div style="text-align:center;font-weight:800;font-size:15px;">${escXml(meta.title)}</div>
+          <div style="font-size:10px;line-height:1.35;"><strong>${meta.code}</strong><br>Version : ${meta.ver}<br>Date màj : ${meta.maj}<br>Page : 1/1</div>
+        </div>
+        <table class="fo02-tbl">
+          <tbody>
+            <tr><td><strong>Demandeur :</strong> ${escXml(pm.demandeur)}</td><td><strong>Service / Sous-traitant :</strong> ${escXml(pm.service)}</td></tr>
+            <tr><td><strong>Zone / Machine :</strong> ${escXml(pm.lieu)}</td><td><strong>N° Bon :</strong> ${escXml(pm.bon || '—')}</td></tr>
+            <tr><td><strong>Début :</strong> ${escXml(fmtFrDate(pm.dateDebut))} à ${escXml(pm.heureDebut)}</td><td><strong>Fin :</strong> ${escXml(fmtFrDate(pm.dateFin))} à ${escXml(pm.heureFin)}</td></tr>
+          </tbody>
+        </table>
+        <div style="margin:6px 0;"><strong>Nature des travaux :</strong> ${escXml(pm.nature)}</div>
+        <div style="margin:6px 0;"><strong>Équipe d'intervention :</strong> ${escXml(pm.equipe || '—')}</div>
+        <div style="border:1px solid #0f172a;padding:8px;margin:8px 0;">${specHtml}${ex.epi ? `<div style="margin-top:5px;"><strong>EPI à utiliser :</strong> ${escXml(ex.epi)}</div>` : ''}</div>
+        <table class="fo02-tbl">
+          <thead><tr><th>Visa demandeur des travaux</th><th>Visa Chargé d'opération</th><th>Visa Service Sécurité</th></tr></thead>
+          <tbody><tr><td style="height:42px;">&nbsp;</td><td>${escXml(pm.charge || '')}</td><td>BAAZIZ Adnan</td></tr></tbody>
+        </table>
+        <div style="font-size:10px;margin-top:6px;"><strong>En cas d'urgence :</strong> Responsable sécurité : 8085 / 4025 (06-60-11-58-49) &bull; Infirmier : 8104 / 4030 &bull; Pompiers : 8029 &bull; Ambulance : 8018</div>
+      </div>`;
+  }
+
+  function collectPermisForm() {
+    const ex = { epi: document.getElementById('pm-ext-epi')?.value || '' };
+    if (pmCurrentTab === 'HAUTEUR') {
+      ex.materiels = Array.from(document.querySelectorAll('#pm-h-mat input:checked')).map(c => c.value);
+      ex.prevention = Array.from(document.querySelectorAll('#pm-h-prev input:checked')).map(c => c.value);
+    } else if (pmCurrentTab === 'FEU') {
+      ex.travaux = Array.from(document.querySelectorAll('#pm-f-trav input:checked')).map(c => c.value);
+      ex.prevention = Array.from(document.querySelectorAll('#pm-f-prev input:checked')).map(c => c.value);
+      ex.extincteur = document.getElementById('pm-f-ext')?.value || '';
+    } else if (pmCurrentTab === 'HARNAIS') {
+      ex.numHarnais = document.getElementById('pm-har-num')?.value || '';
+      ex.conclusion = document.getElementById('pm-har-conc')?.value || 'Conforme';
+    } else if (pmCurrentTab === 'CONSIGNATION') {
+      ex.chargeCons = document.getElementById('pm-con-charge')?.value || '';
+      ex.equipement = document.getElementById('pm-con-equip')?.value || '';
+      ex.checks = Array.from(document.querySelectorAll('#pm-con-chks input:checked')).map(c => c.value);
+      ex.deconsignation = document.getElementById('pm-decon-dt')?.value || '';
+    } else if (pmCurrentTab === 'CHIMIQUE') {
+      ex.produit = document.getElementById('pm-ch-nom')?.value || '';
+      ex.qte = document.getElementById('pm-ch-qte')?.value || '';
+      ex.ghs = Array.from(document.querySelectorAll('#pm-ghs-grid input:checked')).map(c => c.value);
+      ex.restant = document.getElementById('pm-ch-rest')?.value || '';
+      ex.stockage = document.getElementById('pm-ch-stock')?.value || '';
+    } else if (pmCurrentTab === 'NETTOYAGE') {
+      ex.equipements = document.getElementById('pm-net-eq')?.value || '';
+      ex.produits = document.getElementById('pm-net-prod')?.value || '';
+      ex.dangers = document.getElementById('pm-net-dang')?.value || '';
+    }
+    return {
+      id: pmEditingId || ('PM-' + Date.now()),
+      planId: document.getElementById('pm-import-plan')?.value || '',
+      type: pmCurrentTab,
+      dateDebut: document.getElementById('pm-date-deb').value || TODAY,
+      heureDebut: document.getElementById('pm-h-deb').value || '08:00',
+      dateFin: document.getElementById('pm-date-fin').value || TODAY,
+      heureFin: document.getElementById('pm-h-fin').value || '18:00',
+      demandeur: document.getElementById('pm-demandeur').value.trim() || 'Demandeur',
+      service: document.getElementById('pm-service').value.trim() || 'IMACAB',
+      lieu: document.getElementById('pm-lieu').value.trim() || 'Usine',
+      bon: document.getElementById('pm-bon').value.trim(),
+      nature: document.getElementById('pm-nature').value.trim(),
+      equipe: document.getElementById('pm-equipe').value.trim(),
+      charge: document.getElementById('pm-charge').value.trim(),
+      statut: document.getElementById('pm-statut').value || 'En cours',
+      extra: ex
+    };
+  }
+
+  function saveCurrentPermis(andPrintOrWord) {
+    const pm = collectPermisForm();
+    const idx = db.permis.findIndex(x => x.id === pm.id);
+    if (idx >= 0) db.permis[idx] = pm;
+    else db.permis.unshift(pm);
+    pmEditingId = '';
+    saveDB();
+    showToast((PERMIS_META[pm.type]?.title || 'Permis') + ' enregistré');
+    if (andPrintOrWord === 'pdf') {
+      document.getElementById('fo02-modal-title').textContent = PERMIS_META[pm.type]?.title || 'Permis';
+      document.getElementById('fo02-print-area').innerHTML = buildPermisPaperHtml(pm);
+      document.getElementById('fo02-modal').classList.add('open');
+      setTimeout(() => printElementClean('#fo02-print-area'), 200);
+    } else if (andPrintOrWord === 'word') {
+      downloadBlobFile(buildWordDocBlobFromHtml(pm.type + '_' + pm.lieu, buildPermisPaperHtml(pm)), `${pm.type}_${pm.dateDebut}.doc`);
+    }
+    renderPermisView();
+  }
+
+  document.getElementById('btn-pm-save')?.addEventListener('click', () => saveCurrentPermis(''));
+  document.getElementById('btn-pm-pdf')?.addEventListener('click', () => saveCurrentPermis('pdf'));
+  document.getElementById('btn-pm-word')?.addEventListener('click', () => saveCurrentPermis('word'));
+
+  document.getElementById('pm-import-plan')?.addEventListener('change', e => {
+    const pp = (db.plansPrev || []).find(x => x.id === e.target.value);
+    if (!pp) return;
+    document.getElementById('pm-date-deb').value = pp.dateDebut || TODAY;
+    document.getElementById('pm-h-deb').value = pp.heureDebut || '08:00';
+    document.getElementById('pm-date-fin').value = pp.dateFin || TODAY;
+    document.getElementById('pm-h-fin').value = pp.heureFin || '18:00';
+    document.getElementById('pm-demandeur').value = pp.charge || '';
+    document.getElementById('pm-service').value = pp.entreprise || '';
+    document.getElementById('pm-lieu').value = pp.lieu || '';
+    document.getElementById('pm-nature').value = pp.nature || '';
+    document.getElementById('pm-equipe').value = (pp.personnel || '').replace(/\n/g, ', ');
+    document.getElementById('pm-charge').value = pp.charge || '';
+    showToast('Informations importées depuis le Plan de prévention');
+  });
+
+  document.getElementById('pm-type-tabs')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-pmtab]');
+    if (!b) return;
+    pmCurrentTab = b.dataset.pmtab;
+    renderPermisView();
+  });
+  document.getElementById('pm-search')?.addEventListener('input', renderPermisList);
+  document.getElementById('pm-f-type')?.addEventListener('change', renderPermisList);
+
+  function renderPermisList() {
+    const wrap = document.getElementById('pm-cards-list');
+    if (!wrap) return;
+    const q = (document.getElementById('pm-search')?.value || '').trim().toLowerCase();
+    const ft = document.getElementById('pm-f-type')?.value || 'ALL';
+    const rows = (db.permis || []).filter(pm => {
+      if (ft !== 'ALL' && pm.type !== ft) return false;
+      if (q && !(pm.lieu + ' ' + pm.service + ' ' + pm.equipe + ' ' + pm.nature).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (!rows.length) {
+      wrap.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:20px;">Aucun permis enregistré.</div>';
+      return;
+    }
+    wrap.innerHTML = rows.map(pm => {
+      const m = PERMIS_META[pm.type] || { title: pm.type };
+      return `<div class="hist-item" style="padding:12px 14px;">
+        <div class="hist-top">
+          <strong>${escXml(m.title)} &bull; ${escXml(pm.lieu)}</strong>
+          <span class="badge ${pm.statut === 'Clôturé' ? 'badge-ok' : 'badge-warn'}">${escXml(pm.statut)}</span>
+        </div>
+        <div class="hist-meta">${escXml(pm.service)} &bull; Du ${fmtFrDate(pm.dateDebut)} au ${fmtFrDate(pm.dateFin)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn btn-xs btn-primary" data-pm-pdf-id="${pm.id}">Télécharger PDF</button>
+          <button type="button" class="btn btn-xs btn-outline" data-pm-word-id="${pm.id}">Word (.docx)</button>
+          ${pm.statut !== 'Clôturé' ? `<button type="button" class="btn btn-xs btn-green" data-pm-close-id="${pm.id}">Clôturer</button>` : ''}
+          <button type="button" class="btn btn-xs btn-outline" style="color:#dc2626;" data-pm-del-id="${pm.id}">Supprimer</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('pm-cards-list')?.addEventListener('click', e => {
+    const pdfB = e.target.closest('[data-pm-pdf-id]');
+    if (pdfB) {
+      const pm = (db.permis || []).find(x => x.id === pdfB.dataset.pmPdfId);
+      if (pm) {
+        document.getElementById('fo02-modal-title').textContent = PERMIS_META[pm.type]?.title || 'Permis';
+        document.getElementById('fo02-print-area').innerHTML = buildPermisPaperHtml(pm);
+        document.getElementById('fo02-modal').classList.add('open');
+        setTimeout(() => printElementClean('#fo02-print-area'), 200);
+      }
+      return;
+    }
+    const wB = e.target.closest('[data-pm-word-id]');
+    if (wB) {
+      const pm = (db.permis || []).find(x => x.id === wB.dataset.pmWordId);
+      if (pm) downloadBlobFile(buildWordDocBlobFromHtml(pm.type + '_' + pm.lieu, buildPermisPaperHtml(pm)), `${pm.type}_${pm.dateDebut}.doc`);
+      return;
+    }
+    const clB = e.target.closest('[data-pm-close-id]');
+    if (clB) {
+      const pm = (db.permis || []).find(x => x.id === clB.dataset.pmCloseId);
+      if (pm) { pm.statut = 'Clôturé'; saveDB(); renderPermisList(); }
+      return;
+    }
+    const delB = e.target.closest('[data-pm-del-id]');
+    if (delB) {
+      db.permis = (db.permis || []).filter(x => x.id !== delB.dataset.pmDelId);
+      saveDB(); renderPermisList();
+    }
+  });
+
+  function renderPermisKpi() {
+    const card = document.getElementById('pm-kpi-card');
+    if (!card) return;
+    const all = db.permis || [];
+    const colors = { HAUTEUR: '#2563eb', FEU: '#dc2626', HARNAIS: '#059669', CONSIGNATION: '#d97706', CHIMIQUE: '#7c3aed', NETTOYAGE: '#0d9488' };
+    const segs = Object.keys(PERMIS_META).map(k => ({
+      key: k,
+      label: PERMIS_META[k].title,
+      val: all.filter(p => p.type === k).length,
+      color: colors[k] || '#64748b'
+    }));
+    card.innerHTML = `
+      <strong style="color:var(--navy);font-size:13.5px;">KPI Permis de travail (${all.length} permis uniques délivrés)</strong>
+      <div style="margin:10px 0;">${makeSvgDonut(segs, String(all.length), 'Permis', 'pm_type')}</div>`;
+  }
+
+  function renderPermisView() {
+    document.querySelectorAll('#pm-type-tabs .kpi-mtab').forEach(b => b.classList.toggle('active', b.dataset.pmtab === pmCurrentTab));
+    const isList = pmCurrentTab === 'LIST';
+    const isKpi = pmCurrentTab === 'KPI';
+    document.getElementById('pm-form-wrap').style.display = (!isList && !isKpi) ? '' : 'none';
+    document.getElementById('pm-list-wrap').style.display = isList ? '' : 'none';
+    document.getElementById('pm-kpi-wrap').style.display = isKpi ? '' : 'none';
+
+    if (!isList && !isKpi) {
+      const m = PERMIS_META[pmCurrentTab];
+      document.getElementById('pm-form-title').textContent = m ? m.title : 'Permis';
+      const imp = document.getElementById('pm-import-plan');
+      if (imp) {
+        imp.innerHTML = '<option value="">-- Importer depuis un Plan de prévention --</option>' +
+          (db.plansPrev || []).map(p => `<option value="${escXml(p.id)}">${escXml(p.entreprise)} — ${escXml(p.lieu)} (${fmtFrDate(p.dateDebut)})</option>`).join('');
+      }
+      if (!document.getElementById('pm-date-deb').value) document.getElementById('pm-date-deb').value = TODAY;
+      if (!document.getElementById('pm-date-fin').value) document.getElementById('pm-date-fin').value = TODAY;
+      renderPermisSpecificFields();
+    } else if (isList) {
+      renderPermisList();
+    } else {
+      renderPermisKpi();
+    }
+  }
+
+  // --- AUTO-COMPTAGE LÉGAL DES PERMIS DANS RAPPORT JOURNALIER (sans double comptage) ---
+  function getPermisCountsForDate(dateStr) {
+    const res = { feu: 0, hauteur: 0, chimique: 0, nettoyage: 0, enCours: [] };
+    (db.permis || []).forEach(pm => {
+      if (pm.dateDebut === dateStr) {
+        const k = PERMIS_META[pm.type]?.fo21Key;
+        if (k && res[k] !== undefined) res[k]++;
+      } else if (pm.dateDebut < dateStr && pm.dateFin >= dateStr && pm.statut !== 'Clôturé') {
+        res.enCours.push((PERMIS_META[pm.type]?.title || pm.type) + ' (' + pm.lieu + ')');
+      }
+    });
+    return res;
+  }
+
 })();
 </script>
 
