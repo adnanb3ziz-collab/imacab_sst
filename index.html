@@ -5847,7 +5847,7 @@
         const fel = document.getElementById(fid);
         if (fel) fel.value = '';
       });
-      renderExcelTable();
+      if (typeof renderExcelTable === "function") renderExcelTable();
       setTimeout(() => {
         const wrap = document.getElementById('xl-grid-wrap');
         const targetRow = ecId && wrap ? wrap.querySelector(`tr[data-xl-id="${ecId}"]`) : null;
@@ -7095,7 +7095,7 @@
       document.querySelectorAll('#xl-sheet-tabs .xl-tab').forEach(t =>t.classList.toggle('active', t.dataset.xlsheet === 'ecarts'));
       goToTab('history');
       const mf = document.getElementById('xl-f-machine');
-      if (mf) { mf.value = m; renderExcelTable(); }
+      if (mf) { mf.value = m; if (typeof renderExcelTable === "function") renderExcelTable(); }
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -9447,8 +9447,8 @@
   });
 
   function renderHistory() {
-    populateExcelFilters();
-    renderExcelTable();
+    if (typeof populateExcelFilters === "function") populateExcelFilters();
+    if (typeof renderExcelTable === "function") renderExcelTable();
     const avgT = db.tournees.length ? (db.tournees.reduce((s, x) =>s + x.pct, 0) / db.tournees.length).toFixed(1) : '0';
     document.getElementById('h-kpis').innerHTML = `
       <div class="kpi-box"><div class="kpi-val">${db.tournees.length}</div><div class="kpi-lbl">Tournées SST</div></div>
