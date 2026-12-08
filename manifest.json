@@ -1,11 +1,17 @@
 {
   "name": "IMACAB SST • Énergie",
   "short_name": "IMACAB SST",
+  "description": "Suivi SST Terrain et gestion des écarts IMACAB Énergie",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#1e1b4b",
   "theme_color": "#1e1b4b",
   "icons": [
+    {
+      "src": "HSE_logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
     {
       "src": "HSE_logo.jpg",
       "sizes": "512x512",
