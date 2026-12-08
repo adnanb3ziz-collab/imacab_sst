@@ -10071,12 +10071,12 @@
     const parts = f.participants || [];
     const partRows = [];
     for (let i = 0; i < Math.max(5, parts.length); i++) {
-      const p = parts[i] || { nom: '&nbsp;', qualite: '&nbsp;' };
-      partRows.push(`<tr><td>${escXml(p.nom)}</td><td>${escXml(p.qualite)}</td><td>&nbsp;</td></tr>`);
+      const p = parts[i] || {};
+      partRows.push(`<tr><td>${p.nom ? escXml(p.nom) : '&nbsp;'}</td><td>${p.qualite ? escXml(p.qualite) : '&nbsp;'}</td><td>&nbsp;</td></tr>`);
     }
     const acts = f.actions || [];
-    const actRows = (acts.length ? acts : [{ action: '&nbsp;', resp: '', datePrevue: '', dateReal: '' }])
-      .map(a => `<tr><td>${escXml(a.action)}</td><td style="text-align:center;">${escXml(a.resp)}</td><td style="text-align:center;">${escXml(fmtFrDate(a.datePrevue) || a.datePrevue)}</td><td style="text-align:center;">${escXml(fmtFrDate(a.dateReal) || a.dateReal)}</td></tr>`).join('');
+    const actRows = (acts.length ? acts : [{ action: '', resp: '', datePrevue: '', dateReal: '' }])
+      .map(a => `<tr><td>${a.action ? escXml(a.action) : '&nbsp;'}</td><td style="text-align:center;">${escXml(a.resp)}</td><td style="text-align:center;">${escXml(fmtFrDate(a.datePrevue) || a.datePrevue)}</td><td style="text-align:center;">${escXml(fmtFrDate(a.dateReal) || a.dateReal)}</td></tr>`).join('');
     document.getElementById('fo02-print-area').innerHTML = `
       <div class="fo02-paper">
         <div class="fo02-head">
