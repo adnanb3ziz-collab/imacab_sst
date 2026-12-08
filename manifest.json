@@ -8,9 +8,15 @@
   "theme_color": "#1e1b4b",
   "icons": [
     {
-      "src": "icon-512.png",
+      "src": "HSE_logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "HSE_logo.jpg",
       "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/jpeg",
       "purpose": "any"
     }
   ]
