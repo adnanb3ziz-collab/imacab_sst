@@ -2147,6 +2147,26 @@
   body.dark-mode .pp-step-btn { background:#1e293b; color:#cbd5e1; border-color:#334155; }
   body.dark-mode .pp-step-btn.active { background:#2563eb; color:#fff; }
   body.dark-mode .chk-pill, body.dark-mode .ghs-card, body.dark-mode .risk-stage-card { background:#1e293b; color:#e2e8f0; border-color:#334155; }
+
+.ider-box{margin-top:10px;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;}
+.ider-banner{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:700;line-height:1.4;}
+.ider-p1{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;}
+.ider-p2{background:#fffbeb;color:#92400e;border:1px solid #fde68a;}
+.ider-p3{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;}
+.chsct-alert{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fef2f2;color:#991b1b;border:1.5px solid #ef4444;font-size:12px;font-weight:800;}
+.dp-card{margin-bottom:12px;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;}
+.dp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-top:6px;flex-wrap:wrap;}
+.dp-row label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#1e293b;cursor:pointer;flex:1;min-width:180px;}
+.dp-thumb{width:36px;height:36px;border-radius:6px;object-fit:cover;border:1px solid #94a3b8;cursor:pointer;}
+.dp-status-ko{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;font-size:12px;font-weight:800;}
+.dp-status-ok{margin-top:8px;padding:8px 10px;border-radius:10px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;font-size:12px;font-weight:800;}
+.suivi-tbl-wrap{overflow-x:auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin-top:8px;}
+.suivi-tbl{width:100%;border-collapse:collapse;font-size:11.5px;min-width:560px;}
+.suivi-tbl th{background:#f1f5f9;color:var(--navy);font-weight:800;text-align:left;padding:8px 10px;border-bottom:1px solid #cbd5e1;white-space:nowrap;}
+.suivi-tbl td{padding:7px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
+.suivi-tbl tr:last-child td{border-bottom:none;}
+.view-switch-bar{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;}
+
 </style>
 </head>
 <body>
@@ -2807,6 +2827,7 @@
             <input type="checkbox" id="f4-sans-arret">Sans arrêt de travail
           </label>
         </div>
+        <div id="f4-chsct-alert" class="chsct-alert" style="display:none;margin-bottom:8px;">AT grave (&gt; 21 jours d'arrêt) : Convocation CHSCT extraordinaire obligatoire + Rapport CHS.</div>
         <div class="field"><label for="f4-temoins">Témoins — Nom(s) et fonction(s)</label><input type="text" id="f4-temoins" class="input" placeholder="Ex: H. BENALI (Chef équipe), K. RADI (Opérateur)"></div>
 
         <div class="cat-header"><span>4. Résultat de l'enquête CHS (Page 2/2)</span></div>
@@ -2874,7 +2895,12 @@
           <button type="button" class="chip" data-ecfilter="OUVERTS">Ouverts (Tech / 5S)</button>
           <button type="button" class="chip" data-ecfilter="AMELIO">Améliorations</button>
         </div>
-        <div id="ec-list" style="display:flex;flex-direction:column;gap:10px;margin-top:12px;"></div>
+        <div class="view-switch-bar" id="ec-view-switch">
+          <button type="button" class="chip active" data-ecview="cards">Cartes Terrain</button>
+          <button type="button" class="chip" data-ecview="table">Tableau Suivi IDER &amp; Incidents</button>
+        </div>
+        <div id="ec-list" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;"></div>
+        <div id="ec-table-wrap" style="display:none;margin-top:10px;"></div>
       </div>
     </section>
 
@@ -3275,6 +3301,15 @@
 
         <!-- STEP 2 -->
         <div class="pp-step-pane" data-pppane="2">
+          <div class="dp-card" id="pp-dossier-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:12.5px;color:var(--navy);">Dossier préalable avant démarrage (Sous-traitant)</strong>
+              <span id="pp-dp-count" style="font-size:11.5px;font-weight:800;color:#475569;">0 / 5</span>
+            </div>
+            <div id="pp-dp-rows"></div>
+            <div id="pp-dp-status" class="dp-status-ko">Dossier préalable incomplet (0/5) — Accès et démarrage des travaux suspendus jusqu'à complétion.</div>
+            <input type="file" id="pp-dp-file-inp" accept="image/*" style="display:none;">
+          </div>
           <div class="field">
             <label>Personnel intervenant (1 personne par ligne : Nom - Organisme)</label>
             <textarea id="pp-personnel" class="textarea" rows="3" placeholder="Ex:&#10;AHMED BEN AKKOUCHT - RIOSTEEL&#10;AHMED KHARISSI - RIOSTEEL"></textarea>
@@ -3362,7 +3397,12 @@
             <option value="Clôturé">Clôturés</option>
           </select>
         </div>
+        <div class="view-switch-bar" id="pp-view-switch" style="margin-bottom:8px;">
+          <button type="button" class="chip active" data-ppview="cards">Cartes Dossiers</button>
+          <button type="button" class="chip" data-ppview="table">Tableau Suivi Dossier Préalable</button>
+        </div>
         <div id="pp-list-wrap"></div>
+        <div id="pp-table-wrap" style="display:none;"></div>
       </div>
 
       <!-- TAB 3: KPI PLANS DE PREVENTION -->
@@ -3582,6 +3622,60 @@
       <div class="field"><label for="m-ec-action">Action (Corrective ou Amélioration)</label><input type="text" id="m-ec-action" class="input" placeholder="Ex: Fixation câble arrêt d'urgence / Remplacer..."></div>
       <div class="field"><label for="m-ec-remarque">Remarque terrain (Optionnel)</label><input type="text" id="m-ec-remarque" class="input" placeholder="Ex: En cours (Enrouleur 2 OK / 1 NO), RIO STEEL"></div>
     </div>
+    
+    <div class="ider-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <strong style="font-size:12.5px;color:var(--navy);">Évaluation IDER &amp; Règles Incidents / NC</strong>
+        <span id="m-ec-ider-score" style="font-size:11.5px;font-weight:800;color:#475569;">RB = 16 • RN = 5.3</span>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label for="m-ec-evtype">Type d'événement</label>
+          <select id="m-ec-evtype" class="select">
+            <option value="NC">Non-Conformité (NC)</option>
+            <option value="Presque accident">Presque accident</option>
+            <option value="Accident de travail (AT)">Accident de travail (AT)</option>
+          </select>
+        </div>
+        <div class="field" id="m-ec-arret-wrap" style="display:none;"><label for="m-ec-arret-js">Jours d'arrêt (AT)</label>
+          <input type="number" min="0" id="m-ec-arret-js" class="input" value="0">
+        </div>
+      </div>
+      <div class="grid-3" style="margin-top:6px;">
+        <div class="field"><label for="m-ec-ider-g">Gravité (G: 1-5)</label>
+          <select id="m-ec-ider-g" class="select">
+            <option value="1">1 - Faible</option>
+            <option value="2">2 - Moyen</option>
+            <option value="3">3 - Important</option>
+            <option value="4" selected>4 - Grave</option>
+            <option value="5">5 - Très grave</option>
+          </select>
+        </div>
+        <div class="field"><label for="m-ec-ider-f">Fréquence (F: 1-5)</label>
+          <select id="m-ec-ider-f" class="select">
+            <option value="1">1 - Rare</option>
+            <option value="2">2 - Improbable</option>
+            <option value="3">3 - Inhabituelle</option>
+            <option value="4" selected>4 - Occasionnelle</option>
+            <option value="5">5 - Fréquente</option>
+          </select>
+        </div>
+        <div class="field"><label for="m-ec-ider-m">Maîtrise (M: 1-5)</label>
+          <select id="m-ec-ider-m" class="select">
+            <option value="1">1 - Aucune</option>
+            <option value="2">2 - Faible</option>
+            <option value="3" selected>3 - Moyenne</option>
+            <option value="4">4 - Suffisante</option>
+            <option value="5">5 - Très suffisante</option>
+          </select>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#1e293b;margin-top:7px;cursor:pointer;">
+        <input type="checkbox" id="m-ec-legal"> Exigence légale non respectée (Priorité 1 automatique)
+      </label>
+      <div id="m-ec-ider-banner" class="ider-banner ider-p3"></div>
+      <div id="m-ec-chsct-banner" class="chsct-alert" style="display:none;">AT grave (&gt; 21 jours d'arrêt) : CHSCT extraordinaire obligatoire + Rapport CHS.</div>
+    </div>
+
     <div class="grid-2" id="m-ec-status-wrap" style="margin-top:8px;display:none;">
       <div class="field"><label for="m-ec-statut">Statut</label>
         <select id="m-ec-statut">
@@ -3593,6 +3687,16 @@
       </div>
       <div class="field"><label for="m-ec-datereal">Date Réalisation</label><input type="date" id="m-ec-datereal" class="input"></div>
     </div>
+    
+    <div id="m-ec-closure-wrap" style="display:none;margin-top:8px;padding:8px 10px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;">
+      <strong style="font-size:12px;color:#166534;">Audit de clôture réelle (Procédure Incidents &amp; NC)</strong>
+      <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;">
+        <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;cursor:pointer;"><input type="checkbox" id="m-ec-eff-app"> Action effective (appliquée sur le terrain)</label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;cursor:pointer;"><input type="checkbox" id="m-ec-eff-res"> Action efficace (problème résolu durablement)</label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;cursor:pointer;"><input type="checkbox" id="m-ec-gen"> Généralisation requise à d'autres machines / zones</label>
+      </div>
+    </div>
+
     <div style="margin-top:10px;border-top:1px dashed #cbd5e1;padding-top:8px;">
       <label style="font-size:12px;font-weight:800;color:var(--navy);">Photos Avant / Après (1 à 2 par côté — max 4)</label>
       <input type="file" id="m-ec-file-inp" accept="image/*" style="display:none;">
@@ -8095,6 +8199,20 @@
     const remEl = document.getElementById('m-ec-remarque');
     if (remEl) remEl.value = src.remarqueTerrain || '';
 
+    if (document.getElementById('m-ec-evtype')) document.getElementById('m-ec-evtype').value = src.evType || 'NC';
+    if (document.getElementById('m-ec-ider-g')) document.getElementById('m-ec-ider-g').value = String(src.iderG || 4);
+    if (document.getElementById('m-ec-ider-f')) document.getElementById('m-ec-ider-f').value = String(src.iderF || 4);
+    if (document.getElementById('m-ec-ider-m')) document.getElementById('m-ec-ider-m').value = String(src.iderM || 3);
+    if (document.getElementById('m-ec-legal')) document.getElementById('m-ec-legal').checked = !!src.exigenceLegale;
+    if (document.getElementById('m-ec-arret-js')) document.getElementById('m-ec-arret-js').value = String(src.joursArret || 0);
+    if (document.getElementById('m-ec-eff-app')) document.getElementById('m-ec-eff-app').checked = !!src.effAppliquee;
+    if (document.getElementById('m-ec-eff-res')) document.getElementById('m-ec-eff-res').checked = !!src.effEfficace;
+    if (document.getElementById('m-ec-gen')) document.getElementById('m-ec-gen').checked = !!src.generalisation;
+    const cw = document.getElementById('m-ec-closure-wrap');
+    if (cw) cw.style.display = (existing && existing.statut === 'Réalisé') ? '' : 'none';
+    if (typeof computeIderState === 'function') computeIderState();
+
+
     const enq = existing ? findLinkedEnqueteForEcart(existing) : null;
     mEcPhotos = {
       avant: enq?.photoAvant || '',
@@ -8152,6 +8270,14 @@
       targetEc.gravite = gravVal;
       targetEc.nature = natVal;
       targetEc.remarqueTerrain = remVal;
+      const iderRes = typeof computeIderState === 'function' ? computeIderState() : { g:4, f:4, m:3, rb:16, rn:5.3, prio:3, legal:false, evType:'NC', arret:0 };
+      targetEc.evType = iderRes.evType;
+      targetEc.iderG = iderRes.g; targetEc.iderF = iderRes.f; targetEc.iderM = iderRes.m;
+      targetEc.iderRB = iderRes.rb; targetEc.iderRN = iderRes.rn; targetEc.iderPrio = iderRes.prio;
+      targetEc.exigenceLegale = iderRes.legal; targetEc.joursArret = iderRes.arret;
+      targetEc.effAppliquee = !!document.getElementById('m-ec-eff-app')?.checked;
+      targetEc.effEfficace = !!document.getElementById('m-ec-eff-res')?.checked;
+      targetEc.generalisation = !!document.getElementById('m-ec-gen')?.checked;
       targetEc.canal = canal;
       targetEc.desc = descVal;
       targetEc.risque = risqueVal;
@@ -8207,6 +8333,15 @@
       gravite: gravVal,
       nature: natVal,
       remarqueTerrain: remVal,
+      evType: (document.getElementById('m-ec-evtype')?.value || 'NC'),
+      iderG: Number(document.getElementById('m-ec-ider-g')?.value || 4),
+      iderF: Number(document.getElementById('m-ec-ider-f')?.value || 4),
+      iderM: Number(document.getElementById('m-ec-ider-m')?.value || 3),
+      iderRB: (typeof computeIderState === 'function' ? computeIderState().rb : 16),
+      iderRN: (typeof computeIderState === 'function' ? computeIderState().rn : 5.3),
+      iderPrio: (typeof computeIderState === 'function' ? computeIderState().prio : 3),
+      exigenceLegale: !!document.getElementById('m-ec-legal')?.checked,
+      joursArret: Number(document.getElementById('m-ec-arret-js')?.value || 0),
       canal,
       desc: descVal,
       risque: risqueVal,
@@ -8319,6 +8454,7 @@
     else if (sortBy === 'machine') rows.sort((a, b) => (a.machine || '').localeCompare(b.machine || ''));
     else rows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
+    if (typeof renderEcartsSuiviTable === 'function') renderEcartsSuiviTable(rows);
     const wrap = document.getElementById('ec-list');
     if (!rows.length) {
       wrap.innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px;">Aucun écart pour ce filtre.</div>';
@@ -8336,6 +8472,8 @@
           ${ec.emplacement ? `<div style="font-size:12px;font-weight:800;color:#1e40af;margin-top:3px;">Emplacement : ${escXml(ec.emplacement)}${ec.organe ? ' <span style="font-weight:600;color:#475569;">(' + escXml(ec.organe) + ')</span>' : ''}</div>` : (ec.organe ? `<div style="font-size:12px;font-weight:700;color:#475569;margin-top:3px;">Composant : ${escXml(ec.organe)}</div>` : '')}
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
             <span class="badge ${(ec.gravite || inferGravite(ec.critCat, ec.organe)) === 'MAJ' ? 'badge-ko' : 'badge-warn'}">${escXml(ec.gravite || inferGravite(ec.critCat, ec.organe))}</span>
+            ${ec.iderPrio ? `<span class="badge ${ec.iderPrio === 1 ? 'badge-ko' : (ec.iderPrio === 2 ? 'badge-warn' : 'badge-ok')}">P${ec.iderPrio} (RN ${ec.iderRN ?? ''})</span>` : ''}
+            ${(ec.evType === 'Accident de travail (AT)' && Number(ec.joursArret || 0) > 21) ? '<span class="badge badge-ko">AT &gt; 21j • CHSCT</span>' : ''}
             ${inferActionNature(ec) === 'Amélioration' ? '<span class="badge" style="background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;">Amélioration</span>' : ''}
             <span class="badge ${cCls}">${escXml(ec.canal)}</span>
             <span class="badge ${sCls}">${escXml(ec.statut)}${ec.bon ? ' • N° ' + escXml(ec.bon) : ''}</span>
@@ -13311,6 +13449,7 @@
       conformite: document.getElementById('pp-conformite').value.trim(),
       risks: JSON.parse(JSON.stringify(ppRisks)),
       linkedPermisTypes: linked,
+      dossierPrealable: JSON.parse(JSON.stringify(ppDossierData || {})),
       animateur: document.getElementById('pp-anim').value.trim() || 'BAAZIZ Adnan',
       respSst: document.getElementById('pp-resp-sst').value.trim() || 'RHAZI Marouane',
       statut: document.getElementById('pp-statut').value || 'En cours',
@@ -13397,6 +13536,7 @@
       }
     });
     ppEditingId = '';
+    if (typeof resetPpDossier === 'function') resetPpDossier({});
     saveDB();
     showToast('Plan de prévention enregistré' + (pp.linkedPermisTypes.length ? ` (+ ${pp.linkedPermisTypes.length} permis liés)` : ''));
     if (andPrintOrWord === 'pdf') {
@@ -13425,6 +13565,8 @@
 
   function renderPlansPrevList() {
     const wrap = document.getElementById('pp-list-wrap');
+    const _ppRowsAll = (db.plansPrev || []).filter(p => (document.getElementById('pp-f-statut')?.value || 'ALL') === 'ALL' || p.statut === document.getElementById('pp-f-statut')?.value);
+    if (typeof renderPpDossierTable === 'function') renderPpDossierTable(_ppRowsAll);
     if (!wrap) return;
     const q = (document.getElementById('pp-search')?.value || '').trim().toLowerCase();
     const fst = document.getElementById('pp-f-statut')?.value || 'ALL';
@@ -13443,6 +13585,7 @@
         <div class="hist-top">
           <strong>${escXml(p.entreprise)} &bull; ${escXml(p.lieu)}</strong>
           <span class="badge ${p.statut === 'Clôturé' ? 'badge-ok' : 'badge-warn'}">${escXml(p.statut)}</span>
+            ${p.organisme !== 'IMACAB' && p.dossierPrealable ? (() => { const c = Object.values(p.dossierPrealable).filter(x => x && x.checked).length; return `<span class="badge ${c === 5 ? 'badge-ok' : 'badge-ko'}">Dossier ${c}/5</span>`; })() : ''}
         </div>
         <div class="hist-meta">${p.planType === 'COURT' ? 'Plan de prévention (Court)' : 'PV Plan de prévention des travaux'} &bull; Du ${fmtFrDate(p.dateDebut)} au ${fmtFrDate(p.dateFin)}</div>
         ${linked.length ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin:5px 0;">${linked.map(pm => `<span class="badge" style="background:#e0e7ff;color:#3730a3;">${escXml(PERMIS_META[pm.type]?.title || pm.type)}</span>`).join('')}</div>` : ''}
@@ -13522,6 +13665,7 @@
       if (!document.getElementById('pp-d-deb').value) document.getElementById('pp-d-deb').value = TODAY;
       if (!document.getElementById('pp-d-fin').value) document.getElementById('pp-d-fin').value = TODAY;
       renderPpRisksEditor();
+      if (typeof renderPpDossier === 'function') { if (!Object.keys(ppDossierData || {}).length) resetPpDossier({}); else renderPpDossier(); }
     } else if (ppCurrentTab === 'list') {
       renderPlansPrevList();
     } else {
@@ -13904,6 +14048,272 @@
     });
     return res;
   }
+
+
+  // --- IDER & INCIDENTS / NC DECISION ENGINE ---
+  let ecViewMode = 'cards';
+  let ppViewMode = 'cards';
+
+  function computeIderState() {
+    const g = Number(document.getElementById('m-ec-ider-g')?.value || 4);
+    const f = Number(document.getElementById('m-ec-ider-f')?.value || 4);
+    const m = Number(document.getElementById('m-ec-ider-m')?.value || 3);
+    const legal = !!document.getElementById('m-ec-legal')?.checked;
+    const evType = document.getElementById('m-ec-evtype')?.value || 'NC';
+    const arret = Number(document.getElementById('m-ec-arret-js')?.value || 0);
+    const rb = g * f;
+    const rn = Math.round((rb / m) * 10) / 10;
+    let prio = 3;
+    if (legal || rn >= 12) prio = 1;
+    else if (rn >= 8) prio = 2;
+
+    const scoreEl = document.getElementById('m-ec-ider-score');
+    if (scoreEl) scoreEl.textContent = `RB = ${rb} • RN = ${rn}`;
+
+    const arretWrap = document.getElementById('m-ec-arret-wrap');
+    if (arretWrap) arretWrap.style.display = evType === 'Accident de travail (AT)' ? '' : 'none';
+
+    const chsctEl = document.getElementById('m-ec-chsct-banner');
+    if (chsctEl) chsctEl.style.display = (evType === 'Accident de travail (AT)' && arret > 21) ? '' : 'none';
+
+    const bEl = document.getElementById('m-ec-ider-banner');
+    if (bEl) {
+      bEl.className = 'ider-banner ' + (prio === 1 ? 'ider-p1' : (prio === 2 ? 'ider-p2' : 'ider-p3'));
+      let msg = prio === 1
+        ? `Priorité 1 • Risque critique (RN=${rn}) — Action urgente + Fiche d'enquête obligatoire`
+        : (prio === 2
+          ? `Priorité 2 • Risque tolérable (RN=${rn}) — Plan d'action + Fiche d'enquête recommandée`
+          : `Priorité 3 • Risque acceptable (RN=${rn}) — Suivi courant (sans enquête obligatoire)`);
+      if (evType === 'Presque accident') msg += " | Presque accident : Fiche d'enquête obligatoire";
+      else if (evType === 'Accident de travail (AT)') msg += ' | AT : Enquête accident obligatoire';
+      bEl.textContent = msg;
+    }
+    return { g, f, m, rb, rn, prio, legal, evType, arret };
+  }
+
+  ['m-ec-ider-g', 'm-ec-ider-f', 'm-ec-ider-m', 'm-ec-legal', 'm-ec-evtype', 'm-ec-arret-js'].forEach(id => {
+    document.getElementById(id)?.addEventListener(id === 'm-ec-arret-js' ? 'input' : 'change', computeIderState);
+  });
+  document.getElementById('m-ec-statut')?.addEventListener('change', () => {
+    const cw = document.getElementById('m-ec-closure-wrap');
+    if (cw) cw.style.display = document.getElementById('m-ec-statut').value === 'Réalisé' ? '' : 'none';
+  });
+
+  function updateFo04ChsctAlert() {
+    const js = Number(document.getElementById('f4-arret-js')?.value || 0);
+    const sans = !!document.getElementById('f4-sans-arret')?.checked;
+    const al = document.getElementById('f4-chsct-alert');
+    if (al) al.style.display = (!sans && js > 21) ? '' : 'none';
+  }
+  document.getElementById('f4-arret-js')?.addEventListener('input', updateFo04ChsctAlert);
+  document.getElementById('f4-sans-arret')?.addEventListener('change', updateFo04ChsctAlert);
+
+  function renderEcartsSuiviTable(rows) {
+    const tw = document.getElementById('ec-table-wrap');
+    if (!tw) return;
+    if (!rows || !rows.length) {
+      tw.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:16px;">Aucun écart / incident à afficher.</div>';
+      return;
+    }
+    tw.innerHTML = `<div class="suivi-tbl-wrap"><table class="suivi-tbl">
+      <thead><tr>
+        <th>Date</th><th>Machine / Zone</th><th>Type</th><th>Score IDER</th><th>Enquête / CHSCT</th><th>Statut</th>
+      </tr></thead>
+      <tbody>${rows.map(ec => {
+        const p = ec.iderPrio || ((ec.gravite || inferGravite(ec.critCat, ec.organe)) === 'MAJ' ? 1 : 3);
+        const pCls = p === 1 ? 'badge-ko' : (p === 2 ? 'badge-warn' : 'badge-ok');
+        const ev = ec.evType || 'NC';
+        const needEnq = p === 1 || ev === 'Presque accident' || ev === 'Accident de travail (AT)';
+        const chsct = ev === 'Accident de travail (AT)' && Number(ec.joursArret || 0) > 21;
+        return `<tr style="cursor:pointer;" data-ec-tbl-edit="${ec.id}">
+          <td>${fmtFrDate(ec.date)}</td>
+          <td><strong>${escXml(ec.machine)}</strong><div style="font-size:10.5px;color:#64748b;">${escXml(ec.zone)}${ec.emplacement ? ' • ' + escXml(ec.emplacement) : ''}</div></td>
+          <td>${escXml(ev)}</td>
+          <td><span class="badge ${pCls}">P${p}${ec.iderRN != null ? ' (RN ' + ec.iderRN + ')' : ''}</span></td>
+          <td>${chsct ? '<span class="badge badge-ko">CHSCT &gt; 21j</span>' : (needEnq ? '<span class="badge badge-warn">Enquête req.</span>' : '<span style="color:#64748b;">Suivi courant</span>')}</td>
+          <td><span class="badge ${ec.statut === 'Réalisé' ? 'badge-ok' : 'badge-warn'}">${escXml(ec.statut)}</span></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>`;
+  }
+
+  document.getElementById('ec-table-wrap')?.addEventListener('click', e => {
+    const tr = e.target.closest('[data-ec-tbl-edit]');
+    if (tr) openEcartModal({ editId: tr.dataset.ecTblEdit });
+  });
+
+  document.getElementById('ec-view-switch')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-ecview]');
+    if (!b) return;
+    ecViewMode = b.dataset.ecview;
+    document.querySelectorAll('#ec-view-switch [data-ecview]').forEach(c => c.classList.toggle('active', c === b));
+    document.getElementById('ec-list').style.display = ecViewMode === 'cards' ? 'flex' : 'none';
+    document.getElementById('ec-table-wrap').style.display = ecViewMode === 'table' ? 'block' : 'none';
+    renderEcarts();
+  });
+
+  // --- DOSSIER PREALABLE SOUS-TRAITANT (5 PIECES + PHOTO) ---
+  const DP_ITEMS = [
+    { key: 'engagement', short: 'Standard HSE', label: 'Engagement écrit au Standard HSE des sous-traitants' },
+    { key: 'liste', short: 'Liste personnel', label: 'Liste du personnel intervenant' },
+    { key: 'assurances', short: 'Assurances', label: "Attestations d'assurances" },
+    { key: 'habilitations', short: 'Habilitations', label: 'Autorisations de conduite & Habilitations électriques (BT)' },
+    { key: 'conformite', short: 'Conformité engins', label: 'Certificats de conformité / contrôle des engins & matériel' }
+  ];
+  let ppDossierData = {};
+  let ppDpActiveKey = '';
+
+  function resetPpDossier(data) {
+    ppDossierData = {};
+    DP_ITEMS.forEach(it => {
+      const src = data && data[it.key];
+      ppDossierData[it.key] = { checked: !!(src && src.checked), photo: (src && src.photo) || '' };
+    });
+    renderPpDossier();
+  }
+
+  function renderPpDossier() {
+    const rowsEl = document.getElementById('pp-dp-rows');
+    const cntEl = document.getElementById('pp-dp-count');
+    const stEl = document.getElementById('pp-dp-status');
+    const cardEl = document.getElementById('pp-dossier-card');
+    if (!rowsEl) return;
+    const org = document.getElementById('pp-organisme')?.value || 'Sous-traitant';
+    if (cardEl) cardEl.style.display = org === 'IMACAB' ? 'none' : '';
+    let okCount = 0;
+    rowsEl.innerHTML = DP_ITEMS.map(it => {
+      const st = ppDossierData[it.key] || { checked: false, photo: '' };
+      if (st.checked) okCount++;
+      return `<div class="dp-row">
+        <label><input type="checkbox" data-dp-chk="${it.key}" ${st.checked ? 'checked' : ''}> <span>${escXml(it.label)}</span></label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${st.photo ? `<img src="${st.photo}" class="dp-thumb" data-dp-view="${it.key}" title="Voir document"><button type="button" class="btn btn-xs btn-outline" style="color:#dc2626;" data-dp-del="${it.key}">&times;</button>` : ''}
+          <button type="button" class="btn btn-xs btn-outline" data-dp-photo="${it.key}">${st.photo ? 'Changer' : 'Photo'}</button>
+        </div>
+      </div>`;
+    }).join('');
+    if (cntEl) cntEl.textContent = `${okCount} / 5`;
+    if (stEl) {
+      if (okCount === 5) {
+        stEl.className = 'dp-status-ok';
+        stEl.textContent = 'Dossier préalable complet (5/5) — Démarrage des travaux autorisé.';
+      } else {
+        stEl.className = 'dp-status-ko';
+        stEl.textContent = `Dossier préalable incomplet (${okCount}/5) — Accès et démarrage des travaux suspendus jusqu'à complétion.`;
+      }
+    }
+  }
+
+  function renderPpDossierTable(rows) {
+    const tw = document.getElementById('pp-table-wrap');
+    if (!tw) return;
+    const stRows = (rows || []).filter(p => p.organisme !== 'IMACAB');
+    if (!stRows.length) {
+      tw.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:16px;">Aucun sous-traitant enregistré.</div>';
+      return;
+    }
+    tw.innerHTML = `<div class="suivi-tbl-wrap"><table class="suivi-tbl">
+      <thead><tr>
+        <th>Entreprise / Lieu</th>${DP_ITEMS.map(it => `<th>${escXml(it.short)}</th>`).join('')}<th>Décision</th>
+      </tr></thead>
+      <tbody>${stRows.map(p => {
+        const dp = p.dossierPrealable || {};
+        const okCount = DP_ITEMS.filter(it => dp[it.key] && dp[it.key].checked).length;
+        return `<tr>
+          <td><strong>${escXml(p.entreprise)}</strong><div style="font-size:10.5px;color:#64748b;">${escXml(p.lieu)} • ${fmtFrDate(p.dateDebut)}</div></td>
+          ${DP_ITEMS.map(it => {
+            const st = dp[it.key] || {};
+            const hasPh = !!st.photo;
+            return `<td style="text-align:center;">${st.checked ? '<span class="badge badge-ok">OK</span>' : '<span class="badge badge-ko">Non</span>'}${hasPh ? ` <button type="button" class="btn btn-xs btn-outline" data-pptbl-img="${escXml(p.id)}:${it.key}" style="padding:1px 5px;font-size:10px;">Photo</button>` : ''}</td>`;
+          }).join('')}
+          <td><span class="badge ${okCount === 5 ? 'badge-ok' : 'badge-ko'}">${okCount === 5 ? 'Autorisé (5/5)' : 'Bloqué (' + okCount + '/5)'}</span></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>`;
+  }
+
+  document.getElementById('pp-table-wrap')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-pptbl-img]');
+    if (!b) return;
+    const [pid, key] = b.dataset.pptblImg.split(':');
+    const p = (db.plansPrev || []).find(x => x.id === pid);
+    const src = p && p.dossierPrealable && p.dossierPrealable[key]?.photo;
+    if (src) {
+      document.getElementById('fo02-modal-title').textContent = `${p.entreprise} — Justificatif`;
+      document.getElementById('fo02-print-area').innerHTML = `<div style="text-align:center;"><img src="${src}" style="max-width:100%;max-height:75vh;border-radius:8px;"></div>`;
+      document.getElementById('fo02-modal').classList.add('open');
+    }
+  });
+
+  document.getElementById('pp-view-switch')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-ppview]');
+    if (!b) return;
+    ppViewMode = b.dataset.ppview;
+    document.querySelectorAll('#pp-view-switch [data-ppview]').forEach(c => c.classList.toggle('active', c === b));
+    document.getElementById('pp-list-wrap').style.display = ppViewMode === 'cards' ? '' : 'none';
+    document.getElementById('pp-table-wrap').style.display = ppViewMode === 'table' ? '' : 'none';
+    renderPlansPrevList();
+  });
+
+  document.getElementById('pp-organisme')?.addEventListener('change', renderPpDossier);
+  document.getElementById('pp-dp-rows')?.addEventListener('change', e => {
+    const chk = e.target.closest('[data-dp-chk]');
+    if (!chk) return;
+    const k = chk.dataset.dpChk;
+    if (!ppDossierData[k]) ppDossierData[k] = { checked: false, photo: '' };
+    ppDossierData[k].checked = chk.checked;
+    renderPpDossier();
+  });
+  document.getElementById('pp-dp-rows')?.addEventListener('click', e => {
+    const pb = e.target.closest('[data-dp-photo]');
+    if (pb) {
+      ppDpActiveKey = pb.dataset.dpPhoto;
+      document.getElementById('pp-dp-file-inp')?.click();
+      return;
+    }
+    const dbBtn = e.target.closest('[data-dp-del]');
+    if (dbBtn) {
+      const k = dbBtn.dataset.dpDel;
+      if (ppDossierData[k]) ppDossierData[k].photo = '';
+      renderPpDossier();
+      return;
+    }
+    const vb = e.target.closest('[data-dp-view]');
+    if (vb) {
+      const k = vb.dataset.dpView;
+      const src = ppDossierData[k]?.photo;
+      if (src) {
+        document.getElementById('fo02-modal-title').textContent = 'Justificatif Sous-traitant';
+        document.getElementById('fo02-print-area').innerHTML = `<div style="text-align:center;"><img src="${src}" style="max-width:100%;max-height:75vh;border-radius:8px;"></div>`;
+        document.getElementById('fo02-modal').classList.add('open');
+      }
+    }
+  });
+  document.getElementById('pp-dp-file-inp')?.addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !ppDpActiveKey) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * scale);
+        cv.height = Math.round(img.height * scale);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        const dataUrl = cv.toDataURL('image/jpeg', 0.72);
+        if (!ppDossierData[ppDpActiveKey]) ppDossierData[ppDpActiveKey] = { checked: true, photo: '' };
+        ppDossierData[ppDpActiveKey].photo = dataUrl;
+        ppDossierData[ppDpActiveKey].checked = true;
+        renderPpDossier();
+        showToast('Justificatif ajouté au dossier préalable');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  });
 
 })();
 </script>
