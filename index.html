@@ -5305,6 +5305,60 @@
     showToast._t = setTimeout(() =>el.classList.remove('show'), 2600);
   }
 
+  
+  // --- FIX: Réinitialiser filtres Excel + Afficher/Masquer Historique Cartes + Steppers Tactiles Rapport ---
+  document.getElementById('xl-f-reset')?.addEventListener('click', () => {
+    ['xl-f-date-mode', 'xl-f-date-val', 'xl-f-zone', 'xl-f-machine', 'xl-f-crit', 'xl-f-statut', 'xl-f-search'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    const dvWrap = document.getElementById('xl-f-date-val-wrap');
+    if (dvWrap) dvWrap.style.display = 'none';
+    const mWrap = document.getElementById('xl-f-machine-wrap');
+    if (mWrap) mWrap.style.display = 'none';
+    if (typeof renderExcelTable === 'function') renderExcelTable();
+    showToast('Filtres réinitialisés');
+  });
+
+  document.getElementById('btn-toggle-cards')?.addEventListener('click', () => {
+    const w = document.getElementById('h-list-wrap');
+    if (!w) return;
+    const show = w.style.display === 'none' || !w.style.display;
+    w.style.display = show ? 'block' : 'none';
+    if (show && typeof renderHistory === 'function') renderHistory();
+  });
+
+  (function attachRapportNumberSteppers() {
+    const inputs = document.querySelectorAll('#view-rapport input[type="number"]:not([readonly])');
+    inputs.forEach(inp => {
+      if (inp.dataset.stepperInit) return;
+      inp.dataset.stepperInit = '1';
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;align-items:center;gap:4px;';
+      const btnStyle = 'min-width:34px;height:36px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--navy);border-radius:8px;font-weight:900;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;';
+      const minus = document.createElement('button');
+      minus.type = 'button'; minus.textContent = '−'; minus.style.cssText = btnStyle;
+      const plus = document.createElement('button');
+      plus.type = 'button'; plus.textContent = '+'; plus.style.cssText = btnStyle;
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.appendChild(minus);
+      wrap.appendChild(inp);
+      wrap.appendChild(plus);
+      inp.style.textAlign = 'center';
+      minus.addEventListener('click', () => {
+        const min = inp.min !== '' ? Number(inp.min) : 0;
+        const cur = Number(inp.value) || 0;
+        inp.value = Math.max(min, cur - 1);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      plus.addEventListener('click', () => {
+        const cur = Number(inp.value) || 0;
+        inp.value = cur + 1;
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
+  })();
+
   // --- NAVIGATION (Accueil Hub + Bouton Retour Étape + Historique Navigateur) ---
   const navStack = [];
   function syncNavButtons(tab) {
@@ -5742,7 +5796,14 @@
   }
   
   function inferActionNature(ecOrText) {
-    if (ecOrText && typeof ecOrText === 'object' && ecOrText.nature === 'Amélioration') {
+    if (ecOrText && typeof ecOrText === 'object') {
+      if (ecOrText.nature === 'Amélioration') return 'Amélioration';
+      if (ecOrText.nature === 'Corrective') return 'Corrective';
+      const txt = [ecOrText.type, ecOrText.desc, ecOrText.action, ecOrText.organe].filter(Boolean).join(' ');
+      if (/am[ée]lioration|amelioration|\bajout(?:er)?\b|\brajout/i.test(txt)) return 'Amélioration';
+      return 'Corrective';
+    }
+    if (typeof ecOrText === 'string' && /am[ée]lioration|amelioration|\bajout(?:er)?\b|\brajout/i.test(ecOrText)) {
       return 'Amélioration';
     }
     return 'Corrective';
@@ -5758,8 +5819,23 @@
   }
 
   function inferGravite(critCat, organe) {
-    const s = ((critCat || '') + ' ' + (organe || '')).toLowerCase();
-    if (s.includes('organe') || s.includes('arrêt') || s.includes('interrupteur') || s.includes('tournante') || s.includes('barrière') || s.includes('garde-corps') || s.includes('porte') || s.includes('armoire') || s.includes('sparck') || s.includes('spark') || s.includes('câble') || s.includes('palan') || s.includes('incendie') || s.includes('silane') || s.includes('gaz')) {
+    const c = String(critCat || '').toLowerCase();
+    const o = String(organe || '').toLowerCase();
+    const s = (c + ' ' + o).trim();
+    // Améliorations are never NC Majeures
+    if (inferActionNature(o) === 'Amélioration') return 'MIN';
+    // 5S (traçage, peinture, rangement, propreté, déchets, fuites mineures) -> always Mineure
+    if (c.includes('traçage') || c.includes('5s') || c.includes('fuites') || c.includes('propreté')) {
+      if (!s.includes('silane') && !s.includes('gaz') && !s.includes('incendie')) return 'MIN';
+    }
+    if (/tra[çc]age|peinture|rangement|propret[ée]|nettoyage|poubelle|bac [àa] d[ée]chet|[ée]clairage|parois/i.test(o) && !/tournante|grillage|organe|arr[êe]t|interrupteur|armoire|palan|silane|gaz|incendie/i.test(o)) {
+      return 'MIN';
+    }
+    // Low garde-corps / butée (bobine protection) is Mineure unless it protects access to a rotating part / fall hazard
+    if (/garde[- ]?corps|but[ée]e/i.test(o) && !/tournante|grillage|porte grillag|acc[èe]s|chute|hauteur/i.test(o)) {
+      return 'MIN';
+    }
+    if (s.includes('organe') || s.includes('arrêt') || s.includes('interrupteur') || s.includes('tournante') || s.includes('grillage') || s.includes('barrière') || s.includes('carter') || s.includes('porte') || s.includes('armoire') || s.includes('sparck') || s.includes('spark') || s.includes('câble') || s.includes('palan') || s.includes('linguet') || s.includes('incendie') || s.includes('silane') || s.includes('gaz')) {
       return 'MAJ';
     }
     return 'MIN';
@@ -5767,7 +5843,12 @@
 
   function getOpenEcarts(machine, critCat) {
     const nm = normMach(machine);
-    return (db.ecarts || []).filter(e =>e.statut !== 'Réalisé' && normMach(e.machine) === nm && (!critCat || e.critCat === critCat));
+    return (db.ecarts || []).filter(e =>
+      e.statut !== 'Réalisé' &&
+      inferActionNature(e) !== 'Amélioration' &&
+      normMach(e.machine) === nm &&
+      (!critCat || e.critCat === critCat)
+    );
   }
 
   function updateEcartBadge() {
@@ -7483,8 +7564,8 @@
   function pullRapportFromTerrain(showMsg = true) {
     const d = document.getElementById('r-date')?.value || TODAY;
     const tRows = (db.tournees || []).filter(t =>t.date === d);
-    const ecRows = (db.ecarts || []).filter(e =>e.date === d);
-    const allEcarts = (db.ecarts || []);
+    const ecRows = (db.ecarts || []).filter(e => e.date === d && inferActionNature(e) !== 'Amélioration');
+    const allEcarts = (db.ecarts || []).filter(e => inferActionNature(e) !== 'Amélioration');
     const enqRows = (db.enquetes || []).filter(e =>e.date === d);
 
     // Sync Horaire only if user did not manually pick a shift and today's check-lists specify one
@@ -7524,14 +7605,16 @@
           const proTxt = buildProHseActionFromCrit(c.label, tr.obs);
           const key = normMach(tr.machine) + '|' + cat;
           seenMachCat.add(key);
-          const linked = ecRows.find(e =>normMach(e.machine) === normMach(tr.machine) && e.critCat === cat)
-            || allEcarts.find(e =>normMach(e.machine) === normMach(tr.machine) && e.critCat === cat && e.statut !== 'Réalisé')
-            || allEcarts.find(e =>normMach(e.machine) === normMach(tr.machine) && (e.bon || '').trim() && e.statut !== 'Réalisé');
+          const linked = ecRows.find(e => normMach(e.machine) === normMach(tr.machine) && e.critCat === cat)
+            || allEcarts.find(e => normMach(e.machine) === normMach(tr.machine) && e.critCat === cat && e.statut !== 'Réalisé');
+          const effGrav = (cat === 'Traçage / 5S' || cat === 'Fuites / Propreté')
+            ? 'MIN'
+            : inferGravite(cat, linked ? (linked.organe || c.label) : c.label);
           const isTracage5s = /tra[çc]age/i.test((c.label || '') + ' ' + (proTxt.desc || ''));
           dayNcs.push({
             machine: tr.machine,
             critCat: cat,
-            gravite: linked ? (linked.gravite || grav) : grav,
+            gravite: effGrav,
             desc: linked ? linked.desc : proTxt.desc,
             action: linked ? linked.action : proTxt.action,
             bon: linked ? linked.bon : '',
@@ -7549,7 +7632,7 @@
         seenMachCat.add(key);
         dayNcs.push({
           ...ec,
-          gravite: ec.gravite || inferGravite(ec.critCat, ec.organe)
+          gravite: inferGravite(ec.critCat, ec.organe || ec.desc)
         });
       }
     });
@@ -7580,7 +7663,7 @@
     typoIds.forEach(id => { const el = document.getElementById(id); if (el) el.value = counts[id]; });
 
     // "Actions majeures planifiées" table shows MAJ actions (official PS-01/FO-21 rule), deduplicated
-    const rawMajActions = majNcs.length ? majNcs : ecRows.filter(e => (e.gravite || inferGravite(e.critCat, e.organe)) === 'MAJ');
+    const rawMajActions = majNcs;
     const seenMajKeys = new Set();
     const majActions = rawMajActions.filter(ec => {
       const k = normMach(ec.machine) + '|' + String(ec.bon || '').trim() + '|' + String(ec.action || ec.desc || '').trim().toLowerCase();
@@ -11385,7 +11468,7 @@
         jumpToEcart(firstOrg.id);
         showToast('Défauts Organes de sécurité à corriger');
       } else {
-        goToTab('mensuel');
+        goToTab('mensuels');
       }
     } else if (target === 'palans') {
       const firstPal = (db.ecarts || []).find(x =>x.statut !== 'Réalisé' && (x.critCat || '').toLowerCase().includes('palan'));
@@ -11393,7 +11476,7 @@
         jumpToEcart(firstPal.id);
         showToast('Défauts Palans & Levage à corriger');
       } else {
-        goToTab('mensuel');
+        goToTab('mensuels');
       }
     } else if (target === 'ecarts') {
       state.ecFilter = 'OUVERTS';
