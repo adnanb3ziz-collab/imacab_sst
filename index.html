@@ -2182,6 +2182,41 @@
 .suivi-tbl tr:last-child td{border-bottom:none;}
 .view-switch-bar{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;}
 
+
+  /* --- SOINS SUR PLACE (WHATSAPP + COLLAGE/VIDEO) --- */
+  #view-soins .card { border-top: 4px solid #0ea5e9; background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%); }
+  #view-soins .card-title { color: #0369a1; }
+  .soin-arret-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .soin-arret-btn {
+    border: 2px solid #cbd5e1; background: #fff; border-radius: 12px; padding: 10px 8px;
+    font-size: 12.5px; font-weight: 800; color: #334155; cursor: pointer; text-align: center;
+    transition: all .15s ease;
+  }
+  .soin-arret-btn.active-no { border-color: #0284c7; background: #e0f2fe; color: #0369a1; box-shadow: 0 4px 12px rgba(2,132,199,.18); }
+  .soin-arret-btn.active-yes { border-color: #dc2626; background: #fee2e2; color: #991b1b; box-shadow: 0 4px 12px rgba(220,38,38,.18); }
+  .soin-media-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .soin-media-box {
+    border: 2px dashed #bae6fd; border-radius: 12px; background: #fff; padding: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 140px; position: relative; text-align: center;
+  }
+  .soin-media-box img, .soin-media-box video {
+    width: 100%; max-height: 150px; object-fit: cover; border-radius: 8px; background: #0f172a;
+  }
+  .soin-wa-box {
+    background: #dcfce7; border: 1.5px solid #86efac; border-radius: 12px; padding: 12px;
+    font-family: system-ui, -apple-system, sans-serif; font-size: 12.5px; line-height: 1.45;
+    color: #14532d; white-space: pre-wrap; word-break: break-word;
+  }
+  #soin-annot-modal {
+    position: fixed; inset: 0; z-index: 1200; background: rgba(15,23,42,.85);
+    display: none; flex-direction: column; align-items: center; justify-content: center; padding: 12px;
+  }
+  #soin-annot-modal.open { display: flex; }
+  #soin-annot-canvas {
+    max-width: 100%; max-height: 68vh; border-radius: 10px; background: #000;
+    touch-action: none; border: 2px solid #fff;
+  }
 </style>
 </head>
 <body>
@@ -2251,6 +2286,9 @@
           <span class="card-code" id="home-daily-date">Aujourd'hui</span>
         </div>
         <div class="home-daily-grid" id="home-daily-grid"></div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" style="background:#0284c7;color:#fff;flex:1;" onclick="goToTab('soins')">🩹 Déclarer Soins sur place (WhatsApp)</button>
+        </div>
         <div id="home-monthly-reminder" style="margin-top:8px;"></div>
       </div>
       <div class="card" id="home-priority-card">
@@ -2620,6 +2658,10 @@
           <span class="card-code">PS-01/FO-02 v07</span>
         </div>
 
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#e0f2fe;border:1px solid #bae6fd;border-radius:10px;padding:7px 10px;margin-bottom:10px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:#0369a1;font-weight:700;">🩹 Petit soin sans arrêt de travail ?</span>
+          <button type="button" class="btn btn-xs" style="background:#0284c7;color:#fff;min-height:30px;" onclick="goToTab('soins')">Passer en Soins sur place &rarr;</button>
+        </div>
         <div class="field" style="margin-bottom:10px;">
           <label>Type de fiche</label>
           <div class="type-pills" id="e-type-pills">
@@ -3579,6 +3621,140 @@
     </div>
   </div>
 
+
+  <!-- SOINS SUR PLACE (WHATSAPP + COLLAGE / VIDEO) -->
+  <section id="view-soins" class="view">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">🩹 Soins sur place (Équipe SST)</h2>
+        <span class="card-code">Sans / Avec Arrêt</span>
+      </div>
+
+      <label style="display:block;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Y a-t-il un arrêt de travail ?</label>
+      <div class="soin-arret-switch">
+        <button type="button" class="soin-arret-btn active-no" id="btn-soin-arret-no">🩹 Non — Soins sur place<br><small style="font-weight:600;">(WhatsApp + FO-21)</small></button>
+        <button type="button" class="soin-arret-btn" id="btn-soin-arret-yes">🏥 Oui — Arrêt de travail<br><small style="font-weight:600;">(Fiche CSH / FO-02)</small></button>
+      </div>
+
+      <div id="soin-arret-alert" style="display:none;background:#fef2f2;border:1.5px solid #fca5a5;border-radius:12px;padding:12px;margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:800;color:#991b1b;margin-bottom:4px;">⚠️ Arrêt de travail = Déclaration CSH / FO-02 obligatoire</div>
+        <div style="font-size:12px;color:#7f1d1d;margin-bottom:10px;">Remplissez les infos ci-dessous (ou cliquez directement) pour ouvrir la Fiche d'Enquête <strong>PS-01/FO-02</strong> pré-remplie.</div>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-soin-to-fo02" style="width:100%;">Ouvrir Fiche d'Enquête FO-02 / CSH pré-remplie &rarr;</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="field"><label for="soin-operateur">Opérateur</label><input type="text" id="soin-operateur" class="input" placeholder="Ex: Amine Chakir"></div>
+        <div class="field">
+          <label for="soin-machine">Machine / Lieu</label>
+          <select id="soin-machine" class="select"></select>
+        </div>
+      </div>
+      <div class="field" id="soin-machine-autre-wrap" style="display:none;margin-top:8px;">
+        <label for="soin-machine-autre">Préciser Machine / Lieu</label>
+        <input type="text" id="soin-machine-autre" class="input" placeholder="Ex: Escalier M85AL3, Zone bobines...">
+      </div>
+
+      <div class="grid-2" style="margin-top:8px;">
+        <div class="field"><label for="soin-date">Date</label><input type="date" id="soin-date" class="input"></div>
+        <div class="field"><label for="soin-heure">Heure</label><input type="time" id="soin-heure" class="input"></div>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label for="soin-desc">Description de l'incident (FR)</label>
+        <div class="chips-scroll" id="soin-desc-chips" style="margin-bottom:6px;">
+          <button type="button" class="chip" data-sdesc="Petit choc au doigt lors de la manipulation. Légère douleur et rougeur.">Choc au doigt</button>
+          <button type="button" class="chip" data-sdesc="Blessure superficielle légère au niveau de la main lors du réglage machine.">Coupure / Blessure légère</button>
+          <button type="button" class="chip" data-sdesc="Trébuchement sans chute provoquant une légère douleur musculaire.">Trébuchement / Douleur</button>
+          <button type="button" class="chip" data-sdesc="Projection légère de poussière / particule au niveau de l'œil.">Projection œil</button>
+        </div>
+        <textarea id="soin-desc" class="input" rows="3" placeholder="Ex: Petit choc au doigt du milieu. En changeant un galet il a glissé des mains..."></textarea>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label for="soin-soins">Soins appliqués</label>
+        <div class="chips-scroll" id="soin-soins-chips" style="margin-bottom:6px;">
+          <button type="button" class="chip" data-ssoin="Spray froid et pansement">Spray froid + pansement</button>
+          <button type="button" class="chip" data-ssoin="Nettoyage et désinfection de la plaie, application de Bétadine, Madécassol et pose d'un pansement">Bétadine + Madécassol + pansement</button>
+          <button type="button" class="chip" data-ssoin="Désinfection de la plaie et pose d'un pansement">Désinfection + pansement</button>
+          <button type="button" class="chip" data-ssoin="Lavage oculaire au sérum physiologique">Lavage oculaire</button>
+          <button type="button" class="chip" data-ssoin="Application de glace / compresse froide">Glace / compresse froide</button>
+        </div>
+        <input type="text" id="soin-soins" class="input" placeholder="Ex: Spray froid et pansement">
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label for="soin-causes">Causes / Motif (optionnel, 1 ligne par cause)</label>
+        <textarea id="soin-causes" class="input" rows="2" placeholder="Ex: Décrochage du levier lors du pompage rapide&#10;Absence de goupille de blocage"></textarea>
+      </div>
+
+      <div class="cat-header"><span>Médias (Photo ou Vidéo — Optionnel)</span></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">Photo 1 : Blessure / Soin — Photo ou Vidéo 2 : Point d'impact / Situation sur la machine.</div>
+      <div class="soin-media-grid">
+        <div class="soin-media-box" id="soin-box-1">
+          <strong style="font-size:12px;color:var(--navy);">1. Blessure / Soin</strong>
+          <div id="soin-prev-1" style="width:100%;"></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">
+            <label class="btn btn-xs btn-outline" style="cursor:pointer;margin:0;">📷 Photo / 🎥 Vidéo<input type="file" id="soin-file-1" accept="image/*,video/*" style="display:none;"></label>
+            <button type="button" class="btn btn-xs btn-outline" id="soin-annot-1" style="display:none;">✏️ Annoter</button>
+            <button type="button" class="btn btn-xs btn-outline" id="soin-cap-1" style="display:none;">📸 Capturer</button>
+            <button type="button" class="btn btn-xs btn-outline" id="soin-clr-1" style="display:none;color:#dc2626;">✕</button>
+          </div>
+        </div>
+        <div class="soin-media-box" id="soin-box-2">
+          <strong style="font-size:12px;color:var(--navy);">2. Point d'impact / Situation</strong>
+          <div id="soin-prev-2" style="width:100%;"></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">
+            <label class="btn btn-xs btn-outline" style="cursor:pointer;margin:0;">📷 Photo / 🎥 Vidéo<input type="file" id="soin-file-2" accept="image/*,video/*" style="display:none;"></label>
+            <button type="button" class="btn btn-xs btn-outline" id="soin-annot-2" style="display:none;">✏️ Annoter</button>
+            <button type="button" class="btn btn-xs btn-outline" id="soin-cap-2" style="display:none;">📸 Capturer</button>
+            <button type="button" class="btn btn-xs btn-outline" id="soin-clr-2" style="display:none;color:#dc2626;">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="soin-collage-wrap" style="display:none;margin-top:10px;background:#fff;border:1px solid #bae6fd;border-radius:12px;padding:10px;text-align:center;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:12px;color:#0369a1;">🖼️ Collage 2 Photos prêt</strong>
+          <button type="button" class="btn btn-xs btn-outline" id="btn-soin-dl-collage">⬇️ Télécharger Collage</button>
+        </div>
+        <canvas id="soin-collage-canvas" style="max-width:100%;border-radius:8px;border:1px solid #e2e8f0;"></canvas>
+      </div>
+
+      <div id="soin-video-badge" style="display:none;margin-top:10px;background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;padding:8px 10px;font-size:12px;color:#92400e;font-weight:700;">
+        🎥 Vidéo sélectionnée : le bouton « Partager WhatsApp » enverra la photo + la vidéo + le texte ensemble sur mobile.
+      </div>
+
+      <div class="cat-header"><span>Aperçu Message WhatsApp (Équipe SST)</span></div>
+      <div class="soin-wa-box" id="soin-wa-preview"></div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn-primary" id="btn-soin-save" style="background:#0284c7;">💾 Enregistrer (+1 FO-21)</button>
+        <button type="button" class="btn" id="btn-soin-wa" style="background:#16a34a;color:#fff;">📲 Partager WhatsApp</button>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" id="btn-soin-copy" style="width:100%;margin-top:8px;">📋 Copier uniquement le texte</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Historique Soins sur place</h3>
+        <span class="card-code" id="soin-hist-count">0</span>
+      </div>
+      <div id="soin-history-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </section>
+
+  <div id="soin-annot-modal">
+    <div style="color:#fff;font-size:13px;font-weight:700;margin-bottom:8px;">Dessinez avec le doigt pour indiquer la blessure ou le point d'impact</div>
+    <canvas id="soin-annot-canvas"></canvas>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px;">
+      <button type="button" class="btn btn-xs" id="annot-tool-circle" style="background:#ef4444;color:#fff;">⭕ Cercle rouge</button>
+      <button type="button" class="btn btn-xs" id="annot-tool-arrow" style="background:#22c55e;color:#fff;">➡️ Flèche verte</button>
+      <button type="button" class="btn btn-xs btn-outline" id="annot-undo" style="background:#fff;">↩️ Annuler</button>
+      <button type="button" class="btn btn-xs" id="annot-done" style="background:#0284c7;color:#fff;">✅ Valider</button>
+      <button type="button" class="btn btn-xs btn-outline" id="annot-cancel" style="background:#fff;color:#dc2626;">Fermer</button>
+    </div>
+  </div>
+
 </main>
 
 </div>
@@ -3814,6 +3990,7 @@
     <button type="button" id="btn-close-plus" class="btn btn-xs btn-outline" style="min-height:32px;">Fermer</button>
   </div>
   <div id="plus-menu-list">
+    <button type="button" class="plus-item" data-fab-action="soins" style="background:#e0f2fe;border-color:#7dd3fc;"><span class="plus-item-left" style="color:#0369a1;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/><rect x="4" y="4" width="16" height="16" rx="4"/></svg>🩹 Soins sur place (WhatsApp)</span></button>
     <button type="button" class="plus-item" data-fab-action="cloud-sync" style="background:#eff6ff;border-color:#bfdbfe;"><span class="plus-item-left" style="color:#1e40af;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>Synchroniser Google Drive</span></button>
     <button type="button" class="plus-item" data-fab-action="plans-prev" style="background:#f0fdf4;border-color:#bbf7d0;"><span class="plus-item-left" style="color:#166534;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>Plans de prévention</span></button>
     <button type="button" class="plus-item" data-fab-action="permis-travail" style="background:#eef2ff;border-color:#c7d2fe;"><span class="plus-item-left" style="color:#3730a3;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>Permis de travail</span></button>
@@ -4790,6 +4967,7 @@
         if (parsed && Array.isArray(parsed.tournees)) {
           if (!Array.isArray(parsed.enquetes)) parsed.enquetes = getDefaultDB().enquetes;
         if (!Array.isArray(parsed.rapportsFo04)) parsed.rapportsFo04 = [];
+        if (!Array.isArray(parsed.soinsInternes)) parsed.soinsInternes = [];
           const defEcarts = getDefaultDB().ecarts;
           if (!Array.isArray(parsed.ecarts)) parsed.ecarts = defEcarts;
           else {
@@ -5276,7 +5454,9 @@
         db = cloudDb;
         try { localStorage.setItem('imacab_cloud_dirty', '0'); } catch (e) {}
         saveLocalOnly();
+        if (!Array.isArray(db.soinsInternes)) db.soinsInternes = [];
         if (typeof renderHome === 'function') renderHome();
+        if (typeof renderSoinsHistory === 'function') renderSoinsHistory();
         if (typeof renderEcarts === 'function') renderEcarts();
         if (typeof renderRealises === 'function') renderRealises();
         if (typeof renderDashboard === 'function') renderDashboard();
@@ -5456,6 +5636,7 @@
     syncNavButtons(tab);
     if (tab === 'history') renderHistory();
     if (tab === 'hse-academy' && typeof renderHseAcademy === 'function') renderHseAcademy();
+    if (tab === 'soins' && typeof initSoinsView === 'function') initSoinsView();
     if (tab === 'rapport') renderRapportView();
     if (tab === 'preuves') renderPreuves();
     if (tab === 'dossier-fo02') renderDossierFo02();
@@ -7750,6 +7931,11 @@
     const realCnt = dayNcs.filter(e =>e.statut === 'Réalisé').length;
     const planCnt = dayNcs.filter(e =>e.statut !== 'Réalisé').length || majCnt;
 
+    const soinsDayCount = (db.soinsInternes || []).filter(s => s.date === d && !s.arret).length;
+    const rSoinsEl = document.getElementById('r-soins');
+    if (rSoinsEl && soinsDayCount > 0) {
+      rSoinsEl.value = Math.max(Number(rSoinsEl.value) || 0, soinsDayCount);
+    }
     if (document.getElementById('r-nc-maj')) document.getElementById('r-nc-maj').value = majCnt;
     if (document.getElementById('r-nc-min')) document.getElementById('r-nc-min').value = minCnt;
     if (document.getElementById('r-act-plan')) document.getElementById('r-act-plan').value = planCnt;
@@ -16218,6 +16404,495 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   });
 })();
 
+</script>
+
+
+<script>
+(function() {
+  const soinMedia = {
+    1: { type: null, file: null, url: null, img: null, videoEl: null },
+    2: { type: null, file: null, url: null, img: null, videoEl: null }
+  };
+  let soinArret = false;
+  let soinInitDone = false;
+
+  function getAllImacabMachines() {
+    const set = new Set();
+    try {
+      if (typeof ZONES !== 'undefined' && Array.isArray(ZONES)) {
+        ZONES.forEach(z => (z.machines || []).forEach(m => set.add(m)));
+      }
+      if (typeof db !== 'undefined' && Array.isArray(db.tournees)) {
+        db.tournees.forEach(t => { if (t.machine) set.add(t.machine); });
+      }
+    } catch (e) {}
+    return [...set].sort((a, b) => a.localeCompare(b, 'fr'));
+  }
+
+  function formatDateFR(iso) {
+    if (!iso || !iso.includes('-')) return iso || '';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function getSelectedMachine() {
+    const sel = document.getElementById('soin-machine')?.value || '';
+    if (sel === '__AUTRE__') return (document.getElementById('soin-machine-autre')?.value || '').trim() || 'Autre';
+    return sel;
+  }
+
+  function buildWhatsAppText(obj) {
+    const op = (obj ? obj.operateur : document.getElementById('soin-operateur')?.value || '').trim() || '—';
+    const mach = obj ? obj.machine : getSelectedMachine();
+    const dt = formatDateFR(obj ? obj.date : document.getElementById('soin-date')?.value || '');
+    const hr = (obj ? obj.heure : document.getElementById('soin-heure')?.value || '').trim() || '—';
+    const desc = (obj ? obj.description : document.getElementById('soin-desc')?.value || '').trim() || '—';
+    const soins = (obj ? obj.soins : document.getElementById('soin-soins')?.value || '').trim();
+    const causesRaw = (obj ? obj.causes : document.getElementById('soin-causes')?.value || '').trim();
+
+    let lines = [
+      `*Opérateur :* ${op}`,
+      `*Machine :* ${mach || '—'}`,
+      `*Date :* ${dt}`,
+      `*Heure :* ${hr}`,
+      `*Description :*`,
+      desc
+    ];
+    if (soins) lines.push(`👉 *Soins sur place :* ${soins}`);
+    if (causesRaw) {
+      lines.push(`*Causes :*`);
+      causesRaw.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
+        lines.push(l.startsWith('➡️') || l.startsWith('👉') ? l : `➡️ ${l}`);
+      });
+    }
+    return lines.join('\n');
+  }
+
+  function updateWaPreview() {
+    const el = document.getElementById('soin-wa-preview');
+    if (el) el.textContent = buildWhatsAppText(null);
+  }
+
+  function refreshCollageAndBadges() {
+    const m1 = soinMedia[1], m2 = soinMedia[2];
+    const hasVideo = m1.type === 'video' || m2.type === 'video';
+    const bothImages = m1.type === 'image' && m2.type === 'image' && m1.img && m2.img;
+
+    const vBadge = document.getElementById('soin-video-badge');
+    if (vBadge) vBadge.style.display = hasVideo ? 'block' : 'none';
+
+    const cWrap = document.getElementById('soin-collage-wrap');
+    const canvas = document.getElementById('soin-collage-canvas');
+    if (!cWrap || !canvas) return;
+
+    if (bothImages) {
+      cWrap.style.display = 'block';
+      const H = 720, W1 = Math.round(H * (m1.img.width / Math.max(1, m1.img.height))), W2 = Math.round(H * (m2.img.width / Math.max(1, m2.img.height)));
+      const maxSingleW = 900;
+      const w1 = Math.min(maxSingleW, Math.max(360, W1)), w2 = Math.min(maxSingleW, Math.max(360, W2));
+      const gap = 10;
+      canvas.width = w1 + gap + w2;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(m1.img, 0, 0, w1, H);
+      ctx.drawImage(m2.img, w1 + gap, 0, w2, H);
+    } else {
+      cWrap.style.display = 'none';
+    }
+  }
+
+  function clearMediaSlot(slot) {
+    const m = soinMedia[slot];
+    if (m.url) try { URL.revokeObjectURL(m.url); } catch (e) {}
+    soinMedia[slot] = { type: null, file: null, url: null, img: null, videoEl: null };
+    const prev = document.getElementById('soin-prev-' + slot);
+    if (prev) prev.innerHTML = '';
+    const inp = document.getElementById('soin-file-' + slot);
+    if (inp) inp.value = '';
+    ['annot', 'cap', 'clr'].forEach(k => {
+      const b = document.getElementById(`soin-${k}-${slot}`);
+      if (b) b.style.display = 'none';
+    });
+    refreshCollageAndBadges();
+  }
+
+  function loadImageIntoSlot(slot, file, dataUrlOrObjUrl) {
+    const img = new Image();
+    img.onload = () => {
+      soinMedia[slot] = { type: 'image', file, url: dataUrlOrObjUrl, img, videoEl: null };
+      const prev = document.getElementById('soin-prev-' + slot);
+      if (prev) prev.innerHTML = `<img src="${dataUrlOrObjUrl}" alt="Media ${slot}">`;
+      document.getElementById(`soin-annot-${slot}`).style.display = 'inline-flex';
+      document.getElementById(`soin-cap-${slot}`).style.display = 'none';
+      document.getElementById(`soin-clr-${slot}`).style.display = 'inline-flex';
+      refreshCollageAndBadges();
+    };
+    img.src = dataUrlOrObjUrl;
+  }
+
+  function handleMediaSelect(slot, file) {
+    if (!file) return;
+    clearMediaSlot(slot);
+    const url = URL.createObjectURL(file);
+    if (file.type.startsWith('video/')) {
+      const prev = document.getElementById('soin-prev-' + slot);
+      const vid = document.createElement('video');
+      vid.src = url;
+      vid.controls = true;
+      vid.muted = true;
+      vid.playsInline = true;
+      if (prev) { prev.innerHTML = ''; prev.appendChild(vid); }
+      soinMedia[slot] = { type: 'video', file, url, img: null, videoEl: vid };
+      document.getElementById(`soin-annot-${slot}`).style.display = 'none';
+      document.getElementById(`soin-cap-${slot}`).style.display = 'inline-flex';
+      document.getElementById(`soin-clr-${slot}`).style.display = 'inline-flex';
+      refreshCollageAndBadges();
+    } else {
+      loadImageIntoSlot(slot, file, url);
+    }
+  }
+
+  // --- ANNOTATION MODAL (CERCLE / FLÈCHE) ---
+  let annotSlot = null, annotTool = 'circle', annotStrokes = [], annotDrawing = false, annotStart = null;
+  function redrawAnnotCanvas() {
+    const c = document.getElementById('soin-annot-canvas');
+    const m = soinMedia[annotSlot];
+    if (!c || !m || !m.img) return;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.drawImage(m.img, 0, 0, c.width, c.height);
+    annotStrokes.forEach(s => drawShape(ctx, s));
+  }
+  function drawShape(ctx, s) {
+    ctx.save();
+    ctx.lineWidth = Math.max(4, Math.round(ctx.canvas.width / 120));
+    ctx.lineCap = 'round';
+    if (s.tool === 'circle') {
+      ctx.strokeStyle = '#ef4444';
+      const cx = (s.x1 + s.x2) / 2, cy = (s.y1 + s.y2) / 2;
+      const rx = Math.max(10, Math.abs(s.x2 - s.x1) / 2), ry = Math.max(10, Math.abs(s.y2 - s.y1) / 2);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = '#22c55e';
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+      ctx.stroke();
+      const ang = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
+      const head = Math.max(16, ctx.lineWidth * 4);
+      ctx.beginPath();
+      ctx.moveTo(s.x2, s.y2);
+      ctx.lineTo(s.x2 - head * Math.cos(ang - Math.PI / 6), s.y2 - head * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(s.x2 - head * Math.cos(ang + Math.PI / 6), s.y2 - head * Math.sin(ang + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function openAnnotModal(slot) {
+    const m = soinMedia[slot];
+    if (!m || !m.img) return;
+    annotSlot = slot;
+    annotStrokes = [];
+    const c = document.getElementById('soin-annot-canvas');
+    const maxW = 900;
+    const scale = Math.min(1, maxW / Math.max(1, m.img.width));
+    c.width = Math.round(m.img.width * scale);
+    c.height = Math.round(m.img.height * scale);
+    redrawAnnotCanvas();
+    document.getElementById('soin-annot-modal').classList.add('open');
+  }
+
+  function getCanvasCoords(canvas, evt) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+    return {
+      x: (clientX - rect.left) * (canvas.width / rect.width),
+      y: (clientY - rect.top) * (canvas.height / rect.height)
+    };
+  }
+
+  function setArretMode(yes) {
+    soinArret = !!yes;
+    document.getElementById('btn-soin-arret-no').className = 'soin-arret-btn ' + (soinArret ? '' : 'active-no');
+    document.getElementById('btn-soin-arret-yes').className = 'soin-arret-btn ' + (soinArret ? 'active-yes' : '');
+    document.getElementById('soin-arret-alert').style.display = soinArret ? 'block' : 'none';
+  }
+
+  function openFo02FromSoin() {
+    const op = (document.getElementById('soin-operateur')?.value || '').trim();
+    const mach = getSelectedMachine();
+    const dt = document.getElementById('soin-date')?.value || TODAY;
+    const hr = document.getElementById('soin-heure')?.value || '';
+    const desc = (document.getElementById('soin-desc')?.value || '').trim();
+    const soins = (document.getElementById('soin-soins')?.value || '').trim();
+    const causes = (document.getElementById('soin-causes')?.value || '').trim();
+
+    goToTab('enquete');
+    setTimeout(() => {
+      document.querySelector('#e-type-pills [data-etype="Incident"]')?.click();
+      if (document.getElementById('e-date')) document.getElementById('e-date').value = dt;
+      if (hr && document.getElementById('e-shift')) {
+        const hh = parseInt(hr.split(':')[0], 10);
+        const shiftVal = (hh >= 6 && hh < 14) ? '06h → 14h' : (hh >= 14 && hh < 22) ? '14h → 22h' : '22h → 06h';
+        document.getElementById('e-shift').value = shiftVal;
+        if (typeof updateEnqueteShiftBadge === 'function') updateEnqueteShiftBadge();
+      }
+      const mSel = document.getElementById('e-mach-sel');
+      if (mSel && mach) {
+        const zMatch = (typeof ZONES !== 'undefined') ? ZONES.find(z => (z.machines || []).includes(mach)) : null;
+        if (zMatch && document.getElementById('e-zone-sel')) {
+          document.getElementById('e-zone-sel').value = zMatch.name;
+          if (typeof populateEnqueteMachines === 'function') populateEnqueteMachines(mach);
+        }
+      }
+      const fullDesc = [
+        op ? `Opérateur : ${op}` : '',
+        hr ? `Heure : ${hr}` : '',
+        desc ? `Description : ${desc}` : '',
+        soins ? `Premiers soins : ${soins}` : '',
+        'Statut : Avec arrêt de travail (CSH)'
+      ].filter(Boolean).join('\n');
+      if (document.getElementById('e-desc')) document.getElementById('e-desc').value = fullDesc;
+      if (causes && document.getElementById('e-causes')) document.getElementById('e-causes').value = causes;
+      if (typeof showToast === 'function') showToast('Fiche FO-02 pré-remplie (Arrêt de travail)');
+    }, 60);
+  }
+
+  window.renderSoinsHistory = function() {
+    const listEl = document.getElementById('soin-history-list');
+    const cntEl = document.getElementById('soin-hist-count');
+    if (!listEl) return;
+    const rows = (typeof db !== 'undefined' && Array.isArray(db.soinsInternes)) ? db.soinsInternes : [];
+    if (cntEl) cntEl.textContent = String(rows.length);
+    if (!rows.length) {
+      listEl.innerHTML = '<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:12px;">Aucun soin sur place enregistré.</div>';
+      return;
+    }
+    listEl.innerHTML = rows.slice().reverse().map(r => `
+      <div style="background:#fff;border:1px solid #bae6fd;border-left:4px solid #0284c7;border-radius:10px;padding:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong style="font-size:13px;color:var(--navy);">${escXml(r.operateur)} — ${escXml(r.machine)}</strong>
+          <span class="badge badge-ok" style="font-size:10.5px;">${escXml(formatDateFR(r.date))} ${escXml(r.heure || '')}</span>
+        </div>
+        <div style="font-size:12px;color:#334155;margin-top:4px;">${escXml(r.description)}</div>
+        ${r.soins ? `<div style="font-size:11.5px;color:#0369a1;font-weight:700;margin-top:3px;">👉 ${escXml(r.soins)}</div>` : ''}
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button type="button" class="btn btn-xs btn-outline" data-sh-copy="${r.id}">📋 Copier</button>
+          <button type="button" class="btn btn-xs" style="background:#16a34a;color:#fff;" data-sh-wa="${r.id}">📲 WhatsApp</button>
+          <button type="button" class="btn btn-xs btn-outline" style="color:#dc2626;margin-left:auto;" data-sh-del="${r.id}">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  };
+
+  async function shareOrOpenWhatsApp(text) {
+    const filesToShare = [];
+    const m1 = soinMedia[1], m2 = soinMedia[2];
+    if (m1.type === 'image' && m2.type === 'image') {
+      const canvas = document.getElementById('soin-collage-canvas');
+      if (canvas && canvas.width > 0) {
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.92));
+        if (blob) filesToShare.push(new File([blob], `soin_collage_${Date.now()}.jpg`, { type: 'image/jpeg' }));
+      }
+    } else {
+      if (m1.file) filesToShare.push(m1.file);
+      if (m2.file) filesToShare.push(m2.file);
+    }
+
+    try { await navigator.clipboard.writeText(text); } catch (e) {}
+
+    if (filesToShare.length > 0 && navigator.share && navigator.canShare && navigator.canShare({ files: filesToShare })) {
+      try {
+        await navigator.share({ files: filesToShare, text: text, title: 'Soins sur place - Équipe SST' });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    if (typeof showToast === 'function') showToast(filesToShare.length ? 'Texte copié + WhatsApp ouvert (joignez le média)' : 'WhatsApp ouvert avec le message');
+  }
+
+  window.initSoinsView = function() {
+    if (!soinInitDone) {
+      soinInitDone = true;
+      const mSel = document.getElementById('soin-machine');
+      if (mSel) {
+        const machs = getAllImacabMachines();
+        mSel.innerHTML = machs.map(m => `<option value="${escXml(m)}">${escXml(m)}</option>`).join('') + '<option value="__AUTRE__">Autre / Hors machine...</option>';
+      }
+      if (document.getElementById('soin-date') && !document.getElementById('soin-date').value) {
+        document.getElementById('soin-date').value = (typeof TODAY !== 'undefined') ? TODAY : new Date().toISOString().slice(0, 10);
+      }
+      if (document.getElementById('soin-heure') && !document.getElementById('soin-heure').value) {
+        const now = new Date();
+        document.getElementById('soin-heure').value = now.toTimeString().slice(0, 5);
+      }
+
+      document.getElementById('btn-soin-arret-no')?.addEventListener('click', () => setArretMode(false));
+      document.getElementById('btn-soin-arret-yes')?.addEventListener('click', () => setArretMode(true));
+      document.getElementById('btn-soin-to-fo02')?.addEventListener('click', openFo02FromSoin);
+
+      document.getElementById('soin-machine')?.addEventListener('change', (e) => {
+        document.getElementById('soin-machine-autre-wrap').style.display = e.target.value === '__AUTRE__' ? 'block' : 'none';
+        updateWaPreview();
+      });
+
+      ['soin-operateur', 'soin-machine-autre', 'soin-date', 'soin-heure', 'soin-desc', 'soin-soins', 'soin-causes'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', updateWaPreview);
+      });
+
+      document.getElementById('soin-desc-chips')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-sdesc]');
+        if (!btn) return;
+        const ta = document.getElementById('soin-desc');
+        if (ta) { ta.value = btn.getAttribute('data-sdesc'); updateWaPreview(); }
+      });
+
+      document.getElementById('soin-soins-chips')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ssoin]');
+        if (!btn) return;
+        const inp = document.getElementById('soin-soins');
+        if (inp) { inp.value = btn.getAttribute('data-ssoin'); updateWaPreview(); }
+      });
+
+      [1, 2].forEach(slot => {
+        document.getElementById(`soin-file-${slot}`)?.addEventListener('change', (e) => handleMediaSelect(slot, e.target.files?.[0]));
+        document.getElementById(`soin-clr-${slot}`)?.addEventListener('click', () => clearMediaSlot(slot));
+        document.getElementById(`soin-annot-${slot}`)?.addEventListener('click', () => openAnnotModal(slot));
+        document.getElementById(`soin-cap-${slot}`)?.addEventListener('click', () => {
+          const vid = soinMedia[slot].videoEl;
+          if (!vid || !vid.videoWidth) { if (typeof showToast === 'function') showToast('Lisez puis mettez la vidéo en pause sur la lésion'); return; }
+          const c = document.createElement('canvas');
+          c.width = vid.videoWidth; c.height = vid.videoHeight;
+          c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+          c.toBlob(blob => {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            loadImageIntoSlot(slot, new File([blob], `capture_${slot}.jpg`, { type: 'image/jpeg' }), url);
+            if (typeof showToast === 'function') showToast('Image capturée depuis la vidéo');
+          }, 'image/jpeg', 0.92);
+        });
+      });
+
+      // Annotation modal events
+      const aCanvas = document.getElementById('soin-annot-canvas');
+      if (aCanvas) {
+        const startDraw = (e) => { e.preventDefault(); annotDrawing = true; annotStart = getCanvasCoords(aCanvas, e); };
+        const moveDraw = (e) => {
+          if (!annotDrawing || !annotStart) return;
+          e.preventDefault();
+          const cur = getCanvasCoords(aCanvas, e);
+          redrawAnnotCanvas();
+          drawShape(aCanvas.getContext('2d'), { tool: annotTool, x1: annotStart.x, y1: annotStart.y, x2: cur.x, y2: cur.y });
+        };
+        const endDraw = (e) => {
+          if (!annotDrawing || !annotStart) return;
+          annotDrawing = false;
+          const cur = e.changedTouches ? getCanvasCoords(aCanvas, { touches: [e.changedTouches[0]] }) : getCanvasCoords(aCanvas, e);
+          annotStrokes.push({ tool: annotTool, x1: annotStart.x, y1: annotStart.y, x2: cur.x, y2: cur.y });
+          annotStart = null;
+          redrawAnnotCanvas();
+        };
+        aCanvas.addEventListener('mousedown', startDraw);
+        aCanvas.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw);
+        aCanvas.addEventListener('touchstart', startDraw, { passive: false });
+        aCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+        aCanvas.addEventListener('touchend', endDraw);
+      }
+      document.getElementById('annot-tool-circle')?.addEventListener('click', () => { annotTool = 'circle'; });
+      document.getElementById('annot-tool-arrow')?.addEventListener('click', () => { annotTool = 'arrow'; });
+      document.getElementById('annot-undo')?.addEventListener('click', () => { annotStrokes.pop(); redrawAnnotCanvas(); });
+      document.getElementById('annot-cancel')?.addEventListener('click', () => document.getElementById('soin-annot-modal').classList.remove('open'));
+      document.getElementById('annot-done')?.addEventListener('click', () => {
+        const c = document.getElementById('soin-annot-canvas');
+        if (c && annotSlot) {
+          c.toBlob(blob => {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            loadImageIntoSlot(annotSlot, new File([blob], `annot_${annotSlot}.jpg`, { type: 'image/jpeg' }), url);
+            document.getElementById('soin-annot-modal').classList.remove('open');
+          }, 'image/jpeg', 0.92);
+        }
+      });
+
+      document.getElementById('btn-soin-dl-collage')?.addEventListener('click', () => {
+        const c = document.getElementById('soin-collage-canvas');
+        if (!c || !c.width) return;
+        c.toBlob(blob => {
+          if (blob && typeof saveOrShareBlob === 'function') saveOrShareBlob(blob, `Collage_Soin_${Date.now()}.jpg`, 'image/jpeg');
+        }, 'image/jpeg', 0.92);
+      });
+
+      document.getElementById('btn-soin-copy')?.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(buildWhatsAppText(null)); if (typeof showToast === 'function') showToast('Message copié'); } catch (e) {}
+      });
+
+      document.getElementById('btn-soin-wa')?.addEventListener('click', () => {
+        shareOrOpenWhatsApp(buildWhatsAppText(null));
+      });
+
+      document.getElementById('btn-soin-save')?.addEventListener('click', () => {
+        if (soinArret) { openFo02FromSoin(); return; }
+        const op = (document.getElementById('soin-operateur')?.value || '').trim();
+        const desc = (document.getElementById('soin-desc')?.value || '').trim();
+        if (!op || !desc) { if (typeof showToast === 'function') showToast('Saisissez au moins l\'opérateur et la description'); return; }
+        const rec = {
+          id: 'soin_' + Date.now(),
+          date: document.getElementById('soin-date')?.value || TODAY,
+          heure: document.getElementById('soin-heure')?.value || '',
+          operateur: op,
+          machine: getSelectedMachine(),
+          description: desc,
+          soins: (document.getElementById('soin-soins')?.value || '').trim(),
+          causes: (document.getElementById('soin-causes')?.value || '').trim(),
+          arret: false,
+          createdAt: Date.now()
+        };
+        if (!Array.isArray(db.soinsInternes)) db.soinsInternes = [];
+        db.soinsInternes.push(rec);
+        if (typeof saveDB === 'function') saveDB();
+        const rDate = document.getElementById('r-date')?.value;
+        const rSoins = document.getElementById('r-soins');
+        if (rSoins && (!rDate || rDate === rec.date)) {
+          const dayCnt = db.soinsInternes.filter(s => s.date === rec.date && !s.arret).length;
+          rSoins.value = Math.max(Number(rSoins.value) || 0, dayCnt);
+        }
+        renderSoinsHistory();
+        if (typeof showToast === 'function') showToast('Soin sur place enregistré (+1 FO-21)');
+      });
+
+      document.getElementById('soin-history-list')?.addEventListener('click', async (e) => {
+        const copyId = e.target.closest('[data-sh-copy]')?.getAttribute('data-sh-copy');
+        const waId = e.target.closest('[data-sh-wa]')?.getAttribute('data-sh-wa');
+        const delId = e.target.closest('[data-sh-del]')?.getAttribute('data-sh-del');
+        const rows = db.soinsInternes || [];
+        if (copyId) {
+          const r = rows.find(x => x.id === copyId);
+          if (r) { try { await navigator.clipboard.writeText(buildWhatsAppText(r)); showToast('Message copié'); } catch (err) {} }
+        } else if (waId) {
+          const r = rows.find(x => x.id === waId);
+          if (r) window.open('https://wa.me/?text=' + encodeURIComponent(buildWhatsAppText(r)), '_blank');
+        } else if (delId) {
+          db.soinsInternes = rows.filter(x => x.id !== delId);
+          if (typeof saveDB === 'function') saveDB();
+          renderSoinsHistory();
+          if (typeof showToast === 'function') showToast('Supprimé');
+        }
+      });
+    }
+    updateWaPreview();
+    renderSoinsHistory();
+  };
+})();
 </script>
 
 </body>
