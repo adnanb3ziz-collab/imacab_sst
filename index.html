@@ -15361,6 +15361,17 @@ const wB = e.target.closest('[data-pm-word-id]');
     e.target.value = '';
   });
 
+
+  window.goToTab = goToTab;
+  window.escXml = escXml;
+  window.IMACAB_TODAY = TODAY;
+  window.showToast = showToast;
+  window.saveDB = saveDB;
+  if (typeof saveOrShareBlob === 'function') window.saveOrShareBlob = saveOrShareBlob;
+  if (typeof populateEnqueteMachines === 'function') window.populateEnqueteMachines = populateEnqueteMachines;
+  if (typeof updateEnqueteShiftBadge === 'function') window.updateEnqueteShiftBadge = updateEnqueteShiftBadge;
+  window.ZONES_TOURNEE = ZONES_TOURNEE;
+  window.IMACAB_DB_REF = () => db;
 })();
 </script>
 
@@ -16758,6 +16769,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   let soinArret = false;
   let soinInitDone = false;
 
+  const _esc = (s) => (typeof window.escXml === 'function') ? window._esc(s) : String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const _today = () => window.IMACAB_TODAY || new Date().toISOString().slice(0, 10);
+  const _db = () => (typeof window.IMACAB_DB_REF === 'function') ? window.IMACAB_DB_REF() : null;
+  const _toast = (m) => { if (typeof window.showToast === 'function') window.showToast(m); };
+  const _saveDB = () => { if (typeof window.saveDB === 'function') window.saveDB(); };
+
+
   function getZonesList() {
     return (window.ZONES_TOURNEE && Array.isArray(window.ZONES_TOURNEE)) ? window.ZONES_TOURNEE : [];
   }
@@ -16782,7 +16800,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     if (!mSel) return;
     const machs = getAllImacabMachines(zoneId);
     mSel.innerHTML = '<option value="">-- Sélectionner une machine --</option>' +
-      machs.map(m => `<option value="${escXml(m)}">${escXml(m)}</option>`).join('') +
+      machs.map(m => `<option value="${_esc(m)}">${_esc(m)}</option>`).join('') +
       '<option value="__LIBRE__">✏️ Autre / Saisie libre...</option>';
   }
 
@@ -16986,7 +17004,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   function openFo02FromSoin() {
     const op = (document.getElementById('soin-operateur')?.value || '').trim();
     const mach = getSelectedMachine();
-    const dt = document.getElementById('soin-date')?.value || TODAY;
+    const dt = document.getElementById('soin-date')?.value || _today();
     const hr = document.getElementById('soin-heure')?.value || '';
     const desc = (document.getElementById('soin-desc')?.value || '').trim();
     const soins = (document.getElementById('soin-soins')?.value || '').trim();
@@ -17019,7 +17037,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       ].filter(Boolean).join('\n');
       if (document.getElementById('e-desc')) document.getElementById('e-desc').value = fullDesc;
       if (causes && document.getElementById('e-causes')) document.getElementById('e-causes').value = causes;
-      if (typeof showToast === 'function') showToast('Fiche FO-02 pré-remplie (Arrêt de travail)');
+      _toast('Fiche FO-02 pré-remplie (Arrêt de travail)');
     }, 60);
   }
 
@@ -17027,7 +17045,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     const listEl = document.getElementById('soin-history-list');
     const cntEl = document.getElementById('soin-hist-count');
     if (!listEl) return;
-    const rows = (typeof db !== 'undefined' && Array.isArray(db.soinsInternes)) ? db.soinsInternes : [];
+    const rows = (_db() && Array.isArray(_db().soinsInternes)) ? _db().soinsInternes : [];
     if (cntEl) cntEl.textContent = String(rows.length);
     if (!rows.length) {
       listEl.innerHTML = '<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:12px;">Aucun soin sur place enregistré.</div>';
@@ -17036,11 +17054,11 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     listEl.innerHTML = rows.slice().reverse().map(r => `
       <div style="background:#fff;border:1px solid #bae6fd;border-left:4px solid #0284c7;border-radius:10px;padding:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-          <strong style="font-size:13px;color:var(--navy);">${escXml(r.operateur)} — ${escXml(r.machine)}</strong>
-          <span class="badge badge-ok" style="font-size:10.5px;">${escXml(formatDateFR(r.date))} ${escXml(r.heure || '')}</span>
+          <strong style="font-size:13px;color:var(--navy);">${_esc(r.operateur)} — ${_esc(r.machine)}</strong>
+          <span class="badge badge-ok" style="font-size:10.5px;">${_esc(formatDateFR(r.date))} ${_esc(r.heure || '')}</span>
         </div>
-        <div style="font-size:12px;color:#334155;margin-top:4px;">${escXml(r.description)}</div>
-        ${r.soins ? `<div style="font-size:11.5px;color:#0369a1;font-weight:700;margin-top:3px;">👉 ${escXml(r.soins)}</div>` : ''}
+        <div style="font-size:12px;color:#334155;margin-top:4px;">${_esc(r.description)}</div>
+        ${r.soins ? `<div style="font-size:11.5px;color:#0369a1;font-weight:700;margin-top:3px;">👉 ${_esc(r.soins)}</div>` : ''}
         <div style="display:flex;gap:6px;margin-top:8px;">
           <button type="button" class="btn btn-xs btn-outline" data-sh-copy="${r.id}">📋 Copier</button>
           <button type="button" class="btn btn-xs" style="background:#16a34a;color:#fff;" data-sh-wa="${r.id}">📲 WhatsApp</button>
@@ -17075,7 +17093,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       }
     }
     window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
-    if (typeof showToast === 'function') showToast(filesToShare.length ? 'Texte copié + WhatsApp ouvert (joignez le média)' : 'WhatsApp ouvert avec le message');
+    _toast(filesToShare.length ? 'Texte copié + WhatsApp ouvert (joignez le média)' : 'WhatsApp ouvert avec le message');
   }
 
   window.initSoinsView = function() {
@@ -17084,12 +17102,12 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       const zSel = document.getElementById('soin-zone-filter');
       if (zSel) {
         zSel.innerHTML = '<option value="ALL">Toutes les zones (Usine A &amp; C)</option>' +
-          getZonesList().map(z => `<option value="${escXml(z.id)}">${escXml(z.name)} (${(z.machines || []).length})</option>`).join('');
+          getZonesList().map(z => `<option value="${_esc(z.id)}">${_esc(z.name)} (${(z.machines || []).length})</option>`).join('');
         zSel.addEventListener('change', () => populateSoinsMachines(zSel.value));
       }
       populateSoinsMachines('ALL');
       if (document.getElementById('soin-date') && !document.getElementById('soin-date').value) {
-        document.getElementById('soin-date').value = (typeof TODAY !== 'undefined') ? TODAY : new Date().toISOString().slice(0, 10);
+        document.getElementById('soin-date').value = _today();
       }
       if (document.getElementById('soin-heure') && !document.getElementById('soin-heure').value) {
         const now = new Date();
@@ -17135,7 +17153,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         document.getElementById(`soin-annot-${slot}`)?.addEventListener('click', () => openAnnotModal(slot));
         document.getElementById(`soin-cap-${slot}`)?.addEventListener('click', () => {
           const vid = soinMedia[slot].videoEl;
-          if (!vid || !vid.videoWidth) { if (typeof showToast === 'function') showToast('Lisez puis mettez la vidéo en pause sur la lésion'); return; }
+          if (!vid || !vid.videoWidth) { _toast('Lisez puis mettez la vidéo en pause sur la lésion'); return; }
           const c = document.createElement('canvas');
           c.width = vid.videoWidth; c.height = vid.videoHeight;
           c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
@@ -17143,7 +17161,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
             if (!blob) return;
             const url = URL.createObjectURL(blob);
             loadImageIntoSlot(slot, new File([blob], `capture_${slot}.jpg`, { type: 'image/jpeg' }), url);
-            if (typeof showToast === 'function') showToast('Image capturée depuis la vidéo');
+            _toast('Image capturée depuis la vidéo');
           }, 'image/jpeg', 0.92);
         });
       });
@@ -17199,7 +17217,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       });
 
       document.getElementById('btn-soin-copy')?.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(buildWhatsAppText(null)); if (typeof showToast === 'function') showToast('Message copié'); } catch (e) {}
+        try { await navigator.clipboard.writeText(buildWhatsAppText(null)); _toast('Message copié'); } catch (e) {}
       });
 
       document.getElementById('btn-soin-wa')?.addEventListener('click', () => {
@@ -17210,10 +17228,10 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         if (soinArret) { openFo02FromSoin(); return; }
         const op = (document.getElementById('soin-operateur')?.value || '').trim();
         const desc = (document.getElementById('soin-desc')?.value || '').trim();
-        if (!op || !desc) { if (typeof showToast === 'function') showToast('Saisissez au moins l\'opérateur et la description'); return; }
+        if (!op || !desc) { _toast('Saisissez au moins l\'opérateur et la description'); return; }
         const rec = {
           id: 'soin_' + Date.now(),
-          date: document.getElementById('soin-date')?.value || TODAY,
+          date: document.getElementById('soin-date')?.value || _today(),
           heure: document.getElementById('soin-heure')?.value || '',
           operateur: op,
           machine: getSelectedMachine(),
@@ -17223,35 +17241,35 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
           arret: false,
           createdAt: Date.now()
         };
-        if (!Array.isArray(db.soinsInternes)) db.soinsInternes = [];
-        db.soinsInternes.push(rec);
-        if (typeof saveDB === 'function') saveDB();
+        if (!Array.isArray(_db().soinsInternes)) _db().soinsInternes = [];
+        _db().soinsInternes.push(rec);
+        _saveDB();
         const rDate = document.getElementById('r-date')?.value;
         const rSoins = document.getElementById('r-soins');
         if (rSoins && (!rDate || rDate === rec.date)) {
-          const dayCnt = db.soinsInternes.filter(s => s.date === rec.date && !s.arret).length;
+          const dayCnt = _db().soinsInternes.filter(s => s.date === rec.date && !s.arret).length;
           rSoins.value = Math.max(Number(rSoins.value) || 0, dayCnt);
         }
         renderSoinsHistory();
-        if (typeof showToast === 'function') showToast('Soin sur place enregistré (+1 FO-21)');
+        _toast('Soin sur place enregistré (+1 FO-21)');
       });
 
       document.getElementById('soin-history-list')?.addEventListener('click', async (e) => {
         const copyId = e.target.closest('[data-sh-copy]')?.getAttribute('data-sh-copy');
         const waId = e.target.closest('[data-sh-wa]')?.getAttribute('data-sh-wa');
         const delId = e.target.closest('[data-sh-del]')?.getAttribute('data-sh-del');
-        const rows = db.soinsInternes || [];
+        const rows = _db().soinsInternes || [];
         if (copyId) {
           const r = rows.find(x => x.id === copyId);
-          if (r) { try { await navigator.clipboard.writeText(buildWhatsAppText(r)); showToast('Message copié'); } catch (err) {} }
+          if (r) { try { await navigator.clipboard.writeText(buildWhatsAppText(r)); _toast('Message copié'); } catch (err) {} }
         } else if (waId) {
           const r = rows.find(x => x.id === waId);
           if (r) window.open('https://wa.me/?text=' + encodeURIComponent(buildWhatsAppText(r)), '_blank');
         } else if (delId) {
-          db.soinsInternes = rows.filter(x => x.id !== delId);
-          if (typeof saveDB === 'function') saveDB();
+          _db().soinsInternes = rows.filter(x => x.id !== delId);
+          _saveDB();
           renderSoinsHistory();
-          if (typeof showToast === 'function') showToast('Supprimé');
+          _toast('Supprimé');
         }
       });
     }
