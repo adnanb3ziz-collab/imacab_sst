@@ -15428,13 +15428,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
             'Zone IMACAB : Zones Silane (FC-115) & Extrusion Isolation MONOSIL 1 / 2.',
             'Point d\'éclair : ~23 °C (liquide inflammable Cat. 2/3 selon formulation).',
             'Réactivité critique : Hydrolyse au contact de l\'eau/humidité → libère du MÉTHANOL (vapeurs toxiques et inflammables).',
-            'Stockage & EPI : Conteneur hermétique au sec, ventilation locale, gants nitrile, lunettes étanches, masque cartouche A2.'
+            'Procédure IMACAB (PS-01/FC-115) : Fût fermé avec Silica-gel (intérieur sec), posé sur bac de rétention REMPLI D\'EAU pour cristalliser toute fuite liquide + ventilation locale (évacuer le méthanol) + gants nitrile, lunettes étanches, masque A2.'
           ],
           specsAr: [
             'المكان في IMACAB : مناطق السيلان (FC-115) وآلات العزل MONOSIL 1 و 2.',
             'نقطة الوميض (Point d\'éclair) : حوالي 23 °C (سائل قابل للاشتعال).',
             'تفاعل خطير : عند ملامسة الماء أو الرطوبة يتحلل ويطلق غاز الميثانول (سام وقابل للاشتعال).',
-            'التخزين والوقاية : يُحفظ مغلقاً في مكان جاف ومهوّى، قفازات نيتريل، نظارات محكمة، قناع فلتر A2.'
+            'إجراء IMACAB (PS-01/FC-115) : البرميل مسدود مع Silica-gel (الداخل جاف)، فوق Bac de rétention عامر بالماء لتجميد/تبلور أي تسرب سائل + تهوية لطرد بخار الميثانول + قفازات نيتريل، نظارات محكمة، قناع A2.'
           ]
         },
         {
@@ -15686,12 +15686,17 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     if (e.target && e.target.id === 'btn-hse-word') {
       const { title, blocks, isAr } = buildAcademyPlainSections();
       if (typeof buildOfficialDocxFromBody === 'function') {
-        const bodyXml = blocks.map(b => {
-          const h = `<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="1E1B4B"/></w:rPr><w:t>${escXml(b.heading)}</w:t></w:r></w:p>`;
-          const ps = b.lines.map(l => `<w:p><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t>• ${escXml(l)}</w:t></w:r></w:p>`).join('');
+        const pPr = isAr ? '<w:pPr><w:bidi/><w:jc w:val="right"/></w:pPr>' : '';
+        const rRtl = isAr ? '<w:rtl/>' : '';
+        const titleP = `<w:p>${pPr}<w:r><w:rPr>${rRtl}<w:b/><w:sz w:val="28"/><w:color w:val="B91C1C"/></w:rPr><w:t>IMACAB — ${escXml(title)}</w:t></w:r></w:p>`;
+        const subP = `<w:p>${pPr}<w:r><w:rPr>${rRtl}<w:sz w:val="18"/><w:color w:val="475569"/></w:rPr><w:t>Animateur SST : BAAZIZ Adnan • ${typeof todayIso === 'function' ? fmtFrDate(todayIso()) : ''}</w:t></w:r></w:p>`;
+        const bodyXml = titleP + subP + blocks.map(b => {
+          const h = `<w:p>${pPr}<w:r><w:rPr>${rRtl}<w:b/><w:sz w:val="24"/><w:color w:val="1E1B4B"/></w:rPr><w:t>${escXml(b.heading)}</w:t></w:r></w:p>`;
+          const ps = b.lines.map(l => `<w:p>${pPr}<w:r><w:rPr>${rRtl}<w:sz w:val="20"/></w:rPr><w:t>• ${escXml(l)}</w:t></w:r></w:p>`).join('');
           return h + ps;
         }).join('');
-        const blob = buildOfficialDocxFromBody(title, 'IMACAB HSE', '01', typeof todayIso === 'function' ? todayIso() : '', bodyXml, false);
+        const fullDocXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${bodyXml}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850"/></w:sectPr></w:body></w:document>`;
+        const blob = buildOfficialDocxFromBody(fullDocXml, []);
         if (typeof saveOrShareBlob === 'function') saveOrShareBlob(blob, `IMACAB_HSE_${hseActiveMod}_${hseLang}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); else if (typeof downloadBlob === 'function') downloadBlob(blob, `IMACAB_HSE_${hseActiveMod}_${hseLang}.docx`);
       } else {
         toast('Export Word prêt');
