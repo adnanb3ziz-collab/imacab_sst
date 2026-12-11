@@ -3542,21 +3542,41 @@
     </section>
   
   <div id="view-hse-academy" class="view">
-    <div class="card" style="background:linear-gradient(135deg,#064e3b 0%,#0f172a 100%);color:#fff;margin-bottom:12px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+    <div class="card" style="background:linear-gradient(135deg,#064e3b 0%,#0f172a 100%);color:#fff;margin-bottom:10px;padding:12px 14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <div>
-          <div style="font-size:16px;font-weight:800;" id="hse-ac-title">🎓 Académie &amp; Référentiel HSE IMACAB</div>
-          <div style="font-size:12px;color:#cbd5e1;" id="hse-ac-sub">Formations, Pictogrammes SGH, FDS (Silane, Acétone, Azote, Peinture), ISO 45001 &amp; Loi 65-99</div>
+          <div style="font-size:15px;font-weight:800;" id="hse-ac-title">🎓 Académie &amp; Référentiel HSE IMACAB</div>
+          <div style="font-size:11px;color:#cbd5e1;" id="hse-ac-sub">Cliquez sur une carte pour ouvrir les détails, schémas &amp; consignes</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" id="btn-hse-lang" class="btn btn-xs" style="background:#f59e0b;color:#111827;font-weight:800;border:none;">🌐 FR / العربية</button>
-          <button type="button" id="btn-hse-pdf" class="btn btn-xs" style="background:#ef4444;color:#fff;font-weight:700;border:none;">🖨️ PDF / Imprimer</button>
-          <button type="button" id="btn-hse-word" class="btn btn-xs" style="background:#2563eb;color:#fff;font-weight:700;border:none;">📄 Word (.docx)</button>
+          <button type="button" id="btn-hse-pdf" class="btn btn-xs" style="background:#ef4444;color:#fff;font-weight:700;border:none;">🖨️ PDF</button>
+          <button type="button" id="btn-hse-word" class="btn btn-xs" style="background:#2563eb;color:#fff;font-weight:700;border:none;">📄 Word</button>
         </div>
       </div>
+      <div style="margin-top:8px;">
+        <input type="search" id="hse-global-search" placeholder="🔍 Rechercher code H360, P280, B1V, Acétone, PIA, Art. 281..." style="width:100%;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.25);background:rgba(15,23,42,0.7);color:#fff;font-size:12px;" />
+      </div>
     </div>
+    <div id="hse-search-results" style="display:none;margin-bottom:10px;"></div>
     <div id="hse-ac-tabs" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;"></div>
     <div id="hse-ac-content"></div>
+  </div>
+  <div id="hse-detail-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.72);backdrop-filter:blur(4px);padding:12px;overflow-y:auto;align-items:center;justify-content:center;">
+    <div id="hse-modal-box" style="background:#fff;color:#0f172a;max-width:640px;width:100%;margin:auto;border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.35);max-height:90vh;overflow-y:auto;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:2px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
+        <div>
+          <span id="hse-m-badge" style="display:inline-block;padding:2px 8px;border-radius:6px;background:#1e1b4b;color:#fff;font-size:10px;font-weight:800;"></span>
+          <h3 id="hse-m-title" style="margin:4px 0 0;font-size:15px;font-weight:800;color:#0f172a;"></h3>
+        </div>
+        <button type="button" id="btn-hse-m-close" style="border:none;background:#f1f5f9;color:#334155;width:30px;height:30px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
+      </div>
+      <div id="hse-m-body" style="font-size:13px;line-height:1.6;color:#1e293b;"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;padding-top:10px;border-top:1px solid #e2e8f0;">
+        <button type="button" id="btn-hse-m-pdf" class="btn btn-xs btn-primary">🖨️ Imprimer / PDF Fiche</button>
+        <button type="button" id="btn-hse-m-word" class="btn btn-xs btn-outline">📄 Word (.docx)</button>
+      </div>
+    </div>
   </div>
 
 </main>
@@ -15283,12 +15303,17 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     };
   }
 
-  // --- Feature 5: Académie & Référentiel HSE IMACAB (FR / AR + Pictogrammes SGH SVG + PDF & Word) ---
+  // --- Feature 5: Académie & Référentiel HSE IMACAB v4 (Compact Grid + Modal + H/P Search + Secourisme + Fire + Law Sim + ISO 45001/14001) ---
   let hseLang = 'FR';
   let hseActiveMod = 'elec';
+  let hseCurrentModalData = null;
 
-  function sghSvg(symbolSvg) {
-    return `<svg viewBox="0 0 100 100" width="64" height="64" style="display:block;margin:0 auto;">
+  function ltr(txt) {
+    return `<span dir="ltr" style="unicode-bidi:embed;display:inline-block;">${txt}</span>`;
+  }
+
+  function sghSvg(symbolSvg, sz = 56) {
+    return `<svg viewBox="0 0 100 100" width="${sz}" height="${sz}" style="display:block;margin:0 auto;">
       <polygon points="50,5 95,50 50,95 5,50" fill="#ffffff" stroke="#dc2626" stroke-width="7"/>
       <g fill="#111827" stroke="#111827" stroke-width="1.5">${symbolSvg}</g>
     </svg>`;
@@ -15298,271 +15323,539 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     {
       code: 'SGH01',
       svg: sghSvg('<circle cx="42" cy="54" r="6"/><path d="M42 48 L36 30 M46 49 L62 32 M48 54 L70 50 M46 59 L64 72 M38 60 L26 70 M36 53 L22 46" stroke-width="3.5" stroke-linecap="round"/>'),
-      fr: { name: 'Explosif', desc: 'Matières explosibles, autoréactives ou peroxydes organiques instables.' },
-      ar: { name: 'مادة قابلة للانفجار', desc: 'مواد متفجرة أو سريعة التفاعل قد تنفجر بفعل الحرارة أو الصدمة.' }
+      fr: { name: 'Explosif', desc: 'Matières explosibles, autoréactives ou peroxydes organiques instables.', details: ['H200 à H205 : Danger d\'explosion en masse ou par projection.', 'Éviter tout choc, friction, étincelle ou chaleur.', 'Stockage isolé, ventilé, loin des sources d\'ignition.'] },
+      ar: { name: 'مادة قابلة للانفجار', desc: 'مواد متفجرة أو سريعة التفاعل قد تنفجر بفعل الحرارة أو الصدمة.', details: ['الأكواد H200 إلى H205 : خطر الانفجار الجماعي أو تطاير الشظايا.', 'تجنب الصدمات، الاحتكاك، الشرارة أو الحرارة.', 'تخزين معزول ومهوّى بعيداً عن أي مصدر اشتعال.'] }
     },
     {
       code: 'SGH02',
       svg: sghSvg('<path d="M50 24 C56 36 66 42 64 56 C63 66 56 72 50 72 C42 72 36 65 36 56 C36 46 44 39 46 31 C49 36 50 42 49 46 C53 41 54 33 50 24 Z"/><line x1="30" y1="74" x2="70" y2="74" stroke-width="4"/>'),
-      fr: { name: 'Inflammable', desc: 'Liquides, gaz ou vapeurs inflammables (Acétone, Silane VTMS, Diluants).' },
-      ar: { name: 'مادة قابلة للاشتعال', desc: 'سوائل أو غازات أو أبخرة سريعة الاشتعال (الأسيتون، السيلان، المذيبات).' }
+      fr: { name: 'Inflammable', desc: 'Liquides, gaz ou vapeurs inflammables (Acétone, Silane VTMS, Diluants).', details: ['H220 à H228 : Gaz, aérosols, liquides et solides inflammables.', 'Surveiller le Point d\'éclair et le Domaine LIE–LSE.', 'Mise à la terre obligatoire lors du transvasement + ventilation + zéro étincelle.'] },
+      ar: { name: 'مادة قابلة للاشتعال', desc: 'سوائل أو غازات أو أبخرة سريعة الاشتعال (الأسيتون، السيلان، المذيبات).', details: ['الأكواد H220 إلى H228 : سوائل وغازات وأبخرة سريعة الاشتعال.', 'مراقبة نقطة الوميض (Point d\'éclair) ومجال الاشتعال LIE–LSE.', 'ربط بالأرض (Mise à la terre) عند التفريغ + تهوية + منع الشرارة.'] }
     },
     {
       code: 'SGH03',
       svg: sghSvg('<circle cx="50" cy="60" r="11" fill="none" stroke-width="4.5"/><path d="M50 23 C55 33 62 38 60 47 C58 51 54 53 50 53 C44 53 40 49 40 43 C40 36 47 30 50 23 Z"/><line x1="32" y1="74" x2="68" y2="74" stroke-width="4"/>'),
-      fr: { name: 'Comburant', desc: 'Provoque ou aggrave un incendie en libérant de l\'oxygène.' },
-      ar: { name: 'مادة مساعدة على الاشتعال (مؤكسدة)', desc: 'تزيد من شدة الحريق وتساعد على الاشتعال بتوفير الأكسجين.' }
+      fr: { name: 'Comburant', desc: 'Provoque ou aggrave un incendie en libérant de l\'oxygène.', details: ['H270 à H272 : Peut aggraver un incendie (Oxygène, Peroxydes, Nitrates).', 'NE JAMAIS stocker à côté des produits inflammables (SGH02) !', 'Peut provoquer un feu même sans air ambiant.'] },
+      ar: { name: 'مادة مؤكسدة', desc: 'تزيد من شدة الحريق وتساعد على الاشتعال بتوفير الأكسجين.', details: ['الأكواد H270 إلى H272 : تسبب أو تقوي الحريق.', 'يُمنع تخزينها بجانب المواد القابلة للاشتعال (SGH02)!', 'قد تشعل النار حتى في غياب هواء كافٍ.'] }
     },
     {
       code: 'SGH04',
       svg: sghSvg('<rect x="30" y="42" width="38" height="16" rx="7"/><rect x="65" y="46" width="8" height="8" rx="1"/>'),
-      fr: { name: 'Gaz sous pression', desc: 'Gaz comprimés, liquéfiés ou dissous (Azote N2, CO2, Argon) : risque d\'éclatement ou d\'anoxie.' },
-      ar: { name: 'غاز تحت الضغط', desc: 'غازات مضغوطة أو مسالة (الآزوت N2، CO2): خطر الانفجار أو الاختناق.' }
+      fr: { name: 'Gaz sous pression', desc: 'Gaz comprimés, liquéfiés ou dissous (Azote N₂, CO₂, Argon).', details: ['H280 / H281 : Risque d\'explosion sous l\'effet de la chaleur ou brûlure cryogénique.', 'Risque d\'anoxie (asphyxie silencieuse) si fuite en local fermé (ex. Azote).', 'Attacher les bouteilles verticalement par chaîne, loin de la chaleur.'] },
+      ar: { name: 'غاز تحت الضغط', desc: 'غازات مضغوطة أو مسالة (الآزوت N₂، CO₂، الأرغون).', details: ['الأكواد H280 / H281 : خطر انفجار القنينة بالحرارة أو حروق التبريد الشديد.', 'خطر الاختناق الصامت عند التسرب في مكان مغلق (مثل الآزوت).', 'تثبيت القنينات عمودياً بسلسلة بعيداً عن الحرارة.'] }
     },
     {
       code: 'SGH05',
       svg: sghSvg('<rect x="26" y="34" width="14" height="6" transform="rotate(-25 33 37)"/><rect x="58" y="34" width="14" height="6" transform="rotate(25 65 37)"/><line x1="25" y1="68" x2="46" y2="68" stroke-width="5"/><path d="M55 66 Q65 60 75 66 L75 72 L55 72 Z"/><circle cx="38" cy="52" r="2.2"/><circle cx="62" cy="52" r="2.2"/>'),
-      fr: { name: 'Corrosif', desc: 'Brûlures graves de la peau, lésions oculaires et attaque des métaux (Acides/Bases).' },
-      ar: { name: 'مادة أكّالة (حارقة)', desc: 'تسبب حروقاً خطيرة للجلد والعينين وتآكل المعادن.' }
+      fr: { name: 'Corrosif', desc: 'Brûlures graves de la peau, lésions oculaires et attaque des métaux.', details: ['H290, H314, H318 : Brûlures profondes peau/yeux et corrosion métaux.', 'Rince-œil et douche de sécurité obligatoires à < 10 secondes.', 'EPI : Visière intégrale + gants résistants aux acides/bases + tablier.'] },
+      ar: { name: 'مادة أكّالة (حارقة)', desc: 'تسبب حروقاً خطيرة للجلد والعينين وتآكل المعادن.', details: ['الأكواد H290, H314, H318 : حروق عميقة للجلد والعينين.', 'وجود مغسل العينين ودوش الطوارئ إجباري في محيط أقل من 10 ثوانٍ.', 'الوقاية : واقي الوجه + قفازات مقاومة للأحماض/القواعد + مئزر.'] }
     },
     {
       code: 'SGH06',
       svg: sghSvg('<circle cx="50" cy="43" r="11" fill="none" stroke-width="3.5"/><circle cx="46" cy="42" r="2"/><circle cx="54" cy="42" r="2"/><line x1="34" y1="58" x2="66" y2="70" stroke-width="4" stroke-linecap="round"/><line x1="66" y1="58" x2="34" y2="70" stroke-width="4" stroke-linecap="round"/>'),
-      fr: { name: 'Toxique aigu', desc: 'Mortel ou toxique par inhalation, ingestion ou contact cutané (ex. Méthanol libéré).' },
-      ar: { name: 'مادة سامة جداً', desc: 'قاتلة أو سامة عن طريق الاستنشاق أو البلع أو ملامسة الجلد.' }
+      fr: { name: 'Toxique aigu', desc: 'Mortel ou toxique par inhalation, ingestion ou contact cutané.', details: ['H300/H301, H310/H311, H330/H331 : Poison rapide même à faible dose.', 'Exemple : Méthanol libéré par hydrolyse du Silane.', 'Manipulation sous aspiration + masque adapté + zéro nourriture/boisson.'] },
+      ar: { name: 'مادة سامة جداً', desc: 'قاتلة أو سامة عن طريق الاستنشاق أو البلع أو الجلد.', details: ['الأكواد H300/H301, H310/H311, H330/H331 : تسمم خطير حتى بكمية صغيرة.', 'مثال : الميثانول الناتج عن تفاعل السيلان مع الماء.', 'العمل تحت الشفط + قناع مناسب + منع الأكل والشرب كلياً.'] }
     },
     {
       code: 'SGH07',
       svg: sghSvg('<rect x="46.5" y="28" width="7" height="28" rx="3"/><circle cx="50" cy="67" r="4.5"/>'),
-      fr: { name: 'Nocif / Irritant', desc: 'Irritation peau/yeux, somnolence, vertiges (Acétone, Silane, Peintures).' },
-      ar: { name: 'مادة ضارة أو مهيّجة', desc: 'تسبب تهيج العينين والجلد أو الدوخة والنعاس (الأسيتون، السيلان، الصباغة).' }
+      fr: { name: 'Nocif / Irritant', desc: 'Irritation peau/yeux, allergie cutanée, somnolence (Acétone, Silane, Peinture).', details: ['H302, H312, H315, H317, H319, H332, H335, H336.', 'Provoque vertiges/somnolence (danger sur machines tournantes !).', 'Port des gants nitrile + lunettes étanches + ventilation.'] },
+      ar: { name: 'مادة ضارة أو مهيّجة', desc: 'تهيج العينين والجلد، حساسية، أو دوخة ونعاس (الأسيتون، السيلان، الصباغة).', details: ['الأكواد H302, H315, H317, H319, H335, H336.', 'تسبب الدوخة والنعاس (خطر مضاعف قرب الآلات الدوارة!).', 'قفازات نيتريل + نظارات محكمة + تهوية جيدة.'] }
     },
     {
       code: 'SGH08',
       svg: sghSvg('<circle cx="50" cy="33" r="6"/><path d="M36 68 L40 46 L60 46 L64 68 Z" fill="none" stroke-width="3.5"/><path d="M50 48 L47 54 L53 54 L50 61" fill="none" stroke-width="2.5"/>'),
-      fr: { name: 'Danger pour la santé (CMR)', desc: 'Effets graves à long terme : cancérogène, mutagène, toxique pour la reproduction ou organes.' },
-      ar: { name: 'خطر على الصحة (مزمن)', desc: 'أضرار خطيرة على المدى البعيد (السرطان، الجهاز التنفسي، الأعضاء).' }
+      fr: { name: 'Danger Santé (CMR)', desc: 'Effets graves à long terme : cancer, fertilité (H360), mutation, organes.', details: ['H340/H341 (mutagène), H350/H351 (cancérogène), H360/H361 (fertilité/fœtus), H370–H373.', 'Exige substitution prioritaire ou confinement total + suivi médical renforcé.', 'Masque P3/A2P3 + gants certifiés + interdiction femmes enceintes si H360.'] },
+      ar: { name: 'خطر صحي مزمن (CMR)', desc: 'أضرار خطيرة على المدى البعيد: السرطان، الخصوبة (H360)، الأعضاء.', details: ['الأكواد H340/H350 (سرطان/طفرات)، H360/H361 (ضعف الخصوبة والجنين)، H372 (تلف الأعضاء).', 'يتطلب تعويض المادة أو عزلها كلياً + مراقبة طبية خاصة.', 'قناع A2P3 + قفازات معتمدة + منع الحوامل عند وجود H360.'] }
     },
     {
       code: 'SGH09',
       svg: sghSvg('<line x1="36" y1="66" x2="36" y2="38" stroke-width="3.5"/><line x1="36" y1="48" x2="27" y2="41" stroke-width="2.5"/><line x1="36" y1="46" x2="45" y2="38" stroke-width="2.5"/><ellipse cx="58" cy="64" rx="10" ry="4.5" fill="none" stroke-width="3"/>'),
-      fr: { name: 'Danger Environnement', desc: 'Toxique pour les organismes aquatiques — ne jamais jeter à l\'égout.' },
-      ar: { name: 'مادة مضرة بالبيئة', desc: 'سامة للكائنات المائية — يُمنع رميها في قنوات الصرف الصحي.' }
+      fr: { name: 'Environnement', desc: 'Toxique pour les organismes aquatiques — ne jamais jeter à l\'égout.', details: ['H400, H410, H411, H412 : Pollution durable des eaux et sols.', 'Stockage obligatoire sur bac de rétention étanche (ISO 14001).', 'Élimination via prestataire agréé déchets dangereux (BSD).'] },
+      ar: { name: 'مضرة بالبيئة', desc: 'سامة للكائنات المائية — يُمنع رميها في الصرف الصحي.', details: ['الأكواد H400, H410, H411, H412 : تلوث طويل الأمد للمياه والتربة.', 'تخزين إجباري فوق Bac de rétention (معيار ISO 14001).', 'التخلص عبر شركة مرخصة للنفايات الخطيرة.'] }
     }
   ];
 
-  const HSE_MODULES = {
-    elec: {
-      tabFr: '⚡ Électricité', tabAr: '⚡ مخاطر الكهرباء',
-      titleFr: 'Risques Électriques (NF C 18-510 / PRQ-14 / Loi 65-99)',
-      titleAr: 'مخاطر الكهرباء والقانون (NF C 18-510 / PRQ-14)',
-      sections: [
-        {
-          hFr: '1. Seuils physiologiques du courant (AC 50 Hz)',
-          hAr: '1. عتبات خطورة التيار الكهربائي (50 Hz)',
-          rowsFr: [
-            '0,5 mA : Seuil de perception (picotement)',
-            '10 mA : Seuil de non-lâcher (contraction musculaire)',
-            '30 mA : Paralysie respiratoire & seuil des disjoncteurs différentiels haute sensibilité',
-            '50 – 75 mA (1 sec) : Fibrillation ventriculaire (risque d\'arrêt cardiaque mortel)'
-          ],
-          rowsAr: [
-            '0,5 ميلي أمبير : بداية الإحساس بالتيار (تنميل)',
-            '10 ميلي أمبير : التشنج العضلي (عدم القدرة على إفلات السلك)',
-            '30 ميلي أمبير : شلل التنفس وهو عتبة الحماية في الفاصل التفاضلي (Différentiel)',
-            '50 – 75 ميلي أمبير : رجفان القلب وخطر الوفاة المباشر'
-          ]
-        },
-        {
-          hFr: '2. Consignation électrique en 5 étapes (PRQ-14)',
-          hAr: '2. مراحل العزل الكهربائي الـ 5 (Consignation PRQ-14)',
-          rowsFr: [
-            '1) Séparation : Couper tous les circuits de puissance et de commande (sectionneur).',
-            '2) Condamnation : Poser un cadenas personnel + étiquette « Ne pas manœuvrer ».',
-            '3) Identification : Vérifier que l\'ouvrage consigné correspond bien à l\'équipement visé.',
-            '4) VAT : Vérification d\'Absence de Tension avec un appareil normalisé (testé avant et après).',
-            '5) MALT / CCT : Mise à la Terre et en Court-Circuit (obligatoire en HT / selon analyse).'
-          ],
-          rowsAr: [
-            '1) الفصل (Séparation) : قطع التيار عن دارة القدرة والتحكم.',
-            '2) القفل (Condamnation) : وضع القفل الشخصي (Cadenas) مع بطاقة التحذير.',
-            '3) التحديد (Identification) : التأكد من أن الخزانة المعزولة هي فعلاً الخاصة بالماشين.',
-            '4) فحص غياب التوتر (VAT) : بجهاز قياس معتمد يتم فحصه قبل وبعد الاستعمال.',
-            '5) التأريض (MALT / CCT) : ربط الدارة بالأرض عند الحاجة أو في التوتر العالي.'
-          ]
-        },
-        {
-          hFr: '3. Habilitations & Distances (NF C 18-510)',
-          hAr: '3. التأهيل الكهربائي ومسافات الأمان',
-          rowsFr: [
-            'B0 / H0 : Non-électricien (peinture, nettoyage, maçonnerie à proximité).',
-            'B1V / B2V : Exécutant / Chargé de travaux BT au voisinage de pièces nues sous tension.',
-            'BC / HC : Chargé de consignation (seul autorisé à consigner).',
-            'Distance DLVR (Basse Tension < 1000 V) : 30 cm autour des pièces nues sous tension.'
-          ],
-          rowsAr: [
-            'B0 / H0 : شخص غير كهربائي (يعمل قرب التجهيزات الكهربائية بدون لمسها).',
-            'B1V / B2V : تقني منفذ أو مكلف بالأشغال في التوتر المنخفض قرب الأجزاء الحية.',
-            'BC / HC : المكلف بالعزل الكهربائي (Consignation).',
-            'مسافة الأمان DLVR في التوتر المنخفض (< 1000 V) : 30 سنتيمتر كحد أدنى.'
-          ]
-        }
+  // Comprehensive H & P Codes Reference for instant search
+  const HP_CODES = [
+    { c: 'H200', fr: 'Explosif instable.', ar: 'متفجر غير مستقر.' },
+    { c: 'H220', fr: 'Gaz extrêmement inflammable.', ar: 'غاز شديد الاشتعال.' },
+    { c: 'H224', fr: 'Liquide et vapeurs extrêmement inflammables.', ar: 'سائل وأبخرة شديدة الاشتعال.' },
+    { c: 'H225', fr: 'Liquide et vapeurs très inflammables (ex. Acétone).', ar: 'سائل وأبخرة سريعة الاشتعال جداً (مثل الأسيتون).' },
+    { c: 'H226', fr: 'Liquide et vapeurs inflammables (ex. Silane VTMS).', ar: 'سائل وأبخرة قابلة للاشتعال (مثل السيلان).' },
+    { c: 'H270', fr: 'Peut provoquer ou aggraver un incendie ; comburant.', ar: 'قد يسبب أو يقوي الحريق (مؤكسد).' },
+    { c: 'H280', fr: 'Contient un gaz sous pression ; peut exploser sous l\'effet de la chaleur (Azote N₂).', ar: 'يحتوي على غاز تحت الضغط، قد ينفجر بالحرارة (الآزوت N₂).' },
+    { c: 'H281', fr: 'Contient un gaz réfrigéré ; peut causer des brûlures ou blessures cryogéniques.', ar: 'يحتوي على غاز مبرد جداً قد يسبب حروقاً بالبرودة.' },
+    { c: 'H290', fr: 'Peut être corrosif pour les métaux.', ar: 'قد يسبب تآكل المعادن.' },
+    { c: 'H300', fr: 'Mortel en cas d\'ingestion.', ar: 'قاتل في حالة الابتلاع.' },
+    { c: 'H301', fr: 'Toxique en cas d\'ingestion.', ar: 'سام في حالة الابتلاع.' },
+    { c: 'H302', fr: 'Nocif en cas d\'ingestion.', ar: 'ضار في حالة الابتلاع.' },
+    { c: 'H304', fr: 'Peut être mortel en cas d\'ingestion et de pénétration dans les voies respiratoires.', ar: 'قد يكون قاتلاً عند البلع ودخول المسالك التنفسية.' },
+    { c: 'H310', fr: 'Mortel par contact cutané.', ar: 'قاتل عند ملامسة الجلد.' },
+    { c: 'H311', fr: 'Toxique par contact cutané.', ar: 'سام عند ملامسة الجلد.' },
+    { c: 'H312', fr: 'Nocif par contact cutané.', ar: 'ضار عند ملامسة الجلد.' },
+    { c: 'H314', fr: 'Provoque de graves brûlures de la peau et de graves lésions des yeux.', ar: 'يسبب حروقاً جلدية وتلفاً خطيراً للعينين.' },
+    { c: 'H315', fr: 'Provoque une irritation cutanée.', ar: 'يسبب تهيج الجلد.' },
+    { c: 'H317', fr: 'Peut provoquer une allergie cutanée.', ar: 'قد يسبب حساسية جلدية.' },
+    { c: 'H318', fr: 'Provoque de graves lésions des yeux.', ar: 'يسبب أضراراً خطيرة للعينين.' },
+    { c: 'H319', fr: 'Provoque une sévère irritation des yeux.', ar: 'يسبب تهيجاً شديداً للعينين.' },
+    { c: 'H330', fr: 'Mortel par inhalation.', ar: 'قاتل عند الاستنشاق.' },
+    { c: 'H331', fr: 'Toxique par inhalation.', ar: 'سام عند الاستنشاق.' },
+    { c: 'H332', fr: 'Nocif par inhalation.', ar: 'ضار عند الاستنشاق.' },
+    { c: 'H335', fr: 'Peut irriter les voies respiratoires.', ar: 'قد يسبب تهيج الجهاز التنفسي.' },
+    { c: 'H336', fr: 'Peut provoquer somnolence ou vertiges.', ar: 'قد يسبب النعاس أو الدوخة.' },
+    { c: 'H340', fr: 'Peut induire des anomalies génétiques.', ar: 'قد يسبب طفرات وراثية.' },
+    { c: 'H350', fr: 'Peut provoquer le cancer.', ar: 'قد يسبب السرطان.' },
+    { c: 'H351', fr: 'Susceptible de provoquer le cancer.', ar: 'يُشتبه في تسببه في السرطان.' },
+    { c: 'H360', fr: 'Peut nuire à la fertilité ou au fœtus (Reprotoxique Cat. 1).', ar: 'قد يضر بالخصوبة أو بالجنين (سمية تناسلية).' },
+    { c: 'H361', fr: 'Susceptible de nuire à la fertilité ou au fœtus.', ar: 'يُشتبه في إضراره بالخصوبة أو الجنين.' },
+    { c: 'H370', fr: 'Risque avéré d\'effets graves pour les organes.', ar: 'يسبب أضراراً مؤكدة وخطيرة للأعضاء.' },
+    { c: 'H372', fr: 'Risque avéré d\'effets graves pour les organes à la suite d\'expositions répétées.', ar: 'يسبب أضراراً خطيرة للأعضاء عند التعرض المتكرر.' },
+    { c: 'H373', fr: 'Risque présumé d\'effets graves pour les organes (expositions répétées).', ar: 'قد يسبب أضراراً للأعضاء عند التعرض المتكرر.' },
+    { c: 'H400', fr: 'Très toxique pour les organismes aquatiques.', ar: 'سام جداً للكائنات المائية.' },
+    { c: 'H410', fr: 'Très toxique pour les organismes aquatiques, effets à long terme.', ar: 'سام جداً للكائنات المائية مع تأثيرات طويلة الأمد.' },
+    { c: 'H411', fr: 'Toxique pour les organismes aquatiques, effets à long terme.', ar: 'سام للكائنات المائية مع تأثيرات طويلة الأمد.' },
+    { c: 'H412', fr: 'Nocif pour les organismes aquatiques, effets à long terme.', ar: 'ضار للكائنات المائية على المدى الطويل.' },
+    { c: 'P210', fr: 'Tenir à l\'écart de la chaleur, surfaces chaudes, étincelles, flammes nues. Ne pas fumer.', ar: 'يُحفظ بعيداً عن الحرارة والشرار واللهب. ممنوع التدخين.' },
+    { c: 'P233', fr: 'Maintenir le récipient fermé de manière étanche.', ar: 'إبقاء الوعاء مغلقاً بإحكام.' },
+    { c: 'P240', fr: 'Mise à la terre et liaison équipotentielle du récipient et du matériel de réception.', ar: 'الربط بالأرض (Mise à la terre) للبرميل ومعدات التفريغ.' },
+    { c: 'P260', fr: 'Ne pas respirer les poussières/fumées/gaz/brouillards/vapeurs.', ar: 'تجنب استنشاق الغبار/الأبخرة/الغازات.' },
+    { c: 'P273', fr: 'Éviter le rejet dans l\'environnement.', ar: 'تجنب إطلاقه في البيئة (الصرف الصحي).' },
+    { c: 'P280', fr: 'Porter des gants de protection / vêtements / équipement de protection des yeux et du visage (EPI).', ar: 'ارتداء القفازات الواقية وملابس الوقاية ونظارات/واقي الوجه (EPI).' },
+    { c: 'P284', fr: 'Porter un équipement de protection respiratoire (Masque adapté).', ar: 'ارتداء قناع الحماية التنفسية المناسب.' },
+    { c: 'P301+P310', fr: 'EN CAS D\'INGESTION : Appeler immédiatement un CENTRE ANTIPOISON / médecin.', ar: 'عند البلع : الاتصال فوراً بمركز السموم أو الطبيب.' },
+    { c: 'P303+P361+P353', fr: 'CONTACT PEAU : Enlever immédiatement vêtements contaminés ; rincer à l\'eau/doucher.', ar: 'ملامسة الجلد : نزع الملابس الملوثة فوراً وغسل الجلد بالماء.' },
+    { c: 'P305+P351+P338', fr: 'CONTACT YEUX : Rincer avec précaution à l\'eau plusieurs minutes ; enlever lentilles.', ar: 'ملامسة العينين : الغسل بالماء بحذر لعدة دقائق وإزالة العدسات.' },
+    { c: 'P370+P378', fr: 'EN CAS D\'INCENDIE : Utiliser poudre ABC, CO₂ ou mousse (selon FDS) pour l\'extinction.', ar: 'في حالة حريق : استعمال البودرة ABC أو CO₂ أو الرغوة للإطفاء.' },
+    { c: 'P403+P233', fr: 'Stocker dans un endroit bien ventilé. Maintenir le récipient fermé de manière étanche.', ar: 'يُخزن في مكان جيد التهوية مع إغلاق الوعاء بإحكام.' },
+    { c: 'P501', fr: 'Éliminer le contenu/récipient comme déchet dangereux selon réglementation.', ar: 'التخلص من المحتوى والوعاء كنفايات خطيرة وفق القانون.' }
+  ];
+
+  const HABILITATIONS = [
+    { code: 'B0', v: 'BT (≤ 1000 V)', fr: { role: 'Non-électricien exécutant', allow: 'Travaux non électriques (peinture, nettoyage, maçonnerie) en Zone 1 (> 30 cm des PNST).', forbid: 'INTERDIT de franchir 30 cm (Zone 4) ou d\'ouvrir une armoire sous tension.', epi: 'Casque isolant, chaussures isolantes si risque.' }, ar: { role: 'غير كهربائي منفذ', allow: 'أشغال غير كهربائية (صباغة، تنظيف) في المنطقة 1 (أبعد من 30 cm).', forbid: 'ممنوع الاقتراب أقل من 30 cm (Zone 4) أو فتح الخزانات الحية.', epi: 'خوذة عازلة، أحذية السلامة.' } },
+    { code: 'H0 / H0V', v: 'HTA/HTB (> 1000 V)', fr: { role: 'Non-électricien en Haute Tension', allow: 'H0 : hors voisinage (Zone 0). H0V : voisinage simple/renforcé (Zone 1/2) sous surveillance.', forbid: 'INTERDIT d\'entrer en Zone 3 (< DMA) ou de toucher un ouvrage HT.', epi: 'Casque + écran facial si risque arc, chaussures.' }, ar: { role: 'غير كهربائي في التوتر العالي', allow: 'H0 : خارج الجوار. H0V : داخل منطقة الجوار المراقب.', forbid: 'ممنوع تجاوز مسافة DMA أو لمس تجهيزات التوتر العالي.', epi: 'خوذة + واقي وجه عند خطر القوس.' } },
+    { code: 'BS', v: 'BT (≤ 400 V)', fr: { role: 'Chargé d\'intervention élémentaire', allow: 'Remplacer ampoule, fusible, prise ou réarmer un disjoncteur (≤ 400 V, ≤ 32 A).', forbid: 'INTERDIT de travailler sous tension ou de modifier un tableau complet.', epi: 'Gants isolants BT, visière anti-arc, VAT, cadenas.' }, ar: { role: 'مكلف بتدخل بسيط', allow: 'تبديل مصباح، فيوز، مأخذ كهربائي، أو إعادة تشغيل قاطع تيار (≤ 400 V).', forbid: 'ممنوع العمل تحت التوتر أو تعديل لوحة كهربائية كاملة.', epi: 'قفازات عازلة، واقي وجه، جهاز VAT، قفل.' } },
+    { code: 'BE', v: 'BT (≤ 1000 V)', fr: { role: 'Opérations spécifiques (Manœuvre / Essai / Mesurage / Vérif)', allow: 'BE Manœuvre : réarmer/couper. BE Mesurage : pinces ampèremétriques. BE Essai : tests.', forbid: 'Limité strictement à l\'attribut inscrit sur le titre (Manœuvre ≠ Travaux).', epi: 'Gants isolants, écran facial, tapis isolant, VAT.' }, ar: { role: 'عمليات محددة (تشغيل/قياس/فحص)', allow: 'BE Manœuvre : تشغيل/إطفاء. BE Mesurage : قياس التيار. BE Essai : تجارب.', forbid: 'مقتصر فقط على العملية المكتوبة في الرخصة.', epi: 'قفازات عازلة، واقي وجه، بساط عازل، VAT.' } },
+    { code: 'B1 / B1V', v: 'BT (≤ 1000 V)', fr: { role: 'Exécutant électricien', allow: 'B1 : travaux hors tension sous ordre d\'un B2. B1V : en Zone 4 (< 30 cm PNST).', forbid: 'Ne peut pas travailler seul sans chargé de travaux B2 ni consigner lui-même.', epi: 'Gants isolants 500V/1000V, écran facial anti-arc, vêtements ignifugés.' }, ar: { role: 'تقني كهربائي منفذ', allow: 'B1 : أشغال خارج التوتر بأمر من B2. B1V : قرب أجزاء حية (< 30 cm).', forbid: 'لا يعمل وحده بدون مسؤول B2 ولا يقوم بالعزل بنفسه.', epi: 'قفازات عازلة، واقي وجه ضد القوس الكهربائي، لباس عازل.' } },
+    { code: 'B2 / B2V', v: 'BT (≤ 1000 V)', fr: { role: 'Chargé de travaux électriques', allow: 'Dirige une équipe B1/B1V, organise la zone de travail, reçoit l\'attestation de consignation.', forbid: 'Ne consigne pas lui-même sauf s\'il est aussi BC (ou BR en intervention).', epi: 'EPI BT complets + VAT + cadenas de zone.' }, ar: { role: 'مسؤول الأشغال الكهربائية', allow: 'يقود فريق B1/B1V، يؤمن مكان العمل، ويستلم شهادة العزل.', forbid: 'لا يقوم بالعزل إلا إذا كان حاصلاً على BC أو BR.', epi: 'معدات BT كاملة + VAT + أقفال.' } },
+    { code: 'BR', v: 'BT (≤ 1000 V)', fr: { role: 'Chargé d\'intervention générale (Dépannage)', allow: 'Dépannage urgent sur machine (≤ 1000 V, ≤ 63 A AC) : recherche panne, consignation pour soi-même.', forbid: 'Ne remplace pas un B2/BC sur un chantier de grande puissance (> 63 A).', epi: 'Gants isolants, écran facial, tapis, VAT, outillage isolé 1000 V.' }, ar: { role: 'مسؤول التدخل والصيانة العامة', allow: 'إصلاح الأعطال في الآلات (≤ 63 A)، البحث عن العطل، والعزل لنفسه.', forbid: 'لا يعوض B2/BC في الأوراش الكبرى ذات التيار العالي.', epi: 'قفازات عازلة، واقي وجه، بساط، VAT، أدوات معزولة 1000 V.' } },
+    { code: 'BC', v: 'BT (≤ 1000 V)', fr: { role: 'Chargé de consignation BT', allow: 'Seul habilité à exécuter les 5 étapes de consignation (Séparation → VAT → MALT) et délivrer l\'attestation.', forbid: 'La consignation ne donne pas le droit d\'exécuter les travaux (sauf si B2/BR).', epi: 'Gants isolants, écran facial, VAT normalisé, cadenas personnels.' }, ar: { role: 'المكلف بالعزل الكهربائي BT', allow: 'الوحيد المخوّل لتنفيذ مراحل العزل الـ 5 وتسليم شهادة العزل.', forbid: 'العزل وحده لا يخول تنفيذ الأشغال (ما لم يكن B2/BR).', epi: 'قفازات عازلة، واقي وجه، جهاز VAT، أقفال شخصية.' } },
+    { code: 'H1 / H1V / H2 / HC', v: 'HTA (1–50 kV)', fr: { role: 'Électriciens Haute Tension (Poste HTA IMACAB)', allow: 'HC : Consignation HTA. H2/H1 : Travaux HT hors tension. H1V/H2V : Zone 2 (entre 2 m DLVR et DMA).', forbid: 'Zone 3 (< DMA = 0,50 m + 0,005×U) strictement interdite sans habilitation HT sous tension (H1T/H2T).', epi: 'Perche isolante HTA, détecteur HTA, tabouret/tapis isolant, tenue arc-flash.' }, ar: { role: 'كهربائي التوتر العالي (محول HTA)', allow: 'HC : العزل في التوتر العالي. H2/H1 : الأشغال خارج التوتر. H1V/H2V : المنطقة 2.', forbid: 'ممنوع دخول المنطقة 3 (< DMA) بدون رخصة العمل تحت التوتر العالي.', epi: 'عصا عازلة HTA، كاشف HTA، بساط عازل، بدلة مضادة للقوس.' } }
+  ];
+
+  const CONSIGNATION_STEPS = [
+    { n: '1', titleFr: 'Séparation', titleAr: '1. الفصل (Séparation)', descFr: 'Couper de façon certaine et visible tous les circuits de puissance ET de commande (sectionneur, disjoncteur général, prises).', descAr: 'قطع التيار بشكل مؤكد ومرئي عن دارة القدرة ودارة التحكم معاً.', errFr: 'Erreur fatale : couper uniquement le bouton d\'arrêt d\'urgence ou la commande sans le sectionneur général !', errAr: 'خطأ قاتل : الاكتفاء بالضغط على زر التوقف الاستعجالي فقط دون قطع القاطع الرئيسي!' },
+    { n: '2', titleFr: 'Condamnation', titleAr: '2. القفل (Condamnation)', descFr: 'Verrouiller l\'organe de séparation en position ouverte avec un cadenas personnel + étiquette nominative « Défense de manœuvrer ».', descAr: 'إقفال القاطع في وضع الفتح بقفل شخصي (Cadenas) مع بطاقة باسم المكلف وتاريخ العزل.', errFr: 'Règle d\'or : 1 technicien = 1 cadenas personnel. Ne jamais prêter sa clé !', errAr: 'قاعدة ذهبية : تقني واحد = قفل واحد شخصي. ممنوع تسليم المفتاح لشخص آخر!' },
+    { n: '3', titleFr: 'Identification', titleAr: '3. التحديد (Identification)', descFr: 'Vérifier sur les schémas, repères et câbles que l\'équipement sur lequel on va travailler est bien celui qui a été consigné.', descAr: 'التأكد عبر المخططات والترقيم أن الآلة أو الخزانة المعزولة هي فعلاً التي سنعمل عليها.', errFr: 'Ne jamais se fier à la mémoire : deux armoires côte à côte peuvent être inversées.', errAr: 'لا تعتمد على الذاكرة : قد تتشابه الخزانات المتجاورة وتقع كارثة.' },
+    { n: '4', titleFr: 'VAT (Vérification Absence Tension)', titleAr: '4. فحص غياب التوتر (VAT)', descFr: 'Tester le vérificateur d\'absence de tension (VAT) sur une source connue → mesurer entre toutes phases et terre → re-tester le VAT.', descAr: 'فحص جهاز VAT على مصدر حي معروف ← قياس غياب التوتر بين جميع الأطوار والأرض ← إعادة فحص الجهاز.', errFr: 'Un multimètre ordinaire n\'est PAS un VAT normé (risque d\'erreur de calibre).', errAr: 'الميلتيمتر العادي ليس جهاز VAT معتمداً وقد يعرضك للخطر!' },
+    { n: '5', titleFr: 'MALT & CCT', titleAr: '5. التأريض (MALT / CCT)', descFr: 'Mettre à la terre et en court-circuit les conducteurs (obligatoire en HTA et sur condensateurs/câbles longs contre tensions induites).', descAr: 'ربط الموصلات بالأرض وعمل دارة قصر لحمايتها من التيار المحتث أو عودة التوتر (إجباري في HTA).', errFr: 'Décharger les condensateurs / variateurs avant de toucher.', errAr: 'تأكد من تفريغ المكثفات (Condensateurs) ومغيرات السرعة قبل اللمس.' }
+  ];
+
+  const SECOURISME_CASES = [
+    {
+      id: 'sec_elec', icon: '⚡',
+      fr: { title: 'Électrisation / Électrocution', sub: 'Protocole PAS : Protéger → Alerter → Secourir' },
+      ar: { title: 'الصعقة الكهربائية', sub: 'بروتوكول : الحماية ← الإبلاغ ← الإسعاف' },
+      svg: `<svg viewBox="0 0 280 90" width="100%" height="90" style="background:#fef2f2;border-radius:10px;border:1px solid #fecaca;">
+        <rect x="10" y="15" width="75" height="60" rx="8" fill="#fee2e2" stroke="#dc2626"/>
+        <text x="47" y="38" text-anchor="middle" font-size="18">🔌</text>
+        <text x="47" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">1. COUPER</text>
+        <text x="47" y="67" text-anchor="middle" font-size="8" fill="#7f1d1d">Ne pas toucher</text>
+        <path d="M88 45 L100 45" stroke="#dc2626" stroke-width="2" marker-end="url(#arr)"/>
+        <rect x="102" y="15" width="75" height="60" rx="8" fill="#fef3c7" stroke="#d97706"/>
+        <text x="139" y="38" text-anchor="middle" font-size="18">📞</text>
+        <text x="139" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">2. ALERTER</text>
+        <text x="139" y="67" text-anchor="middle" font-size="8" fill="#78350f">0660115849 / 8029</text>
+        <rect x="194" y="15" width="75" height="60" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+        <text x="231" y="38" text-anchor="middle" font-size="18">🫀</text>
+        <text x="231" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">3. RCP / PLS</text>
+        <text x="231" y="67" text-anchor="middle" font-size="8" fill="#14532d">100–120 / min</text>
+      </svg>`,
+      stepsFr: [
+        '1. PROTÉGER : NE JAMAIS toucher la victime à main nue ! Couper le disjoncteur/sectionneur ou écarter le fil avec un objet sec et isolant (bois sec, perche).',
+        '2. ALERTER : Appeler immédiatement Sécurité IMACAB (0660115849), Infirmerie et Protection Civile (8029 / 15).',
+        '3. ÉVALUER : Vérifier conscience et respiration pendant 10 sec.',
+        '4. SECOURIR : Si inconscient mais respire → PLS (Position Latérale de Sécurité). Si ne respire pas → Massage cardiaque (RCP 30 compressions / 2 insufflations) + Défibrillateur (DAE).',
+        '5. SURVEILLER : Même si la victime semble aller bien, évacuation médicale OBLIGATOIRE (risque de troubles cardiaques retardés).'
+      ],
+      stepsAr: [
+        '1. الحماية : ممنوع لمس المصاب بيدك! اقطع القاطع الرئيسي فوراً أو أبعد السلك بخشبة جافة أو عصا عازلة.',
+        '2. الإبلاغ : اتصل فوراً بأمن IMACAB (0660115849) والمصحة والوقاية المدنية (8029 / 15).',
+        '3. الفحص : تأكد من الوعي والتنفس لمدة 10 ثوانٍ.',
+        '4. الإسعاف : إذا كان فاقداً للوعي ويتنفس ← ضعه في وضعية الأمان الجانبية (PLS). إذا لم يتنفس ← ابدأ الإنعاش القلبي (30 ضغطة على الصدر) مع جهاز الصدمات (DAE).',
+        '5. المراقبة : حتى لو أفاق المصاب، نقله للطبيب إجباري لاحتمال اضطراب القلب لاحقاً.'
       ]
     },
-    sgh: {
-      tabFr: '☣️ Pictogrammes SGH', tabAr: '☣️ رموز SGH الكيميائية',
-      titleFr: 'Les 9 Pictogrammes SGH / CLP (Codes Officiels)',
-      titleAr: 'العلامات الإرشادية الـ 9 للمواد الكيميائية (SGH / CLP)',
-      isSgh: true
-    },
-    produits: {
-      tabFr: '🧪 Produits IMACAB', tabAr: '🧪 المواد الكيميائية IMACAB',
-      titleFr: 'Fiches Scientifiques & Sécurité — Produits Chimiques IMACAB',
-      titleAr: 'البطاقات العلمية والسلامة للمواد الكيميائية في IMACAB',
-      products: [
-        {
-          nameFr: 'Silane / Polythysilane (VTMS — CAS 2768-02-7)',
-          nameAr: 'السيلان / بولي ثيسيلان (VTMS — CAS 2768-02-7)',
-          codes: ['SGH02', 'SGH07'],
-          specsFr: [
-            'Zone IMACAB : Zones Silane (FC-115) & Extrusion Isolation MONOSIL 1 / 2.',
-            'Point d\'éclair : ~23 °C (liquide inflammable Cat. 2/3 selon formulation).',
-            'Réactivité critique : Hydrolyse au contact de l\'eau/humidité → libère du MÉTHANOL (vapeurs toxiques et inflammables).',
-            'Procédure IMACAB (PS-01/FC-115) : Fût fermé avec Silica-gel (intérieur sec), posé sur bac de rétention REMPLI D\'EAU pour cristalliser toute fuite liquide + ventilation locale (évacuer le méthanol) + gants nitrile, lunettes étanches, masque A2.'
-          ],
-          specsAr: [
-            'المكان في IMACAB : مناطق السيلان (FC-115) وآلات العزل MONOSIL 1 و 2.',
-            'نقطة الوميض (Point d\'éclair) : حوالي 23 °C (سائل قابل للاشتعال).',
-            'تفاعل خطير : عند ملامسة الماء أو الرطوبة يتحلل ويطلق غاز الميثانول (سام وقابل للاشتعال).',
-            'إجراء IMACAB (PS-01/FC-115) : البرميل مسدود مع Silica-gel (الداخل جاف)، فوق Bac de rétention عامر بالماء لتجميد/تبلور أي تسرب سائل + تهوية لطرد بخار الميثانول + قفازات نيتريل، نظارات محكمة، قناع A2.'
-          ]
-        },
-        {
-          nameFr: 'Acétone (C₃H₆O — CAS 67-64-1 / UN 1090)',
-          nameAr: 'الأسيتون (C₃H₆O — CAS 67-64-1 / UN 1090)',
-          codes: ['SGH02', 'SGH07'],
-          specsFr: [
-            'Point d\'éclair : -17 °C à -20 °C (extrêmement inflammable même à froid !).',
-            'Domaine d\'inflammabilité : LIE = 2,5 % vol | LSE = 12,8 % vol | Auto-inflammation : 465 °C.',
-            'Densité vapeur : 2,0 (vapeurs 2× plus lourdes que l\'air → s\'accumulent au ras du sol !).',
-            'Consignes IMACAB : Mise à la terre lors du transvasement (électricité statique), zéro étincelle / téléphone, lunettes + gants butyle/néoprène.'
-          ],
-          specsAr: [
-            'نقطة الوميض (Point d\'éclair) : بين -17 °C و -20 °C (يشتعل بسهولة حتى في الجو البارد!).',
-            'مجال الاشتعال : الحد الأدنى LIE = 2.5% | الحد الأعلى LSE = 12.8% | الاشتعال الذاتي : 465 °C.',
-            'كثافة البخار : 2.0 (أبخرته أثقل من الهواء بمرتين وتتجمع قرب الأرض!).',
-            'التعليمات : ربط البرميل بالأرض (Mise à la terre) لتفادي الشرارة الساكنة، منع أي مصدر شرر، نظارات وقفازات واقية.'
-          ]
-        },
-        {
-          nameFr: 'Azote (N₂ — CAS 7727-37-9)',
-          nameAr: 'الآزوت / النيتروجين (N₂ — CAS 7727-37-9)',
-          codes: ['SGH04'],
-          specsFr: [
-            'Nature : Gaz inerte, incolore et INODORE stocké sous haute pression (ou liquide cryogénique -196 °C).',
-            'Danger mortel caché : Chasse l\'oxygène de l\'air → ANOXIE / ASPHYXIE brutale si O₂ < 19,5 % (sans odeur d\'alerte).',
-            'Sécurité : Bouteilles attachées par chaîne (collier), ventilation forcée, détecteur O₂ en local fermé, gants cryogéniques si liquide.'
-          ],
-          specsAr: [
-            'الطبيعة : غاز خامل بدون لون وبدون رائحة تحت ضغط عالٍ (أو سائل مبرّد عند -196 °C).',
-            'الخطر الصامت : يطرد الأكسجين من الهواء مما يسبب اختناقاً مفاجئاً إذا نزل الأكسجين تحت 19.5% بدون أي رائحة تحذير.',
-            'الوقاية : تثبيت القنينات بسلسلة، تهوية جيدة، جهاز قياس الأكسجين في الأماكن المغلقة، وقفازات خاصة للتبريد عند وجود السائل.'
-          ]
-        },
-        {
-          nameFr: 'Peintures & Diluants (Atelier Menuiserie / Peinture)',
-          nameAr: 'الصباغة والمذيبات (ورشة النجارة والصباغة)',
-          codes: ['SGH02', 'SGH07', 'SGH08'],
-          specsFr: [
-            'Risques : Vapeurs de solvants organiques (COV), Point d\'éclair < 23 °C, zone ATEX possible en cabine fermée.',
-            'Effets santé : Irritation respiratoire, maux de tête, toxicité neurologique / hépatique à long terme.',
-            'EPI : Masque demi-visage à cartouche mixte A2P2 (vapeurs organiques + aérosols), gants nitrile, extraction en marche.'
-          ],
-          specsAr: [
-            'المخاطر : أبخرة المذيبات العضوية، نقطة وميض أقل من 23 °C، واحتمال تكون جو قابل للانفجار في الأماكن المغلقة.',
-            'الأضرار الصحية : تهيج الجهاز التنفسي، صداع، وأضرار عصبية على المدى الطويل.',
-            'الوقاية : قناع بفلتر مزدوج A2P2 (للأبخرة والغبار)، قفازات نيتريل، وتشغيل الشفط والتهوية دائماً.'
-          ]
-        }
+    {
+      id: 'sec_chem', icon: '🧪',
+      fr: { title: 'Projection / Brûlure Chimique', sub: 'Peau, Yeux ou Inhalation vapeurs' },
+      ar: { title: 'حروق أو إصابة بالمواد الكيميائية', sub: 'الجلد، العينين، أو استنشاق الأبخرة' },
+      svg: `<svg viewBox="0 0 280 90" width="100%" height="90" style="background:#eff6ff;border-radius:10px;border:1px solid #bfdbfe;">
+        <rect x="10" y="15" width="80" height="60" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="50" y="38" text-anchor="middle" font-size="18">🚿</text>
+        <text x="50" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af">RINCER 15 MIN</text>
+        <text x="50" y="67" text-anchor="middle" font-size="8" fill="#1e3a8a">Eau tempérée</text>
+        <rect x="100" y="15" width="80" height="60" rx="8" fill="#fef3c7" stroke="#d97706"/>
+        <text x="140" y="38" text-anchor="middle" font-size="18">👕</text>
+        <text x="140" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">ÔTER HABITS</text>
+        <text x="140" y="67" text-anchor="middle" font-size="8" fill="#78350f">Sous la douche</text>
+        <rect x="190" y="15" width="80" height="60" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+        <text x="230" y="38" text-anchor="middle" font-size="18">📄</text>
+        <text x="230" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">PRENDRE FDS</text>
+        <text x="230" y="67" text-anchor="middle" font-size="8" fill="#14532d">Pour le médecin</text>
+      </svg>`,
+      stepsFr: [
+        '1. YEUX : Rincer immédiatement au rince-œil pendant AU MOINS 15 minutes en maintenant les paupières ouvertes (éviter que l\'eau coule dans l\'œil sain).',
+        '2. PEAU : Déshabiller la victime SOUS la douche de sécurité (avec gants de protection pour le secouriste) et rincer 15–20 minutes.',
+        '3. INGESTION : NE JAMAIS faire vomir et ne rien faire boire !',
+        '4. INHALATION : Sortir immédiatement à l\'air frais, desserrer le col, mettre en PLS si inconscient.',
+        '5. TOUJOURS joindre la FDS (Fiche de Données de Sécurité) du produit pour les secours.'
+      ],
+      stepsAr: [
+        '1. العينين : الغسل الفوري في مغسل العينين لمدة 15 دقيقة على الأقل مع فتح الجفنين (وتجنب سيلان الماء نحو العين السليمة).',
+        '2. الجلد : نزع الملابس الملوثة تحت دوش الطوارئ مع غسل الجلد بالماء 15 إلى 20 دقيقة (مع ارتداء المسعف للقفازات).',
+        '3. الابتلاع : يُمنع منعاً كلياً إجبار المصاب على التقيؤ أو شرب الماء/الحليب!',
+        '4. الاستنشاق : إخراج المصاب فوراً للهواء الطلق وفك الياقة.',
+        '5. إرسال بطاقة المادة (FDS) مع المصاب إلى الطبيب.'
       ]
     },
-    incendie: {
-      tabFr: '🔥 Incendie & ISO', tabAr: '🔥 الحريق والانفجار (ISO)',
-      titleFr: 'Science du Feu, Point d\'éclair & Domaine d\'inflammabilité',
-      titleAr: 'علم الحرائق، نقطة الوميض ومجال الاشتعال (ISO / ATEX)',
-      sections: [
-        {
-          hFr: '1. Notions scientifiques clés à maîtriser en formation',
-          hAr: '1. المفاهيم العلمية الأساسية للشرح في التكوين',
-          rowsFr: [
-            'Point d\'éclair (Flash Point) : Température minimale à laquelle un liquide émet assez de vapeurs pour s\'enflammer au contact d\'une flamme/étincelle (ex. Acétone = -18 °C, Gasoil = > 55 °C).',
-            'Température d\'auto-inflammation : Température où le mélange s\'enflamme tout seul SANS étincelle (ex. Acétone = 465 °C).',
-            'Domaine d\'inflammabilité (LIE – LSE) : Plage de concentration vapeur/air qui peut exploser. En dessous de la LIE = mélange trop pauvre. Au-dessus de la LSE = trop riche. Entre LIE et LSE = DANGER D\'EXPLOSION !',
-            'Triangle du feu : Combustible + Comburant (O₂) + Énergie d\'activation (chaleur/étincelle).'
-          ],
-          rowsAr: [
-            'نقطة الوميض (Point d\'éclair) : أدنى درجة حرارة يطلق فيها السائل بخاراً كافياً للاشتعال عند وجود شرارة (الأسيتون -18 °C، الكازوال أكثر من 55 °C).',
-            'حرارة الاشتعال الذاتي : الحرارة التي يشتعل عندها الخليط تلقائياً بدون شرارة (الأسيتون 465 °C).',
-            'مجال الاشتعال والانفجار (LIE – LSE) : النسبة المئوية للبخار في الهواء القابلة للانفجار. تحت LIE الخليط ضعيف، فوق LSE غني جداً، وبين LIE و LSE يقع الانفجار!',
-            'مثلث النار : المادة القابلة للاحتراق + الأكسجين + مصدر الحرارة أو الشرارة.'
-          ]
-        },
-        {
-          hFr: '2. Choix de l\'extincteur (PRQ-06 / PRQ-08)',
-          hAr: '2. اختيار مطفأة الحريق المناسبة (PRQ-06 / PRQ-08)',
-          rowsFr: [
-            'CO₂ (Dioxyde de carbone) : Idéal sur armoires électriques & pupitres (ne laisse aucun résidu). Attention : embout très froid (-78 °C), ne pas tenir le diffuseur à main nue !',
-            'Poudre ABC : Polyvalente (Solides A, Liquides B, Gaz C) — efficace sur feux extérieurs ou machines, mais salissante.',
-            'RIA (Robinet d\'Incendie Armé) : Eau sous pression pour feux de classe A (bois, carton, câbles hors tension). JAMAIS sur électricité sous tension !'
-          ],
-          rowsAr: [
-            'CO₂ : مثالي للخزانات الكهربائية والآلات الدقيقة لأنه لا يترك بقايا (تنبيه: الفوهة تبرد إلى -78 °C فلا تمسكها بيدك).',
-            'البودرة ABC : متعددة الاستعمال (المواد الصلبة A، السوائل B، الغازات C).',
-            'RIA (خرطوم المياه) : مخصص للمواد الصلبة (الخشب، الكرتون) بعد قطع الكهرباء. يُمنع استعماله على الكهرباء الحية!'
-          ]
-        }
+    {
+      id: 'sec_anox', icon: '🫧',
+      fr: { title: 'Asphyxie / Anoxie (Azote N₂)', sub: 'Manque d\'oxygène en espace fermé' },
+      ar: { title: 'الاختناق بالغاز (الآزوت N₂)', sub: 'نقص الأكسجين في مكان مغلق' },
+      svg: `<svg viewBox="0 0 280 90" width="100%" height="90" style="background:#f8fafc;border-radius:10px;border:1px solid #cbd5e1;">
+        <rect x="10" y="15" width="80" height="60" rx="8" fill="#fee2e2" stroke="#dc2626"/>
+        <text x="50" y="38" text-anchor="middle" font-size="18">🚫</text>
+        <text x="50" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">NE PAS ENTRER</text>
+        <text x="50" y="67" text-anchor="middle" font-size="8" fill="#7f1d1d">Sans ARI / O₂</text>
+        <rect x="100" y="15" width="80" height="60" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="140" y="38" text-anchor="middle" font-size="18">💨</text>
+        <text x="140" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af">VENTILER</text>
+        <text x="140" y="67" text-anchor="middle" font-size="8" fill="#1e3a8a">Ouvrir accès</text>
+        <rect x="190" y="15" width="80" height="60" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+        <text x="230" y="38" text-anchor="middle" font-size="18">🫁</text>
+        <text x="230" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">AIR FRAIS + O₂</text>
+        <text x="230" y="67" text-anchor="middle" font-size="8" fill="#14532d">PLS / RCP</text>
+      </svg>`,
+      stepsFr: [
+        '1. RÈGLE VITALE : Ne JAMAIS entrer sans Appareil Respiratoire Isolant (ARI) pour sauver quelqu\'un tombé dans un local gaz — sinon il y aura 2 victimes !',
+        '2. Fermer l\'alimentation gaz si accessible de l\'extérieur et ventiler massivement.',
+        '3. Alerter les secours équipés (ARI + détecteur O₂).',
+        '4. Une fois la victime extraite à l\'air libre : PLS si elle respire, sinon RCP immédiate.'
+      ],
+      stepsAr: [
+        '1. قاعدة حياة : ممنوع الدخول لإنقاذ مصاب داخل مكان مغلق فيه غاز بدون جهاز تنفس معزول (ARI)، وإلا ستسقط بجانبه!',
+        '2. إغلاق صمام الغاز من الخارج وتشغيل التهوية القصوى.',
+        '3. إبلاغ فرق الإنقاذ المجهزة (ARI + كاشف الأكسجين).',
+        '4. بعد إخراج المصاب للهواء الطلق: وضعية PLS إذا تنفس، أو الإنعاش القلبي إذا توقف التنفس.'
       ]
     },
-    loi: {
-      tabFr: '⚖️ Loi 65-99 & ISO 45001', tabAr: '⚖️ القانون المغربي و ISO 45001',
-      titleFr: 'Cadre Légal Marocain (Loi 65-99), ISO 45001 & Risques Usine',
-      titleAr: 'القانون المغربي (مدونة الشغل 65-99) ومعيار ISO 45001',
-      sections: [
-        {
-          hFr: '1. Obligations légales — Code du Travail Marocain (Loi 65-99, Art. 281–301)',
-          hAr: '1. الالتزامات القانونية — مدونة الشغل المغربية (المواد 281–301)',
-          rowsFr: [
-            'Art. 281 : L\'employeur doit veiller à la propreté, sécurité, éclairage, aération et protection contre les machines dangereuses.',
-            'Art. 282 : Interdiction d\'utiliser des machines sans leurs dispositifs de protection (carters, arrêts d\'urgence, capteurs).',
-            'Art. 289 : Obligation d\'informer et former les salariés sur les risques liés à leur poste et aux produits utilisés.',
-            'Art. 293 : Le salarié a l\'obligation de respecter les consignes SST et de porter les EPI fournis (sanctionnable en cas de refus).'
-          ],
-          rowsAr: [
-            'المادة 281 : يجب على المشغل ضمان النظافة والسلامة والتهوية وحماية الأجراء من مخاطر الآلات.',
-            'المادة 282 : يمنع تشغيل أي آلة بدون وسائل الحماية الخاصة بها (الأغطية الواقية، أزرار التوقف الاستعجالي).',
-            'المادة 289 : إلزامية إخبار وتكوين الأجراء حول مخاطر مناصب الشغل والمواد الكيميائية المستعملة.',
-            'المادة 293 : يلتزم الأجير باحترام تعليمات السلامة وارتداء معدات الوقاية الفردية المسلمة له.'
-          ]
-        },
-        {
-          hFr: '2. Normes ISO & Chiffres Clés à IMACAB',
-          hAr: '2. معايير ISO والأرقام المرجعية في IMACAB',
-          rowsFr: [
-            'ISO 45001 (SMSST) : Hiérarchie des mesures de prévention : 1) Éliminer, 2) Substituer, 3) Protection collective (carters/aspiration), 4) Organisation/Consignes, 5) EPI en dernier recours.',
-            'Travail en hauteur (PRQ-01) : Harnais obligatoire ≥ 2 m. Facteur de chute 0 (ancrage au-dessus) < 1 < 2. Vérifier le tirant d\'air (clearance ~6 m avec absorbeur).',
-            'Bruit : Seuil d\'alerte = 80 dB(A) (mise à disposition EPI), Seuil d\'action = 85 dB(A) (port obligatoire), Valeur limite = 87 dB(A).',
-            'Machines (ISO 12100 / 13857) : Aucun organe mobile accessible pendant la marche ; arrêt d\'urgence accessible à bout de main.'
-          ],
-          rowsAr: [
-            'ISO 45001 : هرم الوقاية: 1) إزالة الخطر، 2) التعويض، 3) الوقاية الجماعية (أغطية/شفط)، 4) التنظيم والتكوين، 5) معدات الوقاية الفردية كآخر حل.',
-            'العمل في العلو (PRQ-01) : الحزام إجباري ابتداءً من 2 متر، مع مراعاة مسافة الأمان تحت العامل (Tirant d\'air) ونقطة التثبيت فوق الكتف.',
-            'الضجيج : 80 dB(A) توفير الواقيات، 85 dB(A) الارتداء إجباري، 87 dB(A) الحد الأقصى القانوني.',
-            'الآلات (ISO 12100 / 13857) : منع الوصول لأي جزء متحرك أثناء الدوران وضرورة اشتغال جميع أزرار التوقف الاستعجالي.'
-          ]
-        }
+    {
+      id: 'sec_traum', icon: '🩹',
+      fr: { title: 'Hémorragie, Coupure ou Chute', sub: 'Compression directe & immobilisation' },
+      ar: { title: 'نزيف، جرح عميق أو سقوط', sub: 'الضغط المباشر وتثبيت المصاب' },
+      svg: `<svg viewBox="0 0 280 90" width="100%" height="90" style="background:#fffbeb;border-radius:10px;border:1px solid #fde68a;">
+        <rect x="10" y="15" width="80" height="60" rx="8" fill="#fee2e2" stroke="#dc2626"/>
+        <text x="50" y="38" text-anchor="middle" font-size="18">✋</text>
+        <text x="50" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">COMPRIMER</text>
+        <text x="50" y="67" text-anchor="middle" font-size="8" fill="#7f1d1d">Linge propre</text>
+        <rect x="100" y="15" width="80" height="60" rx="8" fill="#fef3c7" stroke="#d97706"/>
+        <text x="140" y="38" text-anchor="middle" font-size="18">🛌</text>
+        <text x="140" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">ALLONGER</text>
+        <text x="140" y="67" text-anchor="middle" font-size="8" fill="#78350f">Ne pas bouger</text>
+        <rect x="190" y="15" width="80" height="60" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+        <text x="230" y="38" text-anchor="middle" font-size="18">🚑</text>
+        <text x="230" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">COUVRIR</text>
+        <text x="230" y="67" text-anchor="middle" font-size="8" fill="#14532d">En attendant 15</text>
+      </svg>`,
+      stepsFr: [
+        '1. HÉMORRAGIE : Comprimer directement la plaie avec un linge propre et des gants (ne jamais retirer un corps étranger planté !).',
+        '2. CHUTE DE HAUTEUR : Ne JAMAIS déplacer ou redresser la victime (risque fracture colonne vertébrale). Maintenir la tête droite dans l\'axe.',
+        '3. Allonger la victime, la couvrir contre le froid et surveiller jusqu\'à l\'arrivée de l\'ambulance.'
+      ],
+      stepsAr: [
+        '1. النزيف : الضغط المباشر على الجرح بضمادة نظيفة مع لبس القفازات (ممنوع نزع أي جسم مغروز في الجرح!).',
+        '2. السقوط من علو : ممنوع تحريك المصاب أو إجلاسه لاحتمال كسر العمود الفقري؛ ثبت الرأس في مكانه.',
+        '3. تمديد المصاب وتغطيته ومراقبة وعيه حتى وصول الإسعاف.'
       ]
     }
-  };
+  ];
+
+  const FIRE_EQUIPMENT = [
+    {
+      id: 'ext_abc',
+      fr: { name: 'Extincteur Poudre ABC (6 / 9 kg)', tag: 'Classes A • B • C', dist: '3 à 4 mètres' },
+      ar: { name: 'مطفأة البودرة ABC (6 / 9 كغ)', tag: 'حرائق A • B • C', dist: '3 إلى 4 أمتار' },
+      svg: `<svg viewBox="0 0 120 110" width="90" height="84"><rect x="42" y="28" width="36" height="68" rx="10" fill="#dc2626"/><rect x="52" y="16" width="16" height="12" fill="#1e293b"/><path d="M68 20 Q92 24 88 55" fill="none" stroke="#111827" stroke-width="5"/><circle cx="60" cy="20" r="5" fill="#facc15"/><text x="60" y="65" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold">ABC</text></svg>`,
+      specsFr: [
+        'Principe : Poudre chimique polyvalente propulsée par Sparklet (cartouche CO₂ interne) ou pression permanente.',
+        'Classes de feu : A (solides : bois, carton, plastique), B (liquides : acétone, huile), C (gaz).',
+        'Utilisation : 1) Retirer la goupille, 2) Percuter (si Sparklet, attendre 2 sec), 3) Tester un bref jet, 4) Attaquer à 3–4 m à la base des flammes.',
+        'Précautions : Dégage un nuage de poudre (réduit visibilité), abîme les armoires électroniques fines (préférer CO₂ sur armoire).'
+      ],
+      specsAr: [
+        'المبدأ : بودرة كيميائية متعددة الاستعمال تُدفع عبر قارورة ضغط داخلية (Sparklet) أو ضغط دائم.',
+        'أنواع الحرائق : A (صلبة: خشب/كرتون/بلاستيك)، B (سوائل: أسيتون/زيوت)، C (غازات).',
+        'طريقة الاستعمال : 1) سحب المسمار (Goupille)، 2) الضغط على المقبض (Percuter إذا كان Sparklet)، 3) تجربة رشة خفيفة، 4) التوجيه لقاعدة اللهب من مسافة 3–4 أمتار.',
+        'تنبيهات : يطلق سحابة بودرة تقلل الرؤية ويتلف التجهيزات الإلكترونية الدقيقة (يُفضل CO₂ للخزانات الكهربائية).'
+      ]
+    },
+    {
+      id: 'ext_co2',
+      fr: { name: 'Extincteur CO₂ (2 / 5 kg)', tag: 'Électricité • Classe B', dist: '1 à 1,5 mètre' },
+      ar: { name: 'مطفأة CO₂ (2 / 5 كغ)', tag: 'الكهرباء • السوائل B', dist: '1 إلى 1.5 متر' },
+      svg: `<svg viewBox="0 0 120 110" width="90" height="84"><rect x="44" y="28" width="30" height="68" rx="8" fill="#dc2626"/><rect x="52" y="16" width="14" height="12" fill="#1e293b"/><polygon points="66,22 102,12 104,34" fill="#111827"/><text x="59" y="65" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">CO₂</text></svg>`,
+      specsFr: [
+        'Principe : Gaz dioxyde de carbone sous haute pression (~55 bar) qui étouffe le feu (chasse l\'O₂) et refroidit.',
+        'Idéal pour : Armoires électriques, pupitres machines, moteurs et petits feux de liquides (Classe B). Ne laisse AUCUN résidu.',
+        'Utilisation : 1) Retirer goupille, 2) Tenir UNIQUEMENT la poignée isolée (JAMAIS le tromblon !), 3) Attaquer à 1–1,5 m.',
+        'Précautions : Le diffuseur descend à -78 °C (risque brûlure grave par le froid !). Ventiler après usage en petit local.'
+      ],
+      specsAr: [
+        'المبدأ : غاز ثاني أكسيد الكربون تحت ضغط عالٍ يخنق النار بطرد الأكسجين ولا يترك أي بقايا.',
+        'مثالي لـ : الخزانات الكهربائية، لوحات التحكم في الآلات، وحرائق السوائل الصغيرة (B).',
+        'طريقة الاستعمال : 1) سحب المسمار، 2) الإمساك بالمقبض المعزول فقط (ممنوع مسك الفوهة السوداء!)، 3) الهجوم من مسافة 1 إلى 1.5 متر.',
+        'تنبيهات : فوهة الغاز تبرد إلى -78 °C وتسبب حروقاً بالبرودة الشديدة!'
+      ]
+    },
+    {
+      id: 'ext_d',
+      fr: { name: 'Extincteur Classe D (Métaux)', tag: 'Métaux (Alu / Mg)', dist: '1 à 2 mètres (doucement)' },
+      ar: { name: 'مطفأة الصنف D (المعادن)', tag: 'حرائق المعادن', dist: '1 إلى 2 متر (ببطء)' },
+      svg: `<svg viewBox="0 0 120 110" width="90" height="84"><rect x="42" y="28" width="36" height="68" rx="10" fill="#dc2626"/><rect x="52" y="16" width="16" height="12" fill="#1e293b"/><path d="M68 20 L95 35 L95 62" fill="none" stroke="#334155" stroke-width="5"/><text x="60" y="65" text-anchor="middle" fill="#facc15" font-size="16" font-weight="bold">D</text></svg>`,
+      specsFr: [
+        'Principe : Poudre spéciale formant une croûte isolante qui prive le métal en fusion d\'oxygène.',
+        'Classes de feu : Classe D (copeaux/poudres d\'Aluminium, Magnésium, Sodium, Titane).',
+        'Précautions vitales : NE JAMAIS utiliser d\'eau, de mousse ou de CO₂ sur un feu de métal (risque d\'explosion violente par dégagement d\'hydrogène !).'
+      ],
+      specsAr: [
+        'المبدأ : بودرة خاصة تشكل قشرة عازلة تمنع وصول الأكسجين للمعدن المشتعل.',
+        'الاستعمال : حرائق المعادن (الألمنيوم، المغنيزيوم، إلخ).',
+        'تحذير حاسم : يُمنع منعاً باتاً استعمال الماء أو الرغوة أو CO₂ على حريق المعادن لأنه يسبب انفجاراً!'
+      ]
+    },
+    {
+      id: 'chariot_mousse',
+      fr: { name: 'Chariot Extincteur à Mousse (50/100 L)', tag: 'Grands feux B & A', dist: '5 à 7 mètres' },
+      ar: { name: 'عربة الإطفاء بالرغوة (50/100 لتر)', tag: 'حرائق السوائل الكبيرة B', dist: '5 إلى 7 أمتار' },
+      svg: `<svg viewBox="0 0 120 110" width="90" height="84"><rect x="38" y="22" width="44" height="66" rx="12" fill="#dc2626"/><circle cx="40" cy="94" r="10" fill="#1e293b"/><circle cx="80" cy="94" r="10" fill="#1e293b"/><path d="M82 32 Q104 35 104 68" fill="none" stroke="#111827" stroke-width="5"/><text x="60" y="58" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">MOUSSE</text></svg>`,
+      specsFr: [
+        'Principe : Grande capacité (50 L ou 100 L) avec bouteille d\'azote/CO₂. Crée un tapis de mousse qui isole le liquide inflammable de l\'oxygène.',
+        'Utilisation : 1) Amener le chariot à 6 m du feu, 2) Dérouler le tuyau, 3) Ouvrir la vanne de chasse, 4) Projeter la mousse sur un mur/bord du bac pour qu\'elle glisse sans éclabousser le liquide.',
+        'Précautions : JAMAIS sur installation électrique sous tension !'
+      ],
+      specsAr: [
+        'المبدأ : سعة كبيرة (50 أو 100 لتر) تكوّن طبقة رغوة تعزل السائل المشتعل عن الأكسجين وتبرده.',
+        'طريقة الاستعمال : 1) جر العربة على بعد 6 أمتار، 2) فك الخرطوم، 3) فتح الصمام، 4) توجيه الرغوة نحو حافة الوعاء لتغطي السائل برفق.',
+        'تحذير : يُمنع استعمالها على الكهرباء الحية!'
+      ]
+    },
+    {
+      id: 'ria_std',
+      fr: { name: 'RIA — Robinet d\'Incendie Armé', tag: 'Classe A (Eau)', dist: 'Jet 10 à 15 mètres' },
+      ar: { name: 'RIA — خرطوم المياه المسلح', tag: 'المواد الصلبة A', dist: 'مدى 10 إلى 15 متر' },
+      svg: `<svg viewBox="0 0 120 110" width="90" height="84"><circle cx="55" cy="52" r="32" fill="#dc2626" stroke="#991b1b" stroke-width="4"/><circle cx="55" cy="52" r="16" fill="#fef2f2"/><path d="M84 62 L106 82" stroke="#111827" stroke-width="6" stroke-linecap="round"/><text x="55" y="56" text-anchor="middle" fill="#991b1b" font-size="12" font-weight="bold">RIA</text></svg>`,
+      specsFr: [
+        'Principe : Tuyau semi-rigide alimenté en eau en permanence (2,5 à 4 bar minimum).',
+        'Utilisation (à 2 personnes si possible) : 1) Ouvrir la vanne d\'alimentation, 2) Dérouler le tuyau complètement vers le feu, 3) Ouvrir la lance (jet diffusé pour protection ou jet bâton).',
+        'Précautions : Couper impérativement l\'électricité de la zone avant d\'arroser !'
+      ],
+      specsAr: [
+        'المبدأ : خرطوم مياه نصف صلب مزود بالماء المضغوط بشكل دائم.',
+        'طريقة الاستعمال : 1) فتح صمام الماء (Vanne)، 2) فك الخرطوم بالكامل نحو الحريق، 3) فتح الفوهة (رش منتشر للحماية أو مستقيم للإطفاء).',
+        'تحذير : يجب قطع الكهرباء عن المنطقة نهائياً قبل استعمال الماء!'
+      ]
+    },
+    {
+      id: 'pia_emuls',
+      fr: { name: 'PIA — Poste d\'Incendie Additivé (avec Émulseur)', tag: 'Classes A & B (Mousse)', dist: '10 à 15 mètres' },
+      ar: { name: 'PIA — خرطوم الإطفاء بالرغوة (مع برميل Émulseur)', tag: 'حرائق A و B', dist: '10 إلى 15 متر' },
+      svg: `<svg viewBox="0 0 120 110" width="90" height="84"><circle cx="50" cy="42" r="24" fill="#dc2626"/><circle cx="50" cy="42" r="11" fill="#fff"/><rect x="32" y="72" width="38" height="28" rx="4" fill="#2563eb"/><text x="50" y="46" text-anchor="middle" fill="#991b1b" font-size="10" font-weight="bold">PIA</text><text x="51" y="90" text-anchor="middle" fill="#fff" font-size="7" font-weight="bold">ÉMULSEUR</text></svg>`,
+      specsFr: [
+        'Système IMACAB : Identique au RIA, mais équipé en bas d\'un bidon/réservoir d\'émulseur (additif AFFF) + proportionneur qui mélange l\'eau et l\'émulseur pour produire de la mousse.',
+        'Avantage majeur : Efficace à la fois sur feux solides (A) ET grands feux de liquides/hydrocarbures/solvants (B) où l\'eau pure seule étalerait le feu !',
+        'Utilisation : 1) Ouvrir la vanne eau + vanne émulseur, 2) Dérouler, 3) Projeter la mousse en recouvrant la nappe enflammée. JAMAIS sur électricité sous tension.'
+      ],
+      specsAr: [
+        'النظام الموجود في IMACAB : يشبه RIA ولكنه مزود في الأسفل ببرميل مادة الرغوة (Émulseur) وجهاز خلط يحوّل الماء إلى رغوة كثيفة.',
+        'الميزة الكبرى : فعّال ضد حرائق المواد الصلبة (A) وأيضاً حرائق السوائل والمذيبات (B) حيث إن الماء وحده يزيد انتشار السائل المشتعل!',
+        'طريقة الاستعمال : 1) فتح صمام الماء وصمام الإيمولسور، 2) فك الخرطوم، 3) تغطية السائل المشتعل بالرغوة. ممنوع على الكهرباء الحية.'
+      ]
+    }
+  ];
+
+  const LAW_CARDS = [
+    {
+      id: 'law_281',
+      fr: { code: 'Loi 65-99 • Art. 281–284', title: 'Hygiène, Aération, Éclairage & Machines', summary: 'Obligation générale de sécurité de l\'employeur et protection des machines.' },
+      ar: { code: 'مدونة الشغل • المواد 281–284', title: 'النظافة، التهوية، الإضاءة وحماية الآلات', summary: 'الالتزام العام للمشغل بتأمين بيئة العمل وحماية الأجراء من الآلات.' },
+      appFr: ['Art. 281 : Locaux propres, ventilés (extraction Silane/Solvants), éclairage conforme.', 'Art. 282 : Interdiction absolue d\'utiliser une machine sans ses carters, capteurs ou arrêts d\'urgence.', 'Preuve IMACAB : Check-lists Tournées SST (FC-45 à FC-115) & Organes de sécurité (FC-60..64).'],
+      appAr: ['المادة 281 : نظافة الورشة، التهوية والشفط (السيلان/المذيبات)، والإضاءة الكافية.', 'المادة 282 : منع تشغيل أي آلة بدون أغطية الحماية أو بأزرار توقف استعجالي معطلة.', 'الدليل في IMACAB : قوائم الفحص اليومية (FC-45..115) والشهرية (FC-60..64).']
+    },
+    {
+      id: 'law_289',
+      fr: { code: 'Loi 65-99 • Art. 289–293', title: 'Formation, Information & Obligation EPI', summary: 'Informer/former les salariés sur les risques et obligation du port des EPI.' },
+      ar: { code: 'مدونة الشغل • المواد 289–293', title: 'التكوين، الإخبار وإلزامية الـ EPI', summary: 'تكوين العمال حول المخاطر وواجب ارتداء معدات الوقاية الفردية.' },
+      appFr: ['Art. 289 : Sensibilisation semestrielle obligatoire (FO-26, FO-29, FO-30) + affichage FDS & consignes.', 'Art. 293 : Le salarié doit respecter les consignes SST et porter les EPI remis (chaussures, gants, bouchons, harnais).', 'Preuve IMACAB : Fiches sensibilisation signées + Suivi EPI + Permis de travail.'],
+      appAr: ['المادة 289 : التوعية الدورية كل 6 أشهر (FO-26, FO-29, FO-30) وتعليق بطاقات FDS.', 'المادة 293 : التزام الأجير بارتداء معدات الوقاية المسلمة له واحترام تعليمات السلامة.', 'الدليل في IMACAB : بطاقات التوعية الموقعة + تتبع الـ EPI + رخص العمل.']
+    },
+    {
+      id: 'arr_93_08_feu',
+      fr: { code: 'Arrêté 93-08 • Art. 25–31 & RGC', title: 'Incendie, Issues de secours & Extincteurs', summary: 'Dégagements, sens d\'ouverture des portes, BAES et extincteurs.' },
+      ar: { code: 'القرار 93-08 • المواد 25–31', title: 'الوقاية من الحريق، مخارج الإخلاء والمطافئ', summary: 'الممرات، اتجاه فتح الأبواب، إنارة الإغاثة، ومطافئ الحريق.' },
+      appFr: ['Art. 27 : Aucun poste habituel à > 10 m d\'une issue dans les locaux à matières inflammables.', 'Art. 28–29 : Dégagements libres sans cul-de-sac ; portes ouvrant vers la sortie.', 'Art. 30 : Éclairage de sécurité (BAES) opérationnel.', 'Art. 31 & RGC § 1.7.2.6 : Extincteurs adaptés au risque en nombre suffisant + vérification annuelle obligatoire.'],
+      appAr: ['المادة 27 : في أماكن المواد القابلة للاشتعال، يجب ألا يبعد أي منصب عمل بأكثر من 10 أمتار عن المخرج.', 'المادة 28–29 : ممرات الإخلاء خالية دائماً والأبواب تفتح نحو الخارج.', 'المادة 30 : توفر واشتغال إنارة الإغاثة (BAES).', 'المادة 31 و RGC : عدد كافٍ من المطافئ المناسبة لكل خطر مع الفحص السنوي الإجباري.']
+    },
+    {
+      id: 'arr_93_08_ctrl',
+      fr: { code: 'Arrêté 93-08 & Décret 2-22-630', title: 'Contrôles périodiques obligatoires', summary: 'Échéances légales : Bruit, Cuves corrosifs, Levage & Électricité.' },
+      ar: { code: 'القرار 93-08 والمرسوم 2-22-630', title: 'الفحوصات الدورية الإجبارية', summary: 'آجال الفحص القانونية: الضجيج، الخزانات، الرافعات والكهرباء.' },
+      appFr: ['Extincteurs : 1 fois / an (étiquette + registre de sécurité).', 'Cuves / bacs produits corrosifs (Art. 35) : 1 fois / an par personne qualifiée.', 'Mesurage du bruit (Art. 16) : au moins tous les 3 ans (seuils 80 / 85 / 87 dB(A)).', 'Appareils de levage (Ponts, Palans, Chariots) : contrôle périodique réglementaire + Check-list mensuelle FC-70.'],
+      appAr: ['المطافئ : مرة كل سنة (ملصق + سجل السلامة).', 'خزانات وأحواض المواد الأكالة (المادة 35) : مرة كل سنة.', 'قياس الضجيج (المادة 16) : على الأقل كل 3 سنوات (80 / 85 / 87 dB).', 'آلات الرفع (Palans / Chariots) : فحص تنظيمي دوري + فحص شهري FC-70.']
+    }
+  ];
+
+  const ISO_CARDS = [
+    {
+      id: 'iso45_4_5',
+      fr: { std: 'ISO 45001', title: 'Clauses 4 & 5 : Contexte & Leadership', sub: 'Participation des travailleurs & politique SST' },
+      ar: { std: 'ISO 45001', title: 'البندان 4 و 5 : السياق والقيادة', sub: 'إشراك العمال وسياسة السلامة' },
+      itemsFr: ['Clause 4 : Identifier les enjeux internes/externes et parties intéressées (salariés, sous-traitants, inspection du travail).', 'Clause 5.4 : Consultation et participation des opérateurs (remontée des écarts terrain, causeries).', 'Preuve Audit IMACAB : Registre des écarts terrain + Fiches d\'enquête FO-02 + Plans de prévention FO-06/FO-18.'],
+      itemsAr: ['البند 4 : تحديد السياق والأطراف المعنية (العمال، المناولين، مفتشية الشغل).', 'البند 5.4 : استشارة وإشراك العمال في رصد المخاطر.', 'دليل الأوديت في IMACAB : سجل الملاحظات Écarts + تحقيقات FO-02 + خطط الوقاية.']
+    },
+    {
+      id: 'iso45_6_8',
+      fr: { std: 'ISO 45001', title: 'Clauses 6 & 8 : Risques (IDER) & Maîtrise', sub: 'Hiérarchie des contrôles & situations d\'urgence' },
+      ar: { std: 'ISO 45001', title: 'البندان 6 و 8 : تقييم المخاطر والضبط', sub: 'هرم الوقاية وحالات الطوارئ' },
+      itemsFr: ['Clause 6.1.2 : Identification des dangers et évaluation des risques (IDER PS-01/FO-10).', 'Clause 8.1.2 Hiérarchie des mesures : 1) Éliminer, 2) Substituer, 3) Ingénierie/Carters, 4) Consignes/Permis, 5) EPI en dernier recours.', 'Clause 8.2 : Préparation aux situations d\'urgence (PRQ-02, exercices d\'évacuation, RIA/PIA).'],
+      itemsAr: ['البند 6.1.2 : جرد وتقييم المخاطر لكل آلة (IDER PS-01/FO-10).', 'البند 8.1.2 هرم الوقاية : 1) الإزالة، 2) التعويض، 3) الحماية التقنية، 4) التنظيم والرخص، 5) الـ EPI كآخر حل.', 'البند 8.2 : الاستعداد للطوارئ (PRQ-02، تمارين الإخلاء، RIA/PIA).']
+    },
+    {
+      id: 'iso45_9_10',
+      fr: { std: 'ISO 45001', title: 'Clauses 9 & 10 : Évaluation & Amélioration', sub: 'KPI, Audits, NC & Actions correctives' },
+      ar: { std: 'ISO 45001', title: 'البندان 9 و 10 : التقييم والتحسين المستمر', sub: 'المؤشرات، التفتيش، وعدم المطابقة' },
+      itemsFr: ['Clause 9.1 : Suivi des indicateurs (% conformité check-lists, taux de clôture des bons, AT/Presque AT).', 'Clause 10.2 : Traitement des incidents & non-conformités (analyse causes racines + actions correctives).', 'Preuve Audit IMACAB : Rapport journalier FO-21 + Dashboard KPI + Preuves Avant/Après.'],
+      itemsAr: ['البند 9.1 : تتبع المؤشرات (نسبة مطابقة التشيك ليست، إنجاز البونات، الحوادث).', 'البند 10.2 : معالجة الحوادث وعدم المطابقة وتحليل الأسباب الجذرية.', 'دليل الأوديت في IMACAB : التقرير اليومي FO-21 + لوحة المؤشرات + صور قبل/بعد.']
+    },
+    {
+      id: 'iso14_aspects',
+      fr: { std: 'ISO 14001', title: 'Clause 6.1.2 : Aspects & Impacts Environnementaux', sub: 'Eau, Sol, Air, Énergie & Déchets IMACAB' },
+      ar: { std: 'ISO 14001', title: 'البند 6.1.2 : الجوانب والتأثيرات البيئية', sub: 'الماء، التربة، الهواء، الطاقة والنفايات' },
+      itemsFr: ['Identifier ce qui interagit avec l\'environnement : rejets COV (peinture/solvants), huiles usées, déchets cuivre/plastique, déchets Silane.', 'Prévention pollution sols/eaux : Bacs de rétention étanches (capacité 100% du plus grand fût ou 50% du total), zéro rejet à l\'égout.', 'Preuve Audit IMACAB : Check-list Atelier Déchets (FC-27) + Zones Silane (FC-115).'],
+      itemsAr: ['تحديد مصادر التأثير البيئي : أبخرة الصباغة/المذيبات، الزيوت المستعملة، نفايات النحاس والبلاستيك، بقايا السيلان.', 'حماية التربة والمياه : أحواض الاحتواء (Bacs de rétention) ومنع أي تسرب للصرف الصحي.', 'دليل الأوديت في IMACAB : تشيك ليست ورشة النفايات (FC-27) ومناطق السيلان (FC-115).']
+    },
+    {
+      id: 'iso14_dechets_urg',
+      fr: { std: 'ISO 14001', title: 'Clause 8.1 & 8.2 : Tri Déchets & Urgence Pollution', sub: 'Déchets dangereux vs banals & Kits anti-pollution' },
+      ar: { std: 'ISO 14001', title: 'البند 8.1 و 8.2 : فرز النفايات وطوارئ التلوث', sub: 'النفايات الخطيرة والعادية وحقائب التلوث' },
+      itemsFr: ['Tri à la source : Bacs identifiés par couleur (Déchets dangereux : chiffons souillés, bidons chimiques, néons vs Déchets recyclables : cuivre, PVC, carton).', 'Urgence environnementale : Kit anti-déversement (absorbant sec, boudins, gants, pelle) près des zones stockage/maintenance.', 'Traçabilité : Bordereaux de Suivi des Déchets (BSD) vers sociétés agréées.'],
+      itemsAr: ['الفرز من المصدر : حاويات ملونة ومحددة (نفايات خطيرة: خرق ملوثة، براميل كيماوية مقابل نفايات قابلة للتدوير: نحاس، بلاستيك، كرتون).', 'طوارئ التلوث : حقيبة امتصاص التسربات (Kit anti-pollution) قرب المخازن.', 'التتبع القانوني : وصولات تسليم النفايات الخطيرة لشركات مرخصة (BSD).']
+    }
+  ];
+
+  const PRODUCTS_IMACAB = [
+    {
+      id: 'prod_silane', codes: ['SGH02', 'SGH07'],
+      fr: { name: 'Silane / Polythysilane (VTMS)', cas: 'CAS 2768-02-7' },
+      ar: { name: 'السيلان / بولي ثيسيلان (VTMS)', cas: 'CAS 2768-02-7' },
+      specsFr: [
+        'Zone IMACAB : Zones Silane (FC-115) & MONOSIL 1 / 2.',
+        'Point d\'éclair : ~23 °C (liquide inflammable).',
+        'Réactivité : Au contact de l\'eau/humidité, se polymérise (cristallise) et libère du MÉTHANOL (vapeurs toxiques et inflammables).',
+        'Procédure IMACAB (FC-115) : Fût fermé avec Silica-gel (intérieur sec), posé sur Bac de rétention REMPLI D\'EAU pour cristalliser toute fuite liquide + ventilation locale + gants nitrile, lunettes étanches, masque A2.'
+      ],
+      specsAr: [
+        'المكان في IMACAB : مناطق السيلان (FC-115) وآلات MONOSIL 1 و 2.',
+        'نقطة الوميض : حوالي 23 °C (سائل قابل للاشتعال).',
+        'التفاعل : عند ملامسة الماء يتصلب (يتبلور) ويطلق بخار الميثانول (سام وقابل للاشتعال).',
+        'إجراء IMACAB (FC-115) : البرميل مسدود بـ Silica-gel (الداخل جاف)، فوق Bac de rétention عامر بالماء لتجميد أي تسرب سائل + تهوية لطرد الميثانول + قفازات نيتريل، نظارات محكمة، قناع A2.'
+      ]
+    },
+    {
+      id: 'prod_acetone', codes: ['SGH02', 'SGH07'],
+      fr: { name: 'Acétone (Solvant nettoyage)', cas: 'CAS 67-64-1 • UN 1090' },
+      ar: { name: 'الأسيتون (مذيب التنظيف)', cas: 'CAS 67-64-1 • UN 1090' },
+      specsFr: [
+        'Point d\'éclair : -17 °C à -20 °C (extrêmement inflammable à toute température ambiante !).',
+        'Domaine d\'inflammabilité : LIE = 2,5 % vol | LSE = 12,8 % vol | Auto-inflammation : 465 °C.',
+        'Densité vapeur : 2,0 (vapeurs 2× plus lourdes que l\'air → s\'accumulent au ras du sol !).',
+        'Consignes IMACAB : Mise à la terre obligatoire lors du transvasement, zéro étincelle/téléphone, gants butyle/néoprène + lunettes + ventilation.'
+      ],
+      specsAr: [
+        'نقطة الوميض : بين -17 °C و -20 °C (شديد الاشتعال في أي درجة حرارة عادية!).',
+        'مجال الاشتعال : LIE = 2.5% | LSE = 12.8% | الاشتعال الذاتي : 465 °C.',
+        'كثافة البخار : 2.0 (أبخرته أثقل من الهواء بمرتين وتتجمع قرب الأرض!).',
+        'التعليمات : ربط البرميل بالأرض (Mise à la terre) عند التفريغ، منع الشرارة والهاتف، نظارات + قفازات + تهوية.'
+      ]
+    },
+    {
+      id: 'prod_azote', codes: ['SGH04'],
+      fr: { name: 'Azote (N₂ Gaz / Liquide)', cas: 'CAS 7727-37-9 • UN 1066' },
+      ar: { name: 'الآزوت / النيتروجين (N₂)', cas: 'CAS 7727-37-9 • UN 1066' },
+      specsFr: [
+        'Nature : Gaz inerte, incolore et INODORE sous pression (ou liquide cryogénique à -196 °C).',
+        'Danger mortel silencieux : Chasse l\'oxygène → ANOXIE brutale si O₂ < 19,5 % (sans odeur d\'alerte).',
+        'Consignes : Bouteilles attachées par chaîne, ventilation forcée, détecteur O₂ en espace confiné, gants cryogéniques si liquide.'
+      ],
+      specsAr: [
+        'الطبيعة : غاز خامل بدون لون وبدون رائحة تحت الضغط (أو سائل مبرّد عند -196 °C).',
+        'الخطر الصامت : يطرد الأكسجين ويسبب اختناقاً مفاجئاً إذا نزل O₂ تحت 19.5%.',
+        'التعليمات : تثبيت القنينات بسلسلة، تهوية قوية، كاشف الأكسجين في الأماكن المغلقة، قفازات التبريد للسائل.'
+      ]
+    },
+    {
+      id: 'prod_peinture', codes: ['SGH02', 'SGH07', 'SGH08'],
+      fr: { name: 'Peintures & Diluants (Menuiserie)', cas: 'COV / Solvants' },
+      ar: { name: 'الصباغة والمذيبات (ورشة النجارة)', cas: 'COV / Solvants' },
+      specsFr: [
+        'Zone IMACAB : Atelier Menuiserie / Zone Peinture (FC-94).',
+        'Risques : Point d\'éclair < 23 °C, vapeurs COV (toxicité respiratoire & neurologique long terme).',
+        'EPI & Sécurité : Masque demi-visage cartouche mixte A2P2, gants nitrile, extraction en marche, zéro point chaud à < 10 m.'
+      ],
+      specsAr: [
+        'المكان في IMACAB : ورشة النجارة ومنطقة الصباغة (FC-94).',
+        'المخاطر : نقطة وميض أقل من 23 °C، أبخرة عضوية تضر الجهاز التنفسي والأعصاب على المدى الطويل.',
+        'الوقاية : قناع بفلتر مزدوج A2P2، قفازات نيتريل، تشغيل الشفط، ومنع أي شرارة أو لحام في محيط 10 أمتار.'
+      ]
+    }
+  ];
+
+  function openHseModal(badge, title, bodyHtml, plainTitle, plainLines) {
+    hseCurrentModalData = { title: plainTitle || title, lines: plainLines || [] };
+    document.getElementById('hse-m-badge').innerHTML = badge;
+    document.getElementById('hse-m-title').innerHTML = title;
+    const bodyEl = document.getElementById('hse-m-body');
+    const isAr = hseLang === 'AR';
+    bodyEl.dir = isAr ? 'rtl' : 'ltr';
+    bodyEl.style.textAlign = isAr ? 'right' : 'left';
+    bodyEl.innerHTML = bodyHtml;
+    document.getElementById('hse-detail-modal').style.display = 'flex';
+  }
+
+  function closeHseModal() {
+    document.getElementById('hse-detail-modal').style.display = 'none';
+  }
+
+  const HSE_TABS = [
+    { k: 'elec', fr: '⚡ Électricité', ar: '⚡ الكهرباء' },
+    { k: 'secours', fr: '🚑 Secourisme', ar: '🚑 الإسعافات' },
+    { k: 'sgh', fr: '☣️ SGH & Codes H/P', ar: '☣️ رموز SGH و H/P' },
+    { k: 'produits', fr: '🧪 Produits IMACAB', ar: '🧪 مواد IMACAB' },
+    { k: 'incendie', fr: '🔥 Incendie & Moyens', ar: '🔥 الحريق والمطافئ' },
+    { k: 'loi', fr: '⚖️ Loi & Simulateur', ar: '⚖️ القانون والمحاكاة' },
+    { k: 'iso', fr: '🌍 ISO 45001 / 14001', ar: '🌍 ISO 45001 / 14001' }
+  ];
+
+  function cardTile(idAttr, icon, badge, title, sub, accent = '#e2e8f0', bg = '#ffffff') {
+    return `<button type="button" ${idAttr} style="text-align:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid ${accent};background:${bg};cursor:pointer;display:flex;flex-direction:column;gap:4px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;">
+        <span style="font-size:18px;">${icon}</span>
+        <span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;background:#f1f5f9;color:#1e293b;">${ltr(badge)}</span>
+      </div>
+      <div style="font-size:13px;font-weight:800;color:#0f172a;line-height:1.3;">${title}</div>
+      ${sub ? `<div style="font-size:11px;color:#475569;line-height:1.3;">${sub}</div>` : ''}
+    </button>`;
+  }
 
   function renderHseAcademy() {
     const tabsEl = document.getElementById('hse-ac-tabs');
@@ -15570,141 +15863,361 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     if (!tabsEl || !contEl) return;
     const isAr = hseLang === 'AR';
 
-    document.getElementById('hse-ac-title').textContent = isAr
-      ? '🎓 مرجع وأكاديمية السلامة والصحة المهنية — IMACAB'
-      : '🎓 Académie & Référentiel HSE IMACAB';
-    document.getElementById('hse-ac-sub').textContent = isAr
-      ? 'التكوينات العلمية والقانونية (SGH، السيلان، الأسيتون، الآزوت، الصباغة، الكهرباء، الحريق، ISO 45001 ومدونة الشغل)'
-      : 'Formations, Pictogrammes SGH, FDS (Silane, Acétone, Azote, Peinture), ISO 45001 & Loi 65-99';
+    document.getElementById('hse-ac-title').textContent = isAr ? '🎓 مرجع وأكاديمية السلامة — IMACAB' : '🎓 Académie & Référentiel HSE IMACAB';
+    document.getElementById('hse-ac-sub').textContent = isAr ? 'اضغط على أي بطاقة لعرض التفاصيل، الرسومات، وأكواد H/P' : 'Cliquez sur une carte pour ouvrir les détails, schémas & consignes';
+    const sInp = document.getElementById('hse-global-search');
+    if (sInp) sInp.placeholder = isAr ? '🔍 ابحث بكود H360, P280, B1V, أسيتون, PIA, المادة 281...' : '🔍 Rechercher code H360, P280, B1V, Acétone, PIA, Art. 281...';
 
-    tabsEl.innerHTML = Object.keys(HSE_MODULES).map(k => {
-      const m = HSE_MODULES[k];
-      const active = k === hseActiveMod;
-      return `<button type="button" class="btn btn-xs ${active ? 'btn-primary' : 'btn-outline'}" style="white-space:nowrap;${active ? '' : 'background:#fff;'}" data-hse-mod="${k}">${isAr ? m.tabAr : m.tabFr}</button>`;
+    tabsEl.innerHTML = HSE_TABS.map(t => {
+      const act = t.k === hseActiveMod;
+      return `<button type="button" class="btn btn-xs ${act ? 'btn-primary' : 'btn-outline'}" style="white-space:nowrap;${act ? '' : 'background:#fff;'}" data-hse-mod="${t.k}">${isAr ? t.ar : t.fr}</button>`;
     }).join('');
 
-    const mod = HSE_MODULES[hseActiveMod];
-    let body = `<div class="card" dir="${isAr ? 'rtl' : 'ltr'}" style="text-align:${isAr ? 'right' : 'left'};">
-      <h3 style="margin:0 0 12px;font-size:15px;color:#0f172a;border-bottom:2px solid #e2e8f0;padding-bottom:8px;">${isAr ? mod.titleAr : mod.titleFr}</h3>`;
+    let htmlOut = `<div dir="${isAr ? 'rtl' : 'ltr'}" style="text-align:${isAr ? 'right' : 'left'};">`;
 
-    if (mod.isSgh) {
-      body += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;">` +
-        SGH_PICTOGRAMS.map(p => {
+    if (hseActiveMod === 'elec') {
+      htmlOut += `<div class="card" style="margin-bottom:10px;">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px;">${isAr ? '1. عتبات التيار الكهربائي (50 Hz) — اضغط للتفاصيل' : '1. Seuils du courant (50 Hz) & Distances NF C 18-510'}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;">
+          ${cardTile('data-hse-elec="seuils"', '⚡', '0.5–75 mA', isAr ? 'عتبات الخطورة على الجسم' : 'Seuils physiologiques', isAr ? 'من التنميل إلى رجفان القلب' : 'Perception → Fibrillation', '#fecaca', '#fef2f2')}
+          ${cardTile('data-hse-elec="distances"', '📏', 'NF C 18-510', isAr ? 'مسافات الأمان DLI/DLVS/DMA' : 'Zones & Distances BT / HTA', isAr ? '50 m • 3 m • 30 cm • 2 m' : 'Zone 0 à Zone 4', '#bfdbfe', '#eff6ff')}
+        </div>
+      </div>`;
+
+      htmlOut += `<div class="card" style="margin-bottom:10px;">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px;">${isAr ? '2. مراحل العزل الكهربائي الـ 5 (PRQ-14) — اضغط على كل مرحلة' : '2. Les 5 Étapes de Consignation (PRQ-14) — Cliquer'}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;">
+          ${CONSIGNATION_STEPS.map(s => cardTile(`data-hse-cons="${s.n}"`, '🔒', `Étape ${s.n}`, isAr ? s.titleAr : s.titleFr, isAr ? 'اضغط للشرح والأخطاء' : 'Détails & pièges', '#fde68a', '#fffbeb')).join('')}
+        </div>
+      </div>`;
+
+      htmlOut += `<div class="card">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px;">${isAr ? '3. جميع رخص التأهيل الكهربائي (NF C 18-510) — اضغط على الرمز' : '3. Toutes les Habilitations Électriques — Cliquer'}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;">
+          ${HABILITATIONS.map((h, i) => cardTile(`data-hse-hab="${i}"`, '🪪', h.v, h.code, isAr ? h.ar.role : h.fr.role, '#c7d2fe', '#eef2ff')).join('')}
+        </div>
+      </div>`;
+    } else if (hseActiveMod === 'secours') {
+      htmlOut += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;">
+        ${SECOURISME_CASES.map(sc => cardTile(`data-hse-sec="${sc.id}"`, sc.icon, 'PAS', isAr ? sc.ar.title : sc.fr.title, isAr ? sc.ar.sub : sc.fr.sub, '#fca5a5', '#fff')).join('')}
+      </div>`;
+    } else if (hseActiveMod === 'sgh') {
+      htmlOut += `<div class="card" style="margin-bottom:10px;background:#fffbeb;border:1.5px solid #fde68a;">
+        <div style="font-size:12px;font-weight:800;color:#92400e;">${isAr ? '🔎 ابحث في الأعلى بأي كود (مثل H360، H301، P280) أو اضغط على أي رمز SGH:' : '🔎 Tapez un code en haut (ex: H360, H301, P280) ou cliquez sur un pictogramme :'}</div>
+      </div>`;
+      htmlOut += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px;">
+        ${SGH_PICTOGRAMS.map(p => {
           const t = isAr ? p.ar : p.fr;
-          return `<div style="border:1.5px solid #e2e8f0;border-radius:12px;padding:10px;background:#f8fafc;text-align:center;">
+          return `<button type="button" data-hse-sgh="${p.code}" style="padding:10px;border-radius:12px;border:1.5px solid #e2e8f0;background:#fff;cursor:pointer;text-align:center;">
             ${p.svg}
-            <div style="margin-top:6px;font-weight:800;font-size:12px;color:#b91c1c;">${p.code}</div>
-            <div style="font-weight:700;font-size:13px;color:#0f172a;margin:2px 0;">${t.name}</div>
-            <div style="font-size:11px;color:#475569;line-height:1.4;">${t.desc}</div>
-          </div>`;
-        }).join('') + `</div>`;
-    } else if (mod.products) {
-      body += `<div style="display:flex;flex-direction:column;gap:12px;">` +
-        mod.products.map(pr => {
-          const icons = pr.codes.map(c => {
-            const found = SGH_PICTOGRAMS.find(x => x.code === c);
-            return found ? `<div style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;">${found.svg.replace('width="64" height="64"', 'width="42" height="42"')}<span style="font-size:9px;font-weight:800;color:#b91c1c;">${c}</span></div>` : '';
-          }).join('');
-          const list = isAr ? pr.specsAr : pr.specsFr;
-          return `<div style="border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;background:#fff;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-              <strong style="font-size:14px;color:#1e1b4b;">${isAr ? pr.nameAr : pr.nameFr}</strong>
-              <div style="display:flex;gap:8px;">${icons}</div>
-            </div>
-            <ul style="margin:0;padding-${isAr ? 'right' : 'left'}:18px;font-size:12px;color:#334155;line-height:1.6;">
-              ${list.map(x => `<li>${x}</li>`).join('')}
-            </ul>
-          </div>`;
-        }).join('') + `</div>`;
-    } else if (mod.sections) {
-      body += `<div style="display:flex;flex-direction:column;gap:12px;">` +
-        mod.sections.map(sec => {
-          const list = isAr ? sec.rowsAr : sec.rowsFr;
-          return `<div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:#f8fafc;">
-            <div style="font-weight:800;font-size:13px;color:#0f172a;margin-bottom:6px;">${isAr ? sec.hAr : sec.hFr}</div>
-            <ul style="margin:0;padding-${isAr ? 'right' : 'left'}:18px;font-size:12px;color:#334155;line-height:1.65;">
-              ${list.map(x => `<li>${x}</li>`).join('')}
-            </ul>
-          </div>`;
-        }).join('') + `</div>`;
+            <div style="font-weight:800;font-size:11px;color:#b91c1c;margin-top:4px;">${ltr(p.code)}</div>
+            <div style="font-weight:700;font-size:12px;color:#0f172a;">${t.name}</div>
+          </button>`;
+        }).join('')}
+      </div>`;
+    } else if (hseActiveMod === 'produits') {
+      htmlOut += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;">
+        ${PRODUCTS_IMACAB.map(pr => cardTile(`data-hse-prod="${pr.id}"`, '🧪', pr.codes.join('+'), isAr ? pr.ar.name : pr.fr.name, pr.fr.cas, '#cbd5e1', '#fff')).join('')}
+      </div>`;
+    } else if (hseActiveMod === 'incendie') {
+      htmlOut += `<div class="card" style="margin-bottom:10px;">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px;">${isAr ? '1. نظرية الحريق والانفجار (اضغط للتفاصيل)' : '1. Théorie du Feu & ISO / ATEX (Cliquer)'}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;">
+          ${cardTile('data-hse-fire="triangle"', '🔺', '3 Éléments', isAr ? 'مثلث الحريق وطرق الإطفاء' : 'Triangle du feu & Extinction', isAr ? 'خنق، تبريد، إزالة الوقود' : 'Étouffement, Refroidissement', '#fed7aa', '#fff7ed')}
+          ${cardTile('data-hse-fire="flash"', '🌡️', 'LIE – LSE', isAr ? 'نقطة الوميض ومجال الاشتعال' : 'Point d\'éclair & Inflammabilité', isAr ? 'متى يشتعل البخار؟' : 'Flash Point & Auto-inflammation', '#fecaca', '#fef2f2')}
+        </div>
+      </div>`;
+      htmlOut += `<div class="card">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px;">${isAr ? '2. وسائل الإطفاء في IMACAB — اضغط على كل جهاز' : '2. Moyens d\'Extinction IMACAB — Cliquer'}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;">
+          ${FIRE_EQUIPMENT.map(fe => {
+            const t = isAr ? fe.ar : fe.fr;
+            return `<button type="button" data-hse-fe="${fe.id}" style="padding:10px;border-radius:12px;border:1.5px solid #fecaca;background:#fff;cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;">
+              ${fe.svg}
+              <div style="font-size:12px;font-weight:800;color:#0f172a;">${t.name}</div>
+              <div style="font-size:10px;font-weight:700;color:#b91c1c;">${t.tag}</div>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>`;
+    } else if (hseActiveMod === 'loi') {
+      htmlOut += `<div class="card" style="margin-bottom:10px;border:1.5px solid #93c5fd;background:#eff6ff;">
+        <div style="font-size:13px;font-weight:800;color:#1e3a8a;margin-bottom:8px;">🧮 ${isAr ? 'محاكاة التوافق القانوني (المساحة والعمال)' : 'Simulateur Conformité Usine (Surface & Effectif)'}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:8px;">
+          <div><label style="font-size:11px;font-weight:700;">${isAr ? 'المساحة (m²)' : 'Surface (m²)'}</label><input id="sim-surf" type="number" value="1200" min="20" style="width:100%;padding:6px;border-radius:8px;border:1px solid #cbd5e1;" /></div>
+          <div><label style="font-size:11px;font-weight:700;">${isAr ? 'عدد العمال' : 'Effectif (pers.)'}</label><input id="sim-eff" type="number" value="60" min="1" style="width:100%;padding:6px;border-radius:8px;border:1px solid #cbd5e1;" /></div>
+          <div><label style="font-size:11px;font-weight:700;">${isAr ? 'نوع المكان' : 'Type local'}</label><select id="sim-risk" style="width:100%;padding:6px;border-radius:8px;border:1px solid #cbd5e1;"><option value="std">${isAr ? 'إنتاج عادي' : 'Production standard'}</option><option value="inf">${isAr ? 'مواد قابلة للاشتعال' : 'Risque inflammable (Art. 27)'}</option></select></div>
+        </div>
+        <button type="button" id="btn-sim-calc" class="btn btn-xs btn-primary" style="width:100%;">${isAr ? 'احسب المتطلبات القانونية' : 'Calculer les exigences'}</button>
+        <div id="sim-result" style="margin-top:8px;font-size:12px;"></div>
+      </div>`;
+
+      htmlOut += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;">
+        ${LAW_CARDS.map(lc => {
+          const t = isAr ? lc.ar : lc.fr;
+          return cardTile(`data-hse-law="${lc.id}"`, '⚖️', t.code, t.title, t.summary, '#cbd5e1', '#fff');
+        }).join('')}
+      </div>`;
+    } else if (hseActiveMod === 'iso') {
+      htmlOut += `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;">
+        ${ISO_CARDS.map(ic => {
+          const t = isAr ? ic.ar : ic.fr;
+          const isEnv = t.std.includes('14001');
+          return cardTile(`data-hse-iso="${ic.id}"`, isEnv ? '🌱' : '🛡️', t.std, t.title, t.sub, isEnv ? '#a7f3d0' : '#c7d2fe', isEnv ? '#ecfdf5' : '#eef2ff');
+        }).join('')}
+      </div>`;
     }
-    body += `</div>`;
-    contEl.innerHTML = body;
+
+    htmlOut += `</div>`;
+    contEl.innerHTML = htmlOut;
+    if (hseActiveMod === 'loi') runLawSimulator();
   }
   window.renderHseAcademy = renderHseAcademy;
 
-  function buildAcademyPlainSections() {
+  function runLawSimulator() {
+    const resEl = document.getElementById('sim-result');
+    if (!resEl) return;
+    const surf = Math.max(20, Number(document.getElementById('sim-surf')?.value || 1200));
+    const eff = Math.max(1, Number(document.getElementById('sim-eff')?.value || 60));
+    const isInf = (document.getElementById('sim-risk')?.value || 'std') === 'inf';
     const isAr = hseLang === 'AR';
-    const mod = HSE_MODULES[hseActiveMod];
-    const title = isAr ? mod.titleAr : mod.titleFr;
-    const blocks = [];
-    if (mod.isSgh) {
-      blocks.push({
-        heading: isAr ? 'الرموز الـ 9' : 'Codes SGH 01 à 09',
-        lines: SGH_PICTOGRAMS.map(p => `${p.code} — ${(isAr ? p.ar : p.fr).name} : ${(isAr ? p.ar : p.fr).desc}`)
-      });
-    } else if (mod.products) {
-      mod.products.forEach(pr => {
-        blocks.push({
-          heading: `${isAr ? pr.nameAr : pr.nameFr} [${pr.codes.join(', ')}]`,
-          lines: isAr ? pr.specsAr : pr.specsFr
-        });
-      });
-    } else if (mod.sections) {
-      mod.sections.forEach(sec => {
-        blocks.push({
-          heading: isAr ? sec.hAr : sec.hFr,
-          lines: isAr ? sec.rowsAr : sec.rowsFr
-        });
-      });
-    }
-    return { title, blocks, isAr };
+
+    // Moroccan RGC / Arrêté 93-08 & APSAD practical calculations:
+    const issues = eff <= 19 ? 1 : (eff <= 100 ? 2 : Math.max(2, Math.ceil(eff / 100) + 1));
+    const up = Math.max(1, Math.ceil(eff / 100));
+    const widthCm = up === 1 ? 90 : (up === 2 ? 140 : up * 60);
+    const maxDist = isInf ? '10 m (Art. 27 Arrêté 93-08)' : '40 m (25 m en cul-de-sac — RGC)';
+    const extCount = Math.max(1, Math.ceil(surf / 150));
+    const wcCount = Math.max(1, Math.ceil(eff / 15));
+    const lavCount = Math.max(1, Math.ceil(eff / 10));
+
+    resEl.innerHTML = `<div style="background:#fff;border-radius:10px;padding:10px;border:1px solid #bfdbfe;line-height:1.65;">
+      <div>🚪 <strong>${isAr ? 'مخارج الإخلاء (Issues de secours) :' : 'Issues de secours min. :'}</strong> ${ltr(issues + ' issues')} (${isAr ? 'عرض إجمالي' : 'largeur'} ${ltr(up + ' UP ≈ ' + widthCm + ' cm')})</div>
+      <div>📏 <strong>${isAr ? 'أقصى مسافة للمخرج :' : 'Distance max. vers issue :'}</strong> ${ltr(maxDist)}</div>
+      <div>🧯 <strong>${isAr ? 'عدد المطافئ التقديري (6kg / 150 m²) :' : 'Extincteurs recommandés (base 1 / 150 m²) :'}</strong> ${ltr(extCount + ' extincteurs')} (+ vérif. annuelle)</div>
+      <div>🚿 <strong>${isAr ? 'المرافق الصحية التقديرية :' : 'Sanitaires (repère) :'}</strong> ${ltr(wcCount + ' WC')} • ${ltr(lavCount + ' lavabos')}</div>
+    </div>`;
   }
 
+  function runHseGlobalSearch(q) {
+    const box = document.getElementById('hse-search-results');
+    if (!box) return;
+    const term = (q || '').trim().toLowerCase();
+    if (!term) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const isAr = hseLang === 'AR';
+    const hits = [];
+
+    HP_CODES.forEach(x => {
+      if (x.c.toLowerCase().includes(term) || x.fr.toLowerCase().includes(term) || x.ar.includes(term)) {
+        hits.push(`<div style="padding:8px 10px;border-bottom:1px solid #e2e8f0;"><strong style="color:#b91c1c;">${ltr(x.c)}</strong> — ${isAr ? x.ar : x.fr}</div>`);
+      }
+    });
+    HABILITATIONS.forEach((h, i) => {
+      const txt = `${h.code} ${h.fr.role} ${h.fr.allow} ${h.ar.role} ${h.ar.allow}`.toLowerCase();
+      if (txt.includes(term)) {
+        hits.push(`<button type="button" data-hse-hab="${i}" style="width:100%;text-align:inherit;background:none;border:none;border-bottom:1px solid #e2e8f0;padding:8px 10px;cursor:pointer;"><strong style="color:#1e40af;">🪪 ${ltr(h.code)}</strong> — ${isAr ? h.ar.role : h.fr.role}</button>`);
+      }
+    });
+    PRODUCTS_IMACAB.forEach(pr => {
+      const txt = `${pr.fr.name} ${pr.ar.name} ${pr.specsFr.join(' ')} ${pr.specsAr.join(' ')}`.toLowerCase();
+      if (txt.includes(term)) {
+        hits.push(`<button type="button" data-hse-prod="${pr.id}" style="width:100%;text-align:inherit;background:none;border:none;border-bottom:1px solid #e2e8f0;padding:8px 10px;cursor:pointer;"><strong style="color:#065f46;">🧪 ${isAr ? pr.ar.name : pr.fr.name}</strong></button>`);
+      }
+    });
+    FIRE_EQUIPMENT.forEach(fe => {
+      const txt = `${fe.fr.name} ${fe.ar.name} ${fe.specsFr.join(' ')}`.toLowerCase();
+      if (txt.includes(term)) {
+        hits.push(`<button type="button" data-hse-fe="${fe.id}" style="width:100%;text-align:inherit;background:none;border:none;border-bottom:1px solid #e2e8f0;padding:8px 10px;cursor:pointer;"><strong style="color:#b91c1c;">🧯 ${isAr ? fe.ar.name : fe.fr.name}</strong></button>`);
+      }
+    });
+
+    box.style.display = 'block';
+    box.innerHTML = `<div class="card" dir="${isAr ? 'rtl' : 'ltr'}" style="padding:8px;max-height:240px;overflow-y:auto;border:1.5px solid #38bdf8;">
+      <div style="font-size:11px;font-weight:800;color:#0369a1;margin-bottom:4px;">${hits.length} ${isAr ? 'نتيجة مطابقة' : 'résultat(s)'}</div>
+      ${hits.length ? hits.slice(0, 20).join('') : `<div style="font-size:12px;color:#64748b;padding:6px;">${isAr ? 'لا توجد نتائج' : 'Aucun résultat'}</div>`}
+    </div>`;
+  }
+
+  document.addEventListener('input', e => {
+    if (e.target && e.target.id === 'hse-global-search') runHseGlobalSearch(e.target.value);
+  });
+
   document.addEventListener('click', e => {
+    const isAr = hseLang === 'AR';
     const modBtn = e.target.closest('[data-hse-mod]');
-    if (modBtn) {
-      hseActiveMod = modBtn.dataset.hseMod;
-      renderHseAcademy();
+    if (modBtn) { hseActiveMod = modBtn.dataset.hseMod; renderHseAcademy(); return; }
+    if (e.target && e.target.id === 'btn-hse-lang') { hseLang = isAr ? 'FR' : 'AR'; renderHseAcademy(); runHseGlobalSearch(document.getElementById('hse-global-search')?.value || ''); return; }
+    if (e.target && e.target.id === 'btn-sim-calc') { runLawSimulator(); return; }
+    if (e.target && (e.target.id === 'btn-hse-m-close' || e.target.id === 'hse-detail-modal')) { closeHseModal(); return; }
+
+    // Drill-down: Electric thresholds & distances
+    const elBtn = e.target.closest('[data-hse-elec]');
+    if (elBtn) {
+      if (elBtn.dataset.hseElec === 'seuils') {
+        const lines = isAr
+          ? ['0,5 mA : بداية الإحساس بالتيار (تنميل خفيف).', '10 mA : عتبة التشنج العضلي (لا يستطيع المصاب إفلات السلك).', '30 mA : شلل عضلات التنفس — هي عتبة القاطع التفاضلي الحساس (30 mA).', '50 – 75 mA (ثانية واحدة) : رجفان القلب وتوقف الدورة الدموية (خطر الوفاة المباشر).', 'أكثر من 1 A : حروق داخلية عميقة وتفحم الأنسجة.']
+          : ['0,5 mA : Seuil de perception (léger picotement).', '10 mA : Seuil de non-lâcher (tétanisation musculaire).', '30 mA : Paralysie respiratoire — seuil de déclenchement des différentiels 30 mA.', '50 – 75 mA (1 sec) : Fibrillation ventriculaire (arrêt cardiaque mortel).', '> 1 A : Brûlures internes profondes et carbonisation.'];
+        openHseModal('⚡ 50 Hz AC', isAr ? 'عتبات خطورة التيار الكهربائي' : 'Seuils physiologiques du courant', `<ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul>`, 'Seuils courant électrique', lines);
+      } else {
+        const lines = isAr
+          ? ['DLI = 50 m (Zone 0) : مسافة البحث والانتباه في الفضاء المفتوح.', 'DLVS = 3 m حتى 50 kV (و 5 m فوق 50 kV) : حدود الجوار البسيط (Zone 1).', 'DLVR = 30 cm في التوتر المنخفض BT (≤ 1000 V) — و 2 m في التوتر العالي HTA.', 'DMA (الحد الأدنى للاقتراب) = 30 cm في BT (Zone 4). في HTA يُحسب حسب التوتر (Zone 3).']
+          : ['DLI = 50 m (Zone 0) : Distance Limite d\'Investigation en champ libre.', 'DLVS = 3 m jusqu\'à 50 kV (5 m au-delà) : Distance Limite de Voisinage Simple (Zone 1).', 'DLVR = 30 cm en BT (≤ 1000 V) | 2 m en HTA (1–50 kV — Zone 2).', 'DMA = 30 cm en BT (Zone 4) ; en HT = 0,50 m + 0,005 × U(kV) (Zone 3).'];
+        openHseModal('NF C 18-510', isAr ? 'مناطق ومسافات الأمان الكهربائي' : 'Zones & Distances Limites', `<ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul>`, 'Distances NF C 18-510', lines);
+      }
       return;
     }
-    if (e.target && e.target.id === 'btn-hse-lang') {
-      hseLang = (hseLang === 'FR') ? 'AR' : 'FR';
-      renderHseAcademy();
+
+    // Drill-down: Consignation step
+    const consBtn = e.target.closest('[data-hse-cons]');
+    if (consBtn) {
+      const s = CONSIGNATION_STEPS.find(x => x.n === consBtn.dataset.hseCons);
+      if (s) {
+        const d = isAr ? s.descAr : s.descFr;
+        const err = isAr ? s.errAr : s.errFr;
+        openHseModal('PRQ-14', isAr ? s.titleAr : s.titleFr, `<p><strong>${isAr ? 'الإجراء :' : 'Action :'}</strong> ${d}</p><div style="padding:10px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;">⚠️ ${err}</div>`, s.titleFr, [d, err]);
+      }
       return;
     }
-    if (e.target && e.target.id === 'btn-hse-pdf') {
-      const cont = document.getElementById('hse-ac-content')?.innerHTML || '';
-      const isAr = hseLang === 'AR';
+
+    // Drill-down: Habilitation
+    const habBtn = e.target.closest('[data-hse-hab]');
+    if (habBtn) {
+      const h = HABILITATIONS[Number(habBtn.dataset.hseHab)];
+      if (h) {
+        const t = isAr ? h.ar : h.fr;
+        const lines = [`${isAr ? 'الدور :' : 'Rôle :'} ${t.role}`, `${isAr ? 'المسموح :' : 'Autorisé :'} ${t.allow}`, `${isAr ? 'الممنوع :' : 'Interdit :'} ${t.forbid}`, `${isAr ? 'الوقاية (EPI) :' : 'EPI requis :'} ${t.epi}`];
+        openHseModal(ltr(h.v), ltr(h.code) + ' — ' + t.role, `<p><strong>✅ ${isAr ? 'المسموح به :' : 'Autorisé :'}</strong> ${t.allow}</p><p style="color:#b91c1c;"><strong>⛔ ${isAr ? 'الممنوع :' : 'Interdit :'}</strong> ${t.forbid}</p><p><strong>🦺 ${isAr ? 'معدات الوقاية :' : 'EPI requis :'}</strong> ${t.epi}</p>`, `${h.code} (${h.v})`, lines);
+      }
+      return;
+    }
+
+    // Drill-down: Secourisme
+    const secBtn = e.target.closest('[data-hse-sec]');
+    if (secBtn) {
+      const sc = SECOURISME_CASES.find(x => x.id === secBtn.dataset.hseSec);
+      if (sc) {
+        const t = isAr ? sc.ar : sc.fr;
+        const steps = isAr ? sc.stepsAr : sc.stepsFr;
+        openHseModal('🚑 PAS', t.title, sc.svg + `<ol style="margin-top:10px;padding-${isAr ? 'right' : 'left'}:18px;">${steps.map(x => `<li style="margin-bottom:6px;">${x}</li>`).join('')}</ol>`, t.title, steps);
+      }
+      return;
+    }
+
+    // Drill-down: SGH Pictogram
+    const sghBtn = e.target.closest('[data-hse-sgh]');
+    if (sghBtn) {
+      const p = SGH_PICTOGRAMS.find(x => x.code === sghBtn.dataset.hseSgh);
+      if (p) {
+        const t = isAr ? p.ar : p.fr;
+        openHseModal(ltr(p.code), t.name, `<div style="text-align:center;margin-bottom:8px;">${p.svg}</div><p><strong>${t.desc}</strong></p><ul>${t.details.map(d => `<li>${d}</li>`).join('')}</ul>`, `${p.code} — ${t.name}`, [t.desc, ...t.details]);
+      }
+      return;
+    }
+
+    // Drill-down: Product IMACAB
+    const prodBtn = e.target.closest('[data-hse-prod]');
+    if (prodBtn) {
+      const pr = PRODUCTS_IMACAB.find(x => x.id === prodBtn.dataset.hseProd);
+      if (pr) {
+        const t = isAr ? pr.ar : pr.fr;
+        const specs = isAr ? pr.specsAr : pr.specsFr;
+        const icons = pr.codes.map(c => (SGH_PICTOGRAMS.find(x => x.code === c) || {}).svg || '').join('');
+        openHseModal(ltr(t.cas), t.name, `<div style="display:flex;gap:10px;justify-content:center;margin-bottom:8px;">${icons}</div><ul>${specs.map(s => `<li style="margin-bottom:6px;">${s}</li>`).join('')}</ul>`, t.name, specs);
+      }
+      return;
+    }
+
+    // Drill-down: Fire theory & Equipment
+    const fireBtn = e.target.closest('[data-hse-fire]');
+    if (fireBtn) {
+      if (fireBtn.dataset.hseFire === 'triangle') {
+        const lines = isAr
+          ? ['1) المادة القابلة للاحتراق (Combustible) : خشب، كرتون، أسيتون، سيلان، بلاستيك.', '2) المؤكسد (Comburant) : الأكسجين الموجود في الهواء (21%).', '3) طاقة التفعيل (Énergie d\'activation) : شرارة، لهب، سطح ساخن، كهرباء ساكنة.', 'طرق الإطفاء : الخنق (إزالة O₂) • التبريد (بالماء) • إزالة الوقود (غلق الصمام).']
+          : ['1) Combustible : Solide (bois/PVC), Liquide (Acétone/Silane), Gaz.', '2) Comburant : Oxygène de l\'air (21%).', '3) Énergie d\'activation : Flamme, étincelle, électricité statique, surface chaude.', 'Procédés d\'extinction : Étouffement (CO₂/Mousse) • Refroidissement (Eau) • Suppression combustible (fermer vanne).'];
+        openHseModal('🔺 FEU', isAr ? 'مثلث الحريق وطرق الإطفاء' : 'Triangle du Feu & Extinction', `<ul>${lines.map(l => `<li style="margin-bottom:6px;">${l}</li>`).join('')}</ul>`, 'Triangle du feu', lines);
+      } else {
+        const lines = isAr
+          ? ['نقطة الوميض (Point d\'éclair) : أقل حرارة يطلق فيها السائل بخاراً كافياً للاشتعال بشرارة (الأسيتون -18 °C).', 'الحد الأدنى للانفجار (LIE) : أقل نسبة بخار في الهواء يبدأ معها الاشتعال (الأسيتون 2.5%).', 'الحد الأعلى للانفجار (LSE) : فوقه يصبح الخليط مشبعاً ولا يشتعل، لكن بمجرد دخول الهواء يهبط للمجال الخطر (الأسيتون 12.8%).', 'الاشتعال الذاتي (Auto-inflammation) : يشتعل تلقائياً بالحرارة بدون شرارة (الأسيتون 465 °C).']
+          : ['Point d\'éclair : Température minimale où le liquide émet assez de vapeurs pour s\'enflammer avec une étincelle (Acétone -18 °C).', 'LIE (Limite Inférieure d\'Explosivité) : % mini dans l\'air pour exploser (Acétone = 2,5%).', 'LSE (Limite Supérieure) : Au-dessus = trop riche, mais danger immédiat dès qu\'on ventile/ouvre ! (Acétone = 12,8%).', 'Auto-inflammation : Température d\'ignition spontanée SANS étincelle (Acétone = 465 °C).'];
+        openHseModal('🌡️ ATEX', isAr ? 'نقطة الوميض ومجال الاشتعال LIE–LSE' : 'Point d\'éclair & Domaine LIE–LSE', `<ul>${lines.map(l => `<li style="margin-bottom:6px;">${l}</li>`).join('')}</ul>`, 'Point éclair & LIE-LSE', lines);
+      }
+      return;
+    }
+
+    const feBtn = e.target.closest('[data-hse-fe]');
+    if (feBtn) {
+      const fe = FIRE_EQUIPMENT.find(x => x.id === feBtn.dataset.hseFe);
+      if (fe) {
+        const t = isAr ? fe.ar : fe.fr;
+        const specs = isAr ? fe.specsAr : fe.specsFr;
+        openHseModal(t.tag, t.name, `<div style="text-align:center;margin-bottom:8px;">${fe.svg}<div><strong>${isAr ? 'مسافة الهجوم :' : 'Distance d\'attaque :'} ${t.dist}</strong></div></div><ul>${specs.map(s => `<li style="margin-bottom:6px;">${s}</li>`).join('')}</ul>`, t.name, specs);
+      }
+      return;
+    }
+
+    // Drill-down: Law Card
+    const lawBtn = e.target.closest('[data-hse-law]');
+    if (lawBtn) {
+      const lc = LAW_CARDS.find(x => x.id === lawBtn.dataset.hseLaw);
+      if (lc) {
+        const t = isAr ? lc.ar : lc.fr;
+        const lines = isAr ? lc.appAr : lc.appFr;
+        openHseModal(ltr(t.code), t.title, `<p><em>${t.summary}</em></p><ul>${lines.map(l => `<li style="margin-bottom:6px;">${l}</li>`).join('')}</ul>`, t.title, lines);
+      }
+      return;
+    }
+
+    // Drill-down: ISO 45001 / 14001
+    const isoBtn = e.target.closest('[data-hse-iso]');
+    if (isoBtn) {
+      const ic = ISO_CARDS.find(x => x.id === isoBtn.dataset.hseIso);
+      if (ic) {
+        const t = isAr ? ic.ar : ic.fr;
+        const lines = isAr ? ic.itemsAr : ic.itemsFr;
+        openHseModal(ltr(t.std), t.title, `<ul>${lines.map(l => `<li style="margin-bottom:6px;">${l}</li>`).join('')}</ul>`, `${t.std} — ${t.title}`, lines);
+      }
+      return;
+    }
+
+    // Print / Word from Modal OR Main Tab
+    if (e.target && (e.target.id === 'btn-hse-pdf' || e.target.id === 'btn-hse-m-pdf')) {
+      const isModal = e.target.id === 'btn-hse-m-pdf';
+      const contentHtml = isModal
+        ? `<h2>${document.getElementById('hse-m-title').innerHTML}</h2>${document.getElementById('hse-m-body').innerHTML}`
+        : (document.getElementById('hse-ac-content')?.innerHTML || '');
       const w = window.open('', '_blank');
       if (w) {
-        w.document.write(`<!DOCTYPE html><html lang="${isAr ? 'ar' : 'fr'}" dir="${isAr ? 'rtl' : 'ltr'}"><head><meta charset="UTF-8"><title>IMACAB HSE Formation</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#111} .card{border:none!important}</style></head><body><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #b91c1c;padding-bottom:8px;margin-bottom:14px;"><strong>IMACAB — Formation &amp; Référentiel HSE</strong><span>PS-01 • BAAZIZ Adnan</span></div>${cont}<script>window.onload=()=>window.print();<\\/script></body></html>`);
+        w.document.write(`<!DOCTYPE html><html lang="${isAr ? 'ar' : 'fr'}" dir="${isAr ? 'rtl' : 'ltr'}"><head><meta charset="UTF-8"><title>IMACAB HSE</title><style>body{font-family:Arial,sans-serif;padding:20px;color:#111}button{border:1px solid #cbd5e1;background:#fff;padding:8px;border-radius:8px;margin:4px}</style></head><body><div style="display:flex;justify-content:space-between;border-bottom:3px solid #b91c1c;padding-bottom:8px;margin-bottom:12px;"><strong>IMACAB — Académie &amp; Référentiel HSE</strong><span>BAAZIZ Adnan</span></div>${contentHtml}<script>window.onload=()=>window.print();<\/script></body></html>`);
         w.document.close();
       }
       return;
     }
-    if (e.target && e.target.id === 'btn-hse-word') {
-      const { title, blocks, isAr } = buildAcademyPlainSections();
+
+    if (e.target && (e.target.id === 'btn-hse-word' || e.target.id === 'btn-hse-m-word')) {
+      const isModal = e.target.id === 'btn-hse-m-word';
+      let title = 'IMACAB Référentiel HSE';
+      let lines = [];
+      if (isModal && hseCurrentModalData) {
+        title = hseCurrentModalData.title;
+        lines = hseCurrentModalData.lines;
+      } else {
+        title = (HSE_TABS.find(x => x.k === hseActiveMod) || {})[isAr ? 'ar' : 'fr'] || 'HSE';
+        lines = [document.getElementById('hse-ac-content')?.innerText || ''];
+      }
       if (typeof buildOfficialDocxFromBody === 'function') {
         const pPr = isAr ? '<w:pPr><w:bidi/><w:jc w:val="right"/></w:pPr>' : '';
         const rRtl = isAr ? '<w:rtl/>' : '';
-        const titleP = `<w:p>${pPr}<w:r><w:rPr>${rRtl}<w:b/><w:sz w:val="28"/><w:color w:val="B91C1C"/></w:rPr><w:t>IMACAB — ${escXml(title)}</w:t></w:r></w:p>`;
-        const subP = `<w:p>${pPr}<w:r><w:rPr>${rRtl}<w:sz w:val="18"/><w:color w:val="475569"/></w:rPr><w:t>Animateur SST : BAAZIZ Adnan • ${typeof todayIso === 'function' ? fmtFrDate(todayIso()) : ''}</w:t></w:r></w:p>`;
-        const bodyXml = titleP + subP + blocks.map(b => {
-          const h = `<w:p>${pPr}<w:r><w:rPr>${rRtl}<w:b/><w:sz w:val="24"/><w:color w:val="1E1B4B"/></w:rPr><w:t>${escXml(b.heading)}</w:t></w:r></w:p>`;
-          const ps = b.lines.map(l => `<w:p>${pPr}<w:r><w:rPr>${rRtl}<w:sz w:val="20"/></w:rPr><w:t>• ${escXml(l)}</w:t></w:r></w:p>`).join('');
-          return h + ps;
-        }).join('');
-        const fullDocXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${bodyXml}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850"/></w:sectPr></w:body></w:document>`;
-        const blob = buildOfficialDocxFromBody(fullDocXml, []);
-        if (typeof saveOrShareBlob === 'function') saveOrShareBlob(blob, `IMACAB_HSE_${hseActiveMod}_${hseLang}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); else if (typeof downloadBlob === 'function') downloadBlob(blob, `IMACAB_HSE_${hseActiveMod}_${hseLang}.docx`);
-      } else {
-        toast('Export Word prêt');
+        const tP = `<w:p>${pPr}<w:r><w:rPr>${rRtl}<w:b/><w:sz w:val="28"/><w:color w:val="B91C1C"/></w:rPr><w:t>IMACAB — ${escXml(title)}</w:t></w:r></w:p>`;
+        const bXml = tP + lines.map(l => `<w:p>${pPr}<w:r><w:rPr>${rRtl}<w:sz w:val="20"/></w:rPr><w:t>• ${escXml(l)}</w:t></w:r></w:p>`).join('');
+        const fullXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${bXml}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850"/></w:sectPr></w:body></w:document>`;
+        const blob = buildOfficialDocxFromBody(fullXml, []);
+        if (typeof saveOrShareBlob === 'function') saveOrShareBlob(blob, `IMACAB_HSE_${hseActiveMod}_${hseLang}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       }
       return;
     }
   });
 })();
+
 </script>
 
 </body>
