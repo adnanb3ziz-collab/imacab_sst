@@ -5141,6 +5141,9 @@
   let cloudPushTimer = null;
   let cloudSyncBusy = false;
 
+  document.getElementById('cloud-sync-pill')?.addEventListener('click', () => {
+    if (typeof syncCloudNow === 'function') syncCloudNow(true);
+  });
   function setCloudPill(txt, bg) {
     const el = document.getElementById('cloud-sync-pill');
     if (!el) return;
@@ -5215,13 +5218,18 @@
       const localTs = Number(db._lastUpdated || 0);
       const dirty = localStorage.getItem('imacab_cloud_dirty') === '1';
 
-      if (!dirty && cloudTs > localTs) {
+      if (showFeedback || (!dirty && cloudTs > localTs)) {
         db = cloudDb;
+        try { localStorage.setItem('imacab_cloud_dirty', '0'); } catch (e) {}
         saveLocalOnly();
         if (typeof renderHome === 'function') renderHome();
         if (typeof renderEcarts === 'function') renderEcarts();
         if (typeof renderRealises === 'function') renderRealises();
         if (typeof renderDashboard === 'function') renderDashboard();
+        if (typeof renderTourneeHistory === 'function') renderTourneeHistory();
+        if (typeof renderRapportView === 'function') renderRapportView();
+        if (typeof renderPermisList === 'function') renderPermisList();
+        if (typeof renderPlansPrevList === 'function') renderPlansPrevList();
         const hhmm = new Date().toTimeString().slice(0, 5);
         setCloudPill('Drive OK ' + hhmm, 'rgba(5,150,105,0.85)');
         if (showFeedback) showToast('Données récupérées depuis Google Drive');
