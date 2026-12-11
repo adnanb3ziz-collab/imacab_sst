@@ -2217,6 +2217,10 @@
     max-width: 100%; max-height: 68vh; border-radius: 10px; background: #000;
     touch-action: none; border: 2px solid #fff;
   }
+
+  #hse-ac-tabs { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  #hse-ac-tabs::-webkit-scrollbar { display: none; }
+  #hse-ac-tabs button { flex: 0 0 auto !important; white-space: nowrap !important; width: auto !important; padding: 8px 12px !important; }
 </style>
 </head>
 <body>
@@ -3645,13 +3649,19 @@
       <div class="grid-2">
         <div class="field"><label for="soin-operateur">Opérateur</label><input type="text" id="soin-operateur" class="input" placeholder="Ex: Amine Chakir"></div>
         <div class="field">
-          <label for="soin-machine">Machine / Lieu</label>
-          <select id="soin-machine" class="select"></select>
+          <label for="soin-zone-filter">Zone (filtre optionnel)</label>
+          <select id="soin-zone-filter" class="select"><option value="ALL">Toutes les zones (Usine A &amp; C)</option></select>
         </div>
       </div>
-      <div class="field" id="soin-machine-autre-wrap" style="display:none;margin-top:8px;">
-        <label for="soin-machine-autre">Préciser Machine / Lieu</label>
-        <input type="text" id="soin-machine-autre" class="input" placeholder="Ex: Escalier M85AL3, Zone bobines...">
+      <div class="grid-2" style="margin-top:8px;">
+        <div class="field">
+          <label for="soin-machine-sel">Choisir Machine (BDD IMACAB)</label>
+          <select id="soin-machine-sel" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="soin-machine">Ou saisir Machine / Lieu librement</label>
+          <input type="text" id="soin-machine" class="input" placeholder="Ex: CORTINOVIS 2, Escalier M85AL3...">
+        </div>
       </div>
 
       <div class="grid-2" style="margin-top:8px;">
@@ -4958,6 +4968,8 @@
     };
   }
 
+  window.ZONES_TOURNEE = ZONES_TOURNEE;
+  window.IMACAB_DB_REF = () => db;
   let db = loadDB();
   function loadDB() {
     try {
@@ -15639,130 +15651,460 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 
   const SECOURISME_CASES = [
     {
-      id: 'sec_elec', icon: '⚡',
-      fr: { title: 'Électrisation / Électrocution', sub: 'Protocole PAS : Protéger → Alerter → Secourir' },
-      ar: { title: 'الصعقة الكهربائية', sub: 'بروتوكول : الحماية ← الإبلاغ ← الإسعاف' },
-      svg: `<svg viewBox="0 0 280 90" width="100%" height="90" style="background:#fef2f2;border-radius:10px;border:1px solid #fecaca;">
-        <rect x="10" y="15" width="75" height="60" rx="8" fill="#fee2e2" stroke="#dc2626"/>
-        <text x="47" y="38" text-anchor="middle" font-size="18">🔌</text>
-        <text x="47" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">1. COUPER</text>
-        <text x="47" y="67" text-anchor="middle" font-size="8" fill="#7f1d1d">Ne pas toucher</text>
-        <path d="M88 45 L100 45" stroke="#dc2626" stroke-width="2" marker-end="url(#arr)"/>
-        <rect x="102" y="15" width="75" height="60" rx="8" fill="#fef3c7" stroke="#d97706"/>
-        <text x="139" y="38" text-anchor="middle" font-size="18">📞</text>
-        <text x="139" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">2. ALERTER</text>
-        <text x="139" y="67" text-anchor="middle" font-size="8" fill="#78350f">0660115849 / 8029</text>
-        <rect x="194" y="15" width="75" height="60" rx="8" fill="#dcfce7" stroke="#16a34a"/>
-        <text x="231" y="38" text-anchor="middle" font-size="18">🫀</text>
-        <text x="231" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">3. RCP / PLS</text>
-        <text x="231" y="67" text-anchor="middle" font-size="8" fill="#14532d">100–120 / min</text>
+      id: 'sec_rcp', icon: '🫀',
+      fr: { title: 'Arrêt Cardiaque — RCP & DAE', sub: '30 compressions : 2 insufflations + Défibrillateur' },
+      ar: { title: 'توقف القلب — الإنعاش القلبي RCP + DAE', sub: '30 ضغطة صدرية : نفختين + جهاز الصدمات' },
+      svg: `<svg viewBox="0 0 360 125" width="100%" height="125" style="background:#fff1f2;border-radius:10px;border:1px solid #fecdd3;">
+        <rect x="6" y="8" width="110" height="108" rx="8" fill="#fff" stroke="#fda4af"/>
+        <text x="61" y="23" text-anchor="middle" font-size="9" font-weight="bold" fill="#9f1239">1. ÉVALUER (10s)</text>
+        <circle cx="42" cy="54" r="10" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/>
+        <rect x="30" y="66" width="58" height="16" rx="6" fill="#93c5fd" stroke="#1d4ed8"/>
+        <path d="M52 46 Q62 38 72 46" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="2,2"/>
+        <text x="61" y="96" text-anchor="middle" font-size="8" fill="#334155">Basculer la tête</text>
+        <text x="61" y="107" text-anchor="middle" font-size="8" fill="#334155">Vérifier respiration</text>
+
+        <rect x="125" y="8" width="110" height="108" rx="8" fill="#fff" stroke="#fda4af"/>
+        <text x="180" y="23" text-anchor="middle" font-size="9" font-weight="bold" fill="#be123c">2. MASSAGE (30:2)</text>
+        <rect x="140" y="66" width="80" height="18" rx="6" fill="#93c5fd" stroke="#1d4ed8"/>
+        <circle cx="152" cy="55" r="8" fill="#fde68a" stroke="#b45309"/>
+        <path d="M180 34 L180 62" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="174,58 186,58 180,67" fill="#dc2626"/>
+        <text x="180" y="96" text-anchor="middle" font-size="8" font-weight="bold" fill="#991b1b">Milieu du sternum</text>
+        <text x="180" y="107" text-anchor="middle" font-size="8" fill="#334155">5–6 cm | 100–120/min</text>
+
+        <rect x="244" y="8" width="110" height="108" rx="8" fill="#fff" stroke="#86efac"/>
+        <text x="299" y="23" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">3. DAE (DÉFIBRILL.)</text>
+        <rect x="268" y="42" width="62" height="40" rx="8" fill="#e2e8f0" stroke="#475569"/>
+        <rect x="274" y="48" width="16" height="12" rx="2" fill="#22c55e" stroke="#15803d"/>
+        <rect x="306" y="64" width="16" height="12" rx="2" fill="#22c55e" stroke="#15803d"/>
+        <text x="299" y="96" text-anchor="middle" font-size="8" font-weight="bold" fill="#166534">1 sous clavicule D</text>
+        <text x="299" y="107" text-anchor="middle" font-size="8" fill="#334155">1 sous aisselle G</text>
       </svg>`,
       stepsFr: [
-        '1. PROTÉGER : NE JAMAIS toucher la victime à main nue ! Couper le disjoncteur/sectionneur ou écarter le fil avec un objet sec et isolant (bois sec, perche).',
-        '2. ALERTER : Appeler immédiatement Sécurité IMACAB (0660115849), Infirmerie et Protection Civile (8029 / 15).',
-        '3. ÉVALUER : Vérifier conscience et respiration pendant 10 sec.',
-        '4. SECOURIR : Si inconscient mais respire → PLS (Position Latérale de Sécurité). Si ne respire pas → Massage cardiaque (RCP 30 compressions / 2 insufflations) + Défibrillateur (DAE).',
-        '5. SURVEILLER : Même si la victime semble aller bien, évacuation médicale OBLIGATOIRE (risque de troubles cardiaques retardés).'
+        '1. SÉCURITÉ & CONSCIENCE : Vérifier qu\'il n\'y a aucun danger. Secouer doucement les épaules et demander fort : « Ça va ? Vous m\'entendez ? ».',
+        '2. ALERTER : Faire appeler immédiatement Sécurité IMACAB (0660115849), Infirmerie (8029) et Protection Civile (15), et demander d\'apporter le DAE (Défibrillateur).',
+        '3. LIBÉRER LES VOIES AÉRIENNES : Placer une main sur le front, 2 doigts sous le menton, basculer doucement la tête en arrière. Écouter et observer le ventre pendant maximum 10 secondes.',
+        '4. MASSAGE CARDIAQUE (MCE) : Si la victime ne respire pas (ou gasps), allonger sur un plan dur, placer le talon d\'une main au milieu du thorax (sternum), l\'autre main par-dessus, bras tendus à la verticale.',
+        '5. RYTHME 30 : 2 : Effectuer 30 compressions profondes (5 à 6 cm, rythme 100 à 120/min — laisser le thorax remonter) suivies de 2 insufflations (pincer le nez, souffler 1 sec jusqu\'à soulèvement du thorax).',
+        '6. DAE : Dès son arrivée, allumer le DAE, coller les 2 électrodes (sous la clavicule droite et sous l\'aisselle gauche sur peau sèche), ne toucher personne pendant l\'analyse/choc, puis reprendre immédiatement la RCP.'
       ],
       stepsAr: [
-        '1. الحماية : ممنوع لمس المصاب بيدك! اقطع القاطع الرئيسي فوراً أو أبعد السلك بخشبة جافة أو عصا عازلة.',
-        '2. الإبلاغ : اتصل فوراً بأمن IMACAB (0660115849) والمصحة والوقاية المدنية (8029 / 15).',
-        '3. الفحص : تأكد من الوعي والتنفس لمدة 10 ثوانٍ.',
-        '4. الإسعاف : إذا كان فاقداً للوعي ويتنفس ← ضعه في وضعية الأمان الجانبية (PLS). إذا لم يتنفس ← ابدأ الإنعاش القلبي (30 ضغطة على الصدر) مع جهاز الصدمات (DAE).',
-        '5. المراقبة : حتى لو أفاق المصاب، نقله للطبيب إجباري لاحتمال اضطراب القلب لاحقاً.'
+        '1. تأمين المكان وفحص الوعي : تأكد من عدم وجود خطر، هز الكتفين بلطف واسأل بصوت عالٍ: « واش لاباس؟ كتسمعني؟ ».',
+        '2. التبليغ الفوري : اطلب من شخص الاتصال بأمن IMACAB (0660115849)، التمريض (8029) والوقاية المدنية (15)، وإحضار جهاز الصدمات (DAE).',
+        '3. تحرير مجرى التنفس : ضع يداً على الجبهة وأصبعين تحت الذقن وأمل الرأس للخلف برفق. راقب حركة الصدر والتنفس لمدة لا تتجاوز 10 ثوانٍ.',
+        '4. التدليك القلبي (MCE) : إذا لم يكن يتنفس، ضعه على ظهره فوق أرضية صلبة، ضع كعب يدك في منتصف عظم الصدر واليد الأخرى فوقها مع شد الذراعين عمودياً.',
+        '5. الإيقاع (30 ضغطة : نفختين) : اضغط 30 مرة بعمق 5–6 سم (بسرعة 100–120 ضغطة/دقيقة مع ترك الصدر يرتفع)، ثم أغلق الأنف وانفخ مرتين برفق حتى يرتفع الصدر.',
+        '6. جهاز الصدمات (DAE) : شغّل الجهاز وضع اللصاقتين (تحت الترقوة اليمنى وتحت الإبط الأيسر على جلد جاف). ابتعد أثناء التحليل والصدمة ثم واصل الإنعاش فوراً.'
       ]
     },
     {
-      id: 'sec_chem', icon: '🧪',
-      fr: { title: 'Projection / Brûlure Chimique', sub: 'Peau, Yeux ou Inhalation vapeurs' },
-      ar: { title: 'حروق أو إصابة بالمواد الكيميائية', sub: 'الجلد، العينين، أو استنشاق الأبخرة' },
-      svg: `<svg viewBox="0 0 280 90" width="100%" height="90" style="background:#eff6ff;border-radius:10px;border:1px solid #bfdbfe;">
-        <rect x="10" y="15" width="80" height="60" rx="8" fill="#dbeafe" stroke="#2563eb"/>
-        <text x="50" y="38" text-anchor="middle" font-size="18">🚿</text>
-        <text x="50" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af">RINCER 15 MIN</text>
-        <text x="50" y="67" text-anchor="middle" font-size="8" fill="#1e3a8a">Eau tempérée</text>
-        <rect x="100" y="15" width="80" height="60" rx="8" fill="#fef3c7" stroke="#d97706"/>
-        <text x="140" y="38" text-anchor="middle" font-size="18">👕</text>
-        <text x="140" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">ÔTER HABITS</text>
-        <text x="140" y="67" text-anchor="middle" font-size="8" fill="#78350f">Sous la douche</text>
-        <rect x="190" y="15" width="80" height="60" rx="8" fill="#dcfce7" stroke="#16a34a"/>
-        <text x="230" y="38" text-anchor="middle" font-size="18">📄</text>
-        <text x="230" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">PRENDRE FDS</text>
-        <text x="230" y="67" text-anchor="middle" font-size="8" fill="#14532d">Pour le médecin</text>
+      id: 'sec_pls', icon: '🛌',
+      fr: { title: 'Inconscient qui Respire — PLS', sub: 'Position Latérale de Sécurité en 4 gestes exacts' },
+      ar: { title: 'فاقد للوعي ويتنفس — الوضعية الجانبية PLS', sub: '4 خطوات دقيقة لمنع الاختناق باللسان أو القيء' },
+      svg: `<svg viewBox="0 0 360 125" width="100%" height="125" style="background:#eff6ff;border-radius:10px;border:1px solid #bfdbfe;">
+        <rect x="6" y="8" width="83" height="108" rx="8" fill="#fff" stroke="#93c5fd"/>
+        <text x="47" y="22" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#1e40af">1. BRAS À 90°</text>
+        <line x1="25" y1="55" x2="72" y2="55" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round"/>
+        <line x1="38" y1="55" x2="38" y2="35" stroke="#1d4ed8" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="20" cy="55" r="7" fill="#fde68a" stroke="#b45309"/>
+        <text x="47" y="95" text-anchor="middle" font-size="7.5" fill="#334155">Bras proche à</text>
+        <text x="47" y="106" text-anchor="middle" font-size="7.5" fill="#334155">angle droit</text>
+
+        <rect x="94" y="8" width="83" height="108" rx="8" fill="#fff" stroke="#93c5fd"/>
+        <text x="135" y="22" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#1e40af">2. MAIN / JOUE</text>
+        <circle cx="115" cy="55" r="8" fill="#fde68a" stroke="#b45309"/>
+        <path d="M148 58 Q132 45 121 53" fill="none" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>
+        <text x="135" y="95" text-anchor="middle" font-size="7.5" fill="#334155">Dos de l\'autre</text>
+        <text x="135" y="106" text-anchor="middle" font-size="7.5" fill="#334155">main sur la joue</text>
+
+        <rect x="182" y="8" width="83" height="108" rx="8" fill="#fff" stroke="#93c5fd"/>
+        <text x="223" y="22" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#1e40af">3. GENOU PLIÉ</text>
+        <line x1="195" y1="62" x2="225" y2="62" stroke="#1d4ed8" stroke-width="5"/>
+        <polyline points="225,62 238,42 250,62" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round"/>
+        <text x="223" y="95" text-anchor="middle" font-size="7.5" fill="#334155">Plier jambe</text>
+        <text x="223" y="106" text-anchor="middle" font-size="7.5" fill="#334155">opposée, pied sol</text>
+
+        <rect x="270" y="8" width="83" height="108" rx="8" fill="#dcfce7" stroke="#4ade80"/>
+        <text x="311" y="22" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#166534">4. BASCULER</text>
+        <ellipse cx="311" cy="58" rx="22" ry="11" fill="#86efac" stroke="#16a34a" stroke-width="2"/>
+        <circle cx="286" cy="58" r="7" fill="#fde68a" stroke="#b45309"/>
+        <path d="M311 40 A18 18 0 0 1 328 52" fill="none" stroke="#166534" stroke-width="2.5"/>
+        <text x="311" y="95" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#166534">Bouche vers bas</text>
+        <text x="311" y="106" text-anchor="middle" font-size="7.5" fill="#14532d">Surveiller resp.</text>
       </svg>`,
       stepsFr: [
-        '1. YEUX : Rincer immédiatement au rince-œil pendant AU MOINS 15 minutes en maintenant les paupières ouvertes (éviter que l\'eau coule dans l\'œil sain).',
-        '2. PEAU : Déshabiller la victime SOUS la douche de sécurité (avec gants de protection pour le secouriste) et rincer 15–20 minutes.',
-        '3. INGESTION : NE JAMAIS faire vomir et ne rien faire boire !',
-        '4. INHALATION : Sortir immédiatement à l\'air frais, desserrer le col, mettre en PLS si inconscient.',
-        '5. TOUJOURS joindre la FDS (Fiche de Données de Sécurité) du produit pour les secours.'
+        '1. QUAND FAIRE LA PLS ? Uniquement si la victime est inconsciente MAIS respire normalement (et sans suspicion de traumatisme cervical grave).',
+        '2. PRÉPARATION : Retirer les lunettes, allonger les deux jambes côte à côte. Placer le bras de la victime le plus proche de vous à angle droit (90°), paume vers le haut.',
+        '3. SAISIR L\'AUTRE BRAS : Prendre l\'autre main de la victime et placer le dos de sa main contre sa joue (côté de vous), en la maintenant.',
+        '4. PLIER LA JAMBE OPPOSÉE : Attraper le creux du genou opposé (jambe la plus éloignée) et lever le genou tout en gardant le pied à plat au sol.',
+        '5. BASCULER DOUCEMENT : Tirer sur le genou plié pour faire pivoter le corps d\'un bloc vers vous jusqu\'à ce que le genou touche le sol.',
+        '6. STABILISER & OUVRIR LA BOUCHE : Retirer doucement votre main de sous la joue, ajuster la jambe pliée à 90° pour stabiliser, basculer légèrement la tête en arrière et ouvrir la bouche vers le sol (évacue salive/vomissements). Couvrir et surveiller la respiration.'
       ],
       stepsAr: [
-        '1. العينين : الغسل الفوري في مغسل العينين لمدة 15 دقيقة على الأقل مع فتح الجفنين (وتجنب سيلان الماء نحو العين السليمة).',
-        '2. الجلد : نزع الملابس الملوثة تحت دوش الطوارئ مع غسل الجلد بالماء 15 إلى 20 دقيقة (مع ارتداء المسعف للقفازات).',
-        '3. الابتلاع : يُمنع منعاً كلياً إجبار المصاب على التقيؤ أو شرب الماء/الحليب!',
-        '4. الاستنشاق : إخراج المصاب فوراً للهواء الطلق وفك الياقة.',
-        '5. إرسال بطاقة المادة (FDS) مع المصاب إلى الطبيب.'
+        '1. متى نطبق PLS ؟ فقط إذا كان المصاب فاقداً للوعي ولكنه يتنفس بشكل طبيعي (وبدون اشتباه كسر في العمود الفقري).',
+        '2. التهيئة : انزع النظارات، مدد الساقين، وضع الذراع الأقرب إليك بزاوية قائمة (90°) مع توجيه راحة اليد للأعلى.',
+        '3. تثبيت اليد الثانية : خذ اليد الأخرى للمصاب وضع ظهرها على خده (من جهتك) وأمسكها بلطف.',
+        '4. ثني الركبة البعيدة : أمسك خلف الركبة الأبعد عنك وارفعها مع إبقاء القدم ملامسة للأرض.',
+        '5. التدوير بلطف : اسحب الركبة المثنية نحوك لتدوير الجسم كقطعة واحدة حتى تلامس الركبة الأرض.',
+        '6. التثبيت وفتح الفم : اسحب يدك برفق من تحت الخد، عدّل الساق المثنية بزاوية 90°، وأمل الرأس قليلاً للخلف مع توجيه الفم نحو الأسفل (لمنع الاختناق باللعاب أو القيء). غطِّ المصاب وراقب تنفسه حتى وصول الإسعاف.'
+      ]
+    },
+    {
+      id: 'sec_garrot', icon: '🩸',
+      fr: { title: 'Hémorragie Externe & Garrot', sub: 'Compression directe → Garrot (quand & comment)' },
+      ar: { title: 'النزيف الخارجي والـ Garrot (الرباط)', sub: 'الضغط المباشر ← متى وكيف نضع الـ Garrot بالتفصيل' },
+      svg: `<svg viewBox="0 0 360 125" width="100%" height="125" style="background:#fef2f2;border-radius:10px;border:1px solid #fecaca;">
+        <rect x="6" y="8" width="110" height="108" rx="8" fill="#fff" stroke="#fca5a5"/>
+        <text x="61" y="22" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#991b1b">1. COMPRESSION</text>
+        <rect x="24" y="58" width="74" height="16" rx="6" fill="#fed7aa" stroke="#ea580c"/>
+        <rect x="48" y="50" width="26" height="12" rx="3" fill="#fff" stroke="#dc2626" stroke-width="2"/>
+        <path d="M61 32 L61 48" stroke="#dc2626" stroke-width="3.5"/>
+        <text x="61" y="92" text-anchor="middle" font-size="7.5" fill="#334155">Linge propre + gants</text>
+        <text x="61" y="104" text-anchor="middle" font-size="7.5" fill="#334155">Appui fort &amp; continu</text>
+
+        <rect x="125" y="8" width="110" height="108" rx="8" fill="#fff" stroke="#fca5a5"/>
+        <text x="180" y="22" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#991b1b">2. SI ÉCHEC → GARROT</text>
+        <rect x="140" y="58" width="80" height="16" rx="6" fill="#fed7aa" stroke="#ea580c"/>
+        <rect x="155" y="55" width="10" height="22" rx="2" fill="#1e293b"/>
+        <circle cx="195" cy="66" r="5" fill="#dc2626"/>
+        <text x="160" y="47" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#1e293b">5-7 cm</text>
+        <text x="180" y="92" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#991b1b">AU-DESSUS plaie</text>
+        <text x="180" y="104" text-anchor="middle" font-size="7.5" fill="#334155">Jamais sur articulation!</text>
+
+        <rect x="244" y="8" width="110" height="108" rx="8" fill="#fef3c7" stroke="#f59e0b"/>
+        <text x="299" y="22" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#92400e">3. NOTER L\'HEURE</text>
+        <circle cx="299" cy="54" r="18" fill="#fff" stroke="#d97706" stroke-width="2"/>
+        <line x1="299" y1="54" x2="299" y2="42" stroke="#92400e" stroke-width="2"/>
+        <line x1="299" y1="54" x2="309" y2="54" stroke="#92400e" stroke-width="2"/>
+        <text x="299" y="92" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#92400e">Écrire HH:MM exacte</text>
+        <text x="299" y="104" text-anchor="middle" font-size="7.5" fill="#78350f">NE JAMAIS DESSERRER</text>
+      </svg>`,
+      stepsFr: [
+        '1. TOUJOURS COMMENCER PAR LA COMPRESSION DIRECTE : Mettre des gants, appuyer fortement sur la plaie avec un linge propre ou compresse stérile, allonger la victime.',
+        '2. QUAND POSER UN GARROT ? Uniquement si : (a) la compression directe est impossible ou inefficace (le sang continue de gicler), (b) membre arraché/amputé, ou (c) sauveteur seul face à plusieurs victimes.',
+        '3. OÙ POSER LE GARROT ? Entre la plaie et le cœur, à 5–7 cm AU-DESSUS de la plaie (jamais sur une articulation : coude/genou !). Utiliser un garrot tourniquet ou lien large (≥ 4 cm, jamais de fil de fer/corde fine).',
+        '4. SERRAGE : Serrer jusqu\'à ce que le saignement s\'arrête complètement, puis bloquer le tourniquet/nœud.',
+        '5. HEURE OBLIGATOIRE : Noter immédiatement l\'heure exacte de pose (ex: 14h22) sur le front de la victime ou sur le garrot. NE JAMAIS desserrer un garrot vous-même — seul le médecin le fera !',
+        '6. CORPS ÉTRANGER : Si un morceau de métal/lame est planté dans la plaie, NE JAMAIS le retirer (risque d\'hémorragie mortelle) : comprimer autour avec des compresses.'
+      ],
+      stepsAr: [
+        '1. ابدأ دائماً بالضغط المباشر : ارتدِ قفازات، اضغط بقوة وبشكل متواصل على الجرح بقماش نظيف أو ضمادة معقمة، ومدد المصاب على ظهره.',
+        '2. متى نضع الـ Garrot (الرباط الضاغط) ؟ فقط إذا: (أ) فشل الضغط المباشر واستمر تدفق الدم بقوة، (ب) في حالة بتر عضو، أو (ج) إذا اضطر المسعف لترك المصاب لطلب النجدة.',
+        '3. أين يُوضع الـ Garrot ؟ بين الجرح والقلب، على مسافة 5 إلى 7 سم فوق الجرح (ممنوع وضعه فوق مفصل كالمرفق أو الركبة!). استعمل رباطاً عريضاً (أكثر من 4 سم، ممنوع السلك أو الخيط الرفيع).',
+        '4. الشد : شدّ الرباط حتى يتوقف النزيف نهائياً ثم ثبّته.',
+        '5. تسجيل الساعة إجباري : اكتب فوراً الساعة الدقيقة لوضع الـ Garrot (مثلاً 14:22) على جبين المصاب أو على الرباط. ممنوع منعاً كلياً فك الـ Garrot بنفسك — الطبيب وحده يفعل ذلك!',
+        '6. جسم مغروس : إذا كان هناك معدن أو شفرة مغروسة في الجرح، لا تنزعها أبداً! اضغط حولها لتثبيتها.'
+      ]
+    },
+    {
+      id: 'sec_hem_int', icon: '🩺',
+      fr: { title: 'Hémorragie Interne (Choc Violent)', sub: 'Écrasement, choc abdomen/thorax sans plaie visible' },
+      ar: { title: 'النزيف الداخلي (صدمة عنيفة)', sub: 'انضغاط أو ضربة قوية للبطن/الصدر بدون جرح ظاهر' },
+      svg: `<svg viewBox="0 0 360 110" width="100%" height="110" style="background:#fff7ed;border-radius:10px;border:1px solid #fed7aa;">
+        <rect x="8" y="10" width="165" height="90" rx="8" fill="#fff" stroke="#fb923c"/>
+        <text x="90" y="25" text-anchor="middle" font-size="9" font-weight="bold" fill="#9a3412">SIGNES D\'ALERTE</text>
+        <text x="90" y="44" text-anchor="middle" font-size="8" fill="#334155">• Pâleur extrême + sueurs froides</text>
+        <text x="90" y="59" text-anchor="middle" font-size="8" fill="#334155">• Pouls rapide &amp; faible, vertiges</text>
+        <text x="90" y="74" text-anchor="middle" font-size="8" fill="#334155">• Soif intense, ventre dur/douloureux</text>
+        <text x="90" y="89" text-anchor="middle" font-size="8" font-weight="bold" fill="#dc2626">• Crachat/vomissement de sang</text>
+
+        <rect x="185" y="10" width="167" height="90" rx="8" fill="#fff" stroke="#fb923c"/>
+        <text x="268" y="25" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">CONDUITE À TENIR</text>
+        <text x="268" y="45" text-anchor="middle" font-size="8" fill="#334155">1. Allonger à plat + couvrir</text>
+        <text x="268" y="61" text-anchor="middle" font-size="8" fill="#334155">2. Surélever jambes (si conscient)</text>
+        <text x="268" y="77" text-anchor="middle" font-size="8" font-weight="bold" fill="#dc2626">3. RIEN À BOIRE / MANGER !</text>
+        <text x="268" y="91" text-anchor="middle" font-size="8" fill="#1e40af">4. Évacuation urgente (15)</text>
+      </svg>`,
+      stepsFr: [
+        '1. RECONNAÎTRE : Après un choc violent (bobine, chariot, chute), surveiller pâleur, lèvres blanches, sueurs froides, pouls rapide, soif intense, douleur abdominale.',
+        '2. POSITION : Allonger immédiatement la victime à plat sur le dos. Si consciente et sans trauma tête/thorax, surélever légèrement les jambes (20–30 cm).',
+        '3. PROTÉGER DU FROID : Couvrir avec une couverture (un blessé qui saigne intérieurement se refroidit vite).',
+        '4. INTERDICTION ABSOLUE : Ne JAMAIS donner à boire ni à manger (même s\'il réclame de l\'eau — risque chirurgical et étouffement).',
+        '5. URGENCE 15 : Appeler les secours médicaux immédiatement (seul un hôpital peut stopper une hémorragie interne).'
+      ],
+      stepsAr: [
+        '1. علامات الخطر : بعد صدمة قوية (بكرة، رافعة، سقوط)، راقب الشحوب الشديد، العرق البارد، تسارع النبض، العطش الشديد، أو ألم/تصلب في البطن.',
+        '2. الوضعية : مدد المصاب فوراً على ظهره. إذا كان واعياً وبدون إصابة في الرأس أو الصدر، ارفع ساقيه قليلاً (20–30 سم).',
+        '3. التدفئة : غطِّ المصاب ببطانية لحمايته من البرد.',
+        '4. ممنوع منعاً كلياً : لا تعطهِ لا ماء ولا طعام مهما طلب ذلك (يمنع بسبب الجراحة الطارئة وخطر الاختناق).',
+        '5. استعجال طبي (15) : النزيف الداخلي يتطلب نقلاً مستعجلاً للمستشفى فوراً.'
+      ]
+    },
+    {
+      id: 'sec_fracture', icon: '🦴',
+      fr: { title: 'Fracture, Écrasement & Chute', sub: 'Immobilisation membre & protection colonne' },
+      ar: { title: 'الكسور، الانضغاط والسقوط من علو', sub: 'تثبيت الطرف المكسور وحماية العمود الفقري' },
+      svg: `<svg viewBox="0 0 360 115" width="100%" height="115" style="background:#f0fdf4;border-radius:10px;border:1px solid #bbf7d0;">
+        <rect x="8" y="10" width="166" height="95" rx="8" fill="#fff" stroke="#86efac"/>
+        <text x="91" y="25" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">MEMBRE (BRAS / JAMBE)</text>
+        <rect x="26" y="48" width="130" height="14" rx="5" fill="#fed7aa" stroke="#ea580c"/>
+        <line x1="78" y1="45" x2="86" y2="65" stroke="#dc2626" stroke-width="2.5"/>
+        <rect x="24" y="64" width="134" height="8" rx="3" fill="#94a3b8"/>
+        <text x="91" y="85" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#166534">Immobiliser dessus + dessous</text>
+        <text x="91" y="96" text-anchor="middle" font-size="7.5" fill="#dc2626">NE JAMAIS réaligner l\'os !</text>
+
+        <rect x="184" y="10" width="168" height="95" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+        <text x="268" y="25" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">CHUTE / DOS / NUQUE</text>
+        <circle cx="222" cy="55" r="9" fill="#fde68a" stroke="#b45309"/>
+        <rect x="234" y="48" width="70" height="15" rx="5" fill="#93c5fd" stroke="#1d4ed8"/>
+        <line x1="214" y1="44" x2="214" y2="66" stroke="#dc2626" stroke-width="3"/>
+        <text x="268" y="85" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#991b1b">NE PAS DÉPLACER !</text>
+        <text x="268" y="96" text-anchor="middle" font-size="7.5" fill="#334155">Maintenir tête dans l\'axe</text>
+      </svg>`,
+      stepsFr: [
+        '1. NE JAMAIS REDRESSER : Ne jamais tenter de remettre un os déformé en place ou de tirer sur le membre.',
+        '2. IMMOBILISER : Bloquer les articulations AU-DESSUS et AU-DESSOUS de la fracture (ex: écharpe triangulaire pour le bras/avant-bras, attelle rembourrée pour la jambe). Retirer bagues/montre avant le gonflement.',
+        '3. FRACTURE OUVERTE (os visible) : Couvrir avec une compresse stérile sans appuyer sur l\'os, ne pas laver l\'os.',
+        '4. CHUTE DE HAUTEUR / DOS / COU : Ne JAMAIS déplacer, asseoir ou tourner la victime (risque de paralysie définitive). Maintenir la tête droite dans l\'axe du corps avec les deux mains jusqu\'aux secours.'
+      ],
+      stepsAr: [
+        '1. ممنوع التعديل : لا تحاول أبداً إرجاع عظم مكسور إلى مكانه أو شد الطرف المصاب.',
+        '2. التثبيت (Immobilisation) : ثبّت المفصلين فوق وتحت مكان الكسر (وشاح للذراع، جبيرة مبطنة للساق). انزع الخواتم والساعة فوراً قبل الانتفاخ.',
+        '3. الكسر المفتوح (ظهور العظم) : غطِّ الجرح بضمادة معقمة دون الضغط على العظم ولا تغسل العظم.',
+        '4. السقوط من علو / الظهر / الرقبة : ممنوع تحريك أو إجلاس المصاب بتاتاً (خطر شلل دائم). ثبّت الرأس بكلتا يديك في محور الجسم حتى وصول الإسعاف.'
+      ]
+    },
+    {
+      id: 'sec_amput', icon: '🖐️',
+      fr: { title: 'Amputation / Section de Doigt', sub: 'Préservation du membre pour réimplantation' },
+      ar: { title: 'بتر أو قطع إصبع (آلة دوارة)', sub: 'طريقة حفظ الإصبع المقطوع لإمكانية إعادته جراحياً' },
+      svg: `<svg viewBox="0 0 360 110" width="100%" height="110" style="background:#fef2f2;border-radius:10px;border:1px solid #fecaca;">
+        <rect x="8" y="10" width="110" height="90" rx="8" fill="#fff" stroke="#fca5a5"/>
+        <text x="63" y="25" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#991b1b">1. COMP. + SURÉLEVER</text>
+        <text x="63" y="52" text-anchor="middle" font-size="22">✋</text>
+        <text x="63" y="80" text-anchor="middle" font-size="7.5" fill="#334155">Compresse stérile sur</text>
+        <text x="63" y="92" text-anchor="middle" font-size="7.5" fill="#334155">la main + bras levé</text>
+
+        <rect x="125" y="10" width="110" height="90" rx="8" fill="#fff" stroke="#93c5fd"/>
+        <text x="180" y="25" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#1e40af">2. SAC ÉTANCHE</text>
+        <rect x="155" y="36" width="50" height="40" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-dasharray="3,2"/>
+        <text x="180" y="62" text-anchor="middle" font-size="16">🩹</text>
+        <text x="180" y="92" text-anchor="middle" font-size="7.5" fill="#334155">Compresse humide</text>
+
+        <rect x="242" y="10" width="110" height="90" rx="8" fill="#ecfeff" stroke="#06b6d4"/>
+        <text x="297" y="25" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0e7490">3. SUR GLACE (PAS DEDANS)</text>
+        <text x="297" y="58" text-anchor="middle" font-size="22">🧊</text>
+        <text x="297" y="80" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#dc2626">JAMAIS contact direct</text>
+        <text x="297" y="92" text-anchor="middle" font-size="7.5" fill="#0e7490">avec la glace !</text>
+      </svg>`,
+      stepsFr: [
+        '1. STOPPER LA MACHINE & SÉCURISER : Arrêt d\'urgence immédiat avant de récupérer le fragment.',
+        '2. SOIGNER LA VICTIME D\'ABORD : Comprimer le moignon avec une compresse stérile propre et surélever la main au-dessus du cœur (garrot uniquement si hémorragie incontrôlable).',
+        '3. CONDITIONNER LE DOIGT SECTIONNÉ : Envelopper le fragment dans une compresse stérile légèrement humidifiée au sérum physiologique, puis le mettre dans un sac plastique propre et étanche.',
+        '4. REFROIDIR SANS GELER : Placer ce sac fermé dans un deuxième sac contenant de l\'eau froide + glaçons. NE JAMAIS mettre le doigt directement au contact de la glace (brûlure par le gel = réimplantation impossible) !'
+      ],
+      stepsAr: [
+        '1. أوقف الآلة فوراً : اضغط على زر التوقف الاستعجالي قبل أخذ الجزء المقطوع.',
+        '2. إسعاف المصاب أولاً : اضغط على مكان الجرح بضمادة معقمة وارفع اليد فوق مستوى القلب.',
+        '3. حفظ الإصبع المقطوع : لف الإصبع في ضمادة معقمة مبللة قليلاً بالماء الفيزيولوجي (Sérum)، ثم ضعه داخل كيس بلاستيكي نظيف ومحكم الإغلاق.',
+        '4. التبريد بدون تجميد : ضع هذا الكيس المغلق داخل كيس ثانٍ به ماء بارد ومكعبات ثلج. ممنوع وضع الإصبع مباشرة فوق الثلج (يحرق الأنسجة ويمنع إعادة زراعته)!'
+      ]
+    },
+    {
+      id: 'sec_brul_th', icon: '🔥',
+      fr: { title: 'Brûlure Thermique (Règle 15-15-15)', sub: 'Câble chaud, vapeur, métal ou flamme' },
+      ar: { title: 'الحروق الحرارية (قاعدة 15-15-15)', sub: 'كابل ساخن، بخار، معدن منصهر أو لهب' },
+      svg: `<svg viewBox="0 0 360 110" width="100%" height="110" style="background:#fff7ed;border-radius:10px;border:1px solid #fed7aa;">
+        <rect x="8" y="10" width="110" height="90" rx="8" fill="#dbeafe" stroke="#3b82f6"/>
+        <text x="63" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af">RÈGLE 15-15-15</text>
+        <text x="63" y="50" text-anchor="middle" font-size="20">🚿</text>
+        <text x="63" y="72" text-anchor="middle" font-size="8" font-weight="bold" fill="#1e3a8a">Eau tempérée ~15°C</text>
+        <text x="63" y="84" text-anchor="middle" font-size="8" fill="#1e3a8a">15 min | à 15 cm</text>
+
+        <rect x="125" y="10" width="110" height="90" rx="8" fill="#fff" stroke="#fdba74"/>
+        <text x="180" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#9a3412">VÊTEMENTS &amp; BIJOUX</text>
+        <text x="180" y="55" text-anchor="middle" font-size="8" fill="#334155">Retirer bagues/montre</text>
+        <text x="180" y="72" text-anchor="middle" font-size="8" font-weight="bold" fill="#dc2626">NE PAS arracher</text>
+        <text x="180" y="84" text-anchor="middle" font-size="8" fill="#334155">vêtement collé à peau</text>
+
+        <rect x="242" y="10" width="110" height="90" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+        <text x="297" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">🚫 INTERDITS</text>
+        <text x="297" y="52" text-anchor="middle" font-size="8" fill="#991b1b">• Pas de beurre / huile</text>
+        <text x="297" y="67" text-anchor="middle" font-size="8" fill="#991b1b">• Pas de dentifrice</text>
+        <text x="297" y="82" text-anchor="middle" font-size="8" fill="#991b1b">• Ne pas percer cloques</text>
+      </svg>`,
+      stepsFr: [
+        '1. REFROIDIR IMMÉDIATEMENT (15-15-15) : Faire ruisseler de l\'eau tempérée (15°C — pas glacée !) à 15 cm au-dessus de la brûlure pendant au moins 15 minutes.',
+        '2. BIJOUX & VÊTEMENTS : Retirer bagues, bracelets et montre pendant le refroidissement. Retirer les vêtements NON collés à la peau.',
+        '3. NE JAMAIS ARRACHER un vêtement ou plastique/gaine fondu collé à la peau.',
+        '4. INTERDITS : Ne jamais appliquer beurre, huile, dentifrice, café ou glace ; ne jamais percer les cloques.',
+        '5. PROTÉGER : Couvrir avec un linge propre stérile ou film alimentaire propre sans serrer.'
+      ],
+      stepsAr: [
+        '1. التبريد الفوري (قاعدة 15-15-15) : مرر ماءً فاتراً (~15 درجة، وليس مثلجاً) من ارتفاع 15 سم فوق الحرق لمدة لا تقل عن 15 دقيقة.',
+        '2. الخواتم والملابس : انزع الخواتم والساعة أثناء التبريد. انزع الملابس غير الملتصقة بالجلد فقط.',
+        '3. ممنوع نزع أي لباس أو بلاستيك ذائب ملتصق بالجلد.',
+        '4. ممنوعات قاطعة : لا تضع أبداً الزيت أو الزبدة أو معجون الأسنان أو القهوة أو الثلج، ولا تثقب الفقاعات.',
+        '5. التغطية : غطِّ الحرق بضمادة معقمة أو قماش نظيف دون شد.'
+      ]
+    },
+    {
+      id: 'sec_etouff', icon: '😮',
+      fr: { title: 'Étouffement (Obstruction Totale)', sub: '5 claques dans le dos + 5 compressions Heimlich' },
+      ar: { title: 'الاختناق بابتلاع جسم (الغصّة)', sub: '5 ضربات بين الكتفين + 5 ضغطات البطن (Heimlich)' },
+      svg: `<svg viewBox="0 0 360 115" width="100%" height="115" style="background:#fefce8;border-radius:10px;border:1px solid #fde047;">
+        <rect x="8" y="10" width="166" height="95" rx="8" fill="#fff" stroke="#facc15"/>
+        <text x="91" y="25" text-anchor="middle" font-size="9" font-weight="bold" fill="#854d0e">1. 5 CLAQUES AU DOS</text>
+        <circle cx="70" cy="48" r="8" fill="#fde68a" stroke="#b45309"/>
+        <line x1="74" y1="56" x2="88" y2="82" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+        <path d="M106 48 L88 60" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>
+        <text x="91" y="96" text-anchor="middle" font-size="7.5" fill="#334155">Pencher en avant, entre omoplates</text>
+
+        <rect x="184" y="10" width="168" height="95" rx="8" fill="#fff" stroke="#facc15"/>
+        <text x="268" y="25" text-anchor="middle" font-size="9" font-weight="bold" fill="#854d0e">2. 5 HEIMLICH (VENTRE)</text>
+        <line x1="255" y1="45" x2="255" y2="82" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="255" cy="37" r="7" fill="#fde68a" stroke="#b45309"/>
+        <path d="M276 66 L260 66 L260 56" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+        <text x="268" y="96" text-anchor="middle" font-size="7.5" fill="#334155">Poing au creux estomac (vers haut)</text>
+      </svg>`,
+      stepsFr: [
+        '1. RECONNAÎTRE : La victime ne peut plus parler, ne tousse plus et porte les mains à sa gorge (obstruction totale). Si elle tousse encore, l\'encourager à tousser sans taper dans le dos !',
+        '2. 5 CLAQUES VIGOUREUSES DANS LE DOS : Pencher la victime en avant, soutenir sa poitrine d\'une main et donner jusqu\'à 5 claques franches avec le talon de la main entre les deux omoplates.',
+        '3. 5 COMPRESSIONS ABDOMINALES (HEIMLICH) : Si inefficace, se placer derrière, mettre un poing fermé juste au-dessus du nombril (sous le sternum), l\'autre main par-dessus, et tirer sèchement vers l\'intérieur et vers le haut (en « J »).',
+        '4. ALTERNER 5 claques / 5 compressions jusqu\'à expulsion. Si la victime perd connaissance → allonger et démarrer la RCP.'
+      ],
+      stepsAr: [
+        '1. علامات الاختناق الكامل : لا يستطيع الكلام أو السعال ويضع يديه على حلقه. (إذا كان يسعل بقوة، شجعه على السعال ولا تضربه على ظهره!).',
+        '2. 5 ضربات قوية على الظهر : أمِل المصاب للأمام، اسند صدره بيد، واضرب بكعب اليد الأخرى 5 ضربات متتالية بين لوحي الكتف.',
+        '3. 5 ضغطات على البطن (Heimlich) : قف خلفه، ضع قبضة يد فوق السرة مباشرة وأمسكها باليد الأخرى، ثم اضغط بقوة للداخل وللأعلى.',
+        '4. كرّر 5 ضربات / 5 ضغطات بالتناوب حتى خروج الجسم. إذا فقد الوعي، مدده وابدأ الإنعاش القلبي (RCP).'
+      ]
+    },
+    {
+      id: 'sec_elec', icon: '⚡',
+      fr: { title: 'Électrisation / Électrocution', sub: 'Protocole PAS : Couper → Alerter → Secourir' },
+      ar: { title: 'الصعقة الكهربائية (Électrisation)', sub: 'بروتوكول PAS : قطع التيار ← التبليغ ← الإسعاف' },
+      svg: `<svg viewBox="0 0 360 105" width="100%" height="105" style="background:#fef2f2;border-radius:10px;border:1px solid #fecaca;">
+        <rect x="8" y="10" width="110" height="85" rx="8" fill="#fee2e2" stroke="#dc2626"/>
+        <text x="63" y="34" text-anchor="middle" font-size="20">🔌</text>
+        <text x="63" y="54" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">1. COUPER COURANT</text>
+        <text x="63" y="69" text-anchor="middle" font-size="7.5" fill="#7f1d1d">Ne JAMAIS toucher</text>
+        <text x="63" y="81" text-anchor="middle" font-size="7.5" fill="#7f1d1d">à main nue !</text>
+
+        <rect x="125" y="10" width="110" height="85" rx="8" fill="#fef3c7" stroke="#d97706"/>
+        <text x="180" y="34" text-anchor="middle" font-size="20">📞</text>
+        <text x="180" y="54" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">2. ALERTER</text>
+        <text x="180" y="69" text-anchor="middle" font-size="7.5" fill="#78350f">0660115849 / 8029</text>
+        <text x="180" y="81" text-anchor="middle" font-size="7.5" fill="#78350f">Protection Civile 15</text>
+
+        <rect x="242" y="10" width="110" height="85" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+        <text x="297" y="34" text-anchor="middle" font-size="20">🫀</text>
+        <text x="297" y="54" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">3. RCP / PLS</text>
+        <text x="297" y="69" text-anchor="middle" font-size="7.5" fill="#14532d">ECG obligatoire</text>
+        <text x="297" y="81" text-anchor="middle" font-size="7.5" fill="#14532d">même si conscient</text>
+      </svg>`,
+      stepsFr: [
+        '1. PROTÉGER : Ne JAMAIS toucher la victime à main nue ! Couper le disjoncteur/sectionneur ou écarter le fil avec une perche isolante/bois sec. En Haute Tension (HTA), garder ≥ 5 m jusqu\'à coupure confirmée.',
+        '2. ALERTER : Sécurité IMACAB (0660115849), Infirmerie (8029) et Protection Civile (15).',
+        '3. ÉVALUER & SECOURIR : Si inconscient qui respire → PLS. Si ne respire pas → RCP (30:2) + DAE.',
+        '4. SURVEILLER : Même si la victime semble aller bien, évacuation médicale OBLIGATOIRE (risque de troubles cardiaques retardés jusqu\'à 24h).'
+      ],
+      stepsAr: [
+        '1. الحماية : ممنوع لمس المصاب بيد عارية! اقطع التيار من القاطع أو أبعد السلك بعصا عازلة/خشب جاف. في التوتر العالي ابتعد 5 أمتار على الأقل.',
+        '2. التبليغ : أمن IMACAB (0660115849)، التمريض (8029) والوقاية المدنية (15).',
+        '3. التقييم والإسعاف : إذا تنفس وهو فاقد الوعي ← PLS. إذا لم يتنفس ← الإنعاش القلبي RCP + DAE.',
+        '4. المراقبة : نقل طبي إجباري حتى لو بدا المصاب بخير (خطر اضطراب نبض القلب المتأخر).'
+      ]
+    },
+    {
+      id: 'sec_chim', icon: '🧪',
+      fr: { title: 'Projection / Brûlure Chimique', sub: 'Lavage abondant 15–20 min + FDS' },
+      ar: { title: 'رش أو حرق كيميائي (عين / جلد)', sub: 'غسل غزير 15–20 دقيقة + بطاقة FDS' },
+      svg: `<svg viewBox="0 0 360 105" width="100%" height="105" style="background:#ecfeff;border-radius:10px;border:1px solid #a5f3fc;">
+        <rect x="8" y="10" width="110" height="85" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="63" y="34" text-anchor="middle" font-size="20">👁️</text>
+        <text x="63" y="54" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af">1. YEUX ≥ 15 MIN</text>
+        <text x="63" y="69" text-anchor="middle" font-size="7.5" fill="#1e3a8a">Rince-œil, paupières</text>
+        <text x="63" y="81" text-anchor="middle" font-size="7.5" fill="#1e3a8a">ouvertes (nez → tempe)</text>
+
+        <rect x="125" y="10" width="110" height="85" rx="8" fill="#fef3c7" stroke="#d97706"/>
+        <text x="180" y="34" text-anchor="middle" font-size="20">🚿</text>
+        <text x="180" y="54" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">2. DOUCHE 20 MIN</text>
+        <text x="180" y="69" text-anchor="middle" font-size="7.5" fill="#78350f">Ôter vêtements sous</text>
+        <text x="180" y="81" text-anchor="middle" font-size="7.5" fill="#78350f">l\'eau (avec gants)</text>
+
+        <rect x="242" y="10" width="110" height="85" rx="8" fill="#fee2e2" stroke="#dc2626"/>
+        <text x="297" y="34" text-anchor="middle" font-size="20">🚫</text>
+        <text x="297" y="54" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">3. SI INGESTION</text>
+        <text x="297" y="69" text-anchor="middle" font-size="7.5" fill="#7f1d1d">NE PAS faire vomir</text>
+        <text x="297" y="81" text-anchor="middle" font-size="7.5" fill="#7f1d1d">Joindre la FDS !</text>
+      </svg>`,
+      stepsFr: [
+        '1. YEUX : Rincer immédiatement au rince-œil pendant ≥ 15 minutes en maintenant les paupières ouvertes (jet doux de l\'intérieur vers l\'extérieur pour ne pas contaminer l\'autre œil).',
+        '2. PEAU : Douche de sécurité 15 à 20 minutes en retirant les vêtements et chaussures contaminés sous l\'eau (secouriste ganté).',
+        '3. INGESTION : NE JAMAIS faire vomir et NE JAMAIS faire boire !',
+        '4. INHALATION : Sortir à l\'air frais, desserrer le col, PLS si inconscient.',
+        '5. Toujours remettre la FDS du produit aux secours.'
+      ],
+      stepsAr: [
+        '1. العينان : غسل فوري في مغسل العينين 15 دقيقة على الأقل مع فتح الجفنين (من جهة الأنف نحو الخارج).',
+        '2. الجلد : دوش الطوارئ 15–20 دقيقة مع نزع الملابس الملوثة تحت الماء.',
+        '3. الابتلاع : ممنوع التقيؤ أو شرب الماء/الحليب!',
+        '4. الاستنشاق : الإخراج للهواء الطلق فوراً.',
+        '5. إرسال بطاقة المادة (FDS) مع المصاب.'
+      ]
+    },
+    {
+      id: 'sec_plaie', icon: '🩹',
+      fr: { title: 'Plaie Simple & Corps Étranger', sub: 'Désinfection Bétadine / Madécassol (Soins sur place)' },
+      ar: { title: 'الجروح البسيطة والأجسام المغروسة', sub: 'التطهير والضمادة (العلاج الداخلي بالمصنع)' },
+      svg: `<svg viewBox="0 0 360 100" width="100%" height="100" style="background:#f8fafc;border-radius:10px;border:1px solid #cbd5e1;">
+        <rect x="8" y="10" width="166" height="80" rx="8" fill="#fff" stroke="#93c5fd"/>
+        <text x="91" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af">PLAIE SUPERFICIELLE</text>
+        <text x="91" y="45" text-anchor="middle" font-size="8" fill="#334155">1. Laver eau/savon ou sérum</text>
+        <text x="91" y="59" text-anchor="middle" font-size="8" fill="#334155">2. Désinfecter (Bétadine)</text>
+        <text x="91" y="73" text-anchor="middle" font-size="8" fill="#334155">3. Pansement + déclaration SST</text>
+
+        <rect x="184" y="10" width="168" height="80" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+        <text x="268" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">CORPS ÉTRANGER PLANTÉ</text>
+        <text x="268" y="48" text-anchor="middle" font-size="8" font-weight="bold" fill="#dc2626">🚫 NE JAMAIS RETIRER !</text>
+        <text x="268" y="64" text-anchor="middle" font-size="8" fill="#334155">Stabiliser autour avec</text>
+        <text x="268" y="76" text-anchor="middle" font-size="8" fill="#334155">des compresses stériles</text>
+      </svg>`,
+      stepsFr: [
+        '1. METTRE DES GANTS : Nettoyer la plaie du centre vers l\'extérieur avec du sérum physiologique ou eau + savon.',
+        '2. DÉSINFECTER : Appliquer Bétadine (vérifier absence d\'allergie à l\'iode), puis Madécassol/pansement stérile.',
+        '3. CORPS ÉTRANGER (éclat métal, tournevis, fil) : NE JAMAIS le retirer ! Caler autour avec des compresses et évacuer vers l\'infirmerie/hôpital.',
+        '4. RAPPEL : Vérifier si vaccination antitétanique à jour et déclarer dans l\'app (« Soins sur place »).'
+      ],
+      stepsAr: [
+        '1. ارتداء القفازات : تنظيف الجرح من الداخل نحو الخارج بالماء الفيزيولوجي أو الماء والصابون.',
+        '2. التطهير : وضع البيتادين (مع التأكد من عدم وجود حساسية) ثم الضمادة المعقمة.',
+        '3. جسم مغروس (شظية معدن أو سلك) : ممنوع نزعه! ثبّت حوله بالضمادات وانقل المصاب للتمريض/المستشفى.',
+        '4. تسجيل الحالة في وحدة « Soins sur place ».'
       ]
     },
     {
       id: 'sec_anox', icon: '🫧',
       fr: { title: 'Asphyxie / Anoxie (Azote N₂)', sub: 'Manque d\'oxygène en espace fermé' },
       ar: { title: 'الاختناق بالغاز (الآزوت N₂)', sub: 'نقص الأكسجين في مكان مغلق' },
-      svg: `<svg viewBox="0 0 280 90" width="100%" height="90" style="background:#f8fafc;border-radius:10px;border:1px solid #cbd5e1;">
-        <rect x="10" y="15" width="80" height="60" rx="8" fill="#fee2e2" stroke="#dc2626"/>
-        <text x="50" y="38" text-anchor="middle" font-size="18">🚫</text>
-        <text x="50" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">NE PAS ENTRER</text>
-        <text x="50" y="67" text-anchor="middle" font-size="8" fill="#7f1d1d">Sans ARI / O₂</text>
-        <rect x="100" y="15" width="80" height="60" rx="8" fill="#dbeafe" stroke="#2563eb"/>
-        <text x="140" y="38" text-anchor="middle" font-size="18">💨</text>
-        <text x="140" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af">VENTILER</text>
-        <text x="140" y="67" text-anchor="middle" font-size="8" fill="#1e3a8a">Ouvrir accès</text>
-        <rect x="190" y="15" width="80" height="60" rx="8" fill="#dcfce7" stroke="#16a34a"/>
-        <text x="230" y="38" text-anchor="middle" font-size="18">🫁</text>
-        <text x="230" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">AIR FRAIS + O₂</text>
-        <text x="230" y="67" text-anchor="middle" font-size="8" fill="#14532d">PLS / RCP</text>
+      svg: `<svg viewBox="0 0 360 100" width="100%" height="100" style="background:#f8fafc;border-radius:10px;border:1px solid #cbd5e1;">
+        <rect x="8" y="10" width="110" height="80" rx="8" fill="#fee2e2" stroke="#dc2626"/>
+        <text x="63" y="34" text-anchor="middle" font-size="18">🚫</text>
+        <text x="63" y="54" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">NE PAS ENTRER</text>
+        <text x="63" y="69" text-anchor="middle" font-size="7.5" fill="#7f1d1d">Sans ARI / O₂</text>
+
+        <rect x="125" y="10" width="110" height="80" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="180" y="34" text-anchor="middle" font-size="18">💨</text>
+        <text x="180" y="54" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af">VENTILER</text>
+        <text x="180" y="69" text-anchor="middle" font-size="7.5" fill="#1e3a8a">Fermer vanne N₂</text>
+
+        <rect x="242" y="10" width="110" height="80" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+        <text x="297" y="34" text-anchor="middle" font-size="18">🫁</text>
+        <text x="297" y="54" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">AIR FRAIS + O₂</text>
+        <text x="297" y="69" text-anchor="middle" font-size="7.5" fill="#14532d">PLS ou RCP</text>
       </svg>`,
       stepsFr: [
-        '1. RÈGLE VITALE : Ne JAMAIS entrer sans Appareil Respiratoire Isolant (ARI) pour sauver quelqu\'un tombé dans un local gaz — sinon il y aura 2 victimes !',
-        '2. Fermer l\'alimentation gaz si accessible de l\'extérieur et ventiler massivement.',
+        '1. RÈGLE VITALE : Ne JAMAIS entrer sans Appareil Respiratoire Isolant (ARI) pour secourir quelqu\'un tombé dans un local gaz — sinon il y aura 2 victimes !',
+        '2. Fermer l\'alimentation gaz de l\'extérieur et ventiler massivement.',
         '3. Alerter les secours équipés (ARI + détecteur O₂).',
-        '4. Une fois la victime extraite à l\'air libre : PLS si elle respire, sinon RCP immédiate.'
+        '4. À l\'air libre : PLS si respire, sinon RCP immédiate.'
       ],
       stepsAr: [
-        '1. قاعدة حياة : ممنوع الدخول لإنقاذ مصاب داخل مكان مغلق فيه غاز بدون جهاز تنفس معزول (ARI)، وإلا ستسقط بجانبه!',
+        '1. قاعدة حياة : ممنوع الدخول لإنقاذ مصاب داخل مكان مغلق فيه غاز بدون جهاز تنفس معزول (ARI)!',
         '2. إغلاق صمام الغاز من الخارج وتشغيل التهوية القصوى.',
         '3. إبلاغ فرق الإنقاذ المجهزة (ARI + كاشف الأكسجين).',
-        '4. بعد إخراج المصاب للهواء الطلق: وضعية PLS إذا تنفس، أو الإنعاش القلبي إذا توقف التنفس.'
-      ]
-    },
-    {
-      id: 'sec_traum', icon: '🩹',
-      fr: { title: 'Hémorragie, Coupure ou Chute', sub: 'Compression directe & immobilisation' },
-      ar: { title: 'نزيف، جرح عميق أو سقوط', sub: 'الضغط المباشر وتثبيت المصاب' },
-      svg: `<svg viewBox="0 0 280 90" width="100%" height="90" style="background:#fffbeb;border-radius:10px;border:1px solid #fde68a;">
-        <rect x="10" y="15" width="80" height="60" rx="8" fill="#fee2e2" stroke="#dc2626"/>
-        <text x="50" y="38" text-anchor="middle" font-size="18">✋</text>
-        <text x="50" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#991b1b">COMPRIMER</text>
-        <text x="50" y="67" text-anchor="middle" font-size="8" fill="#7f1d1d">Linge propre</text>
-        <rect x="100" y="15" width="80" height="60" rx="8" fill="#fef3c7" stroke="#d97706"/>
-        <text x="140" y="38" text-anchor="middle" font-size="18">🛌</text>
-        <text x="140" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#92400e">ALLONGER</text>
-        <text x="140" y="67" text-anchor="middle" font-size="8" fill="#78350f">Ne pas bouger</text>
-        <rect x="190" y="15" width="80" height="60" rx="8" fill="#dcfce7" stroke="#16a34a"/>
-        <text x="230" y="38" text-anchor="middle" font-size="18">🚑</text>
-        <text x="230" y="56" text-anchor="middle" font-size="9" font-weight="bold" fill="#166534">COUVRIR</text>
-        <text x="230" y="67" text-anchor="middle" font-size="8" fill="#14532d">En attendant 15</text>
-      </svg>`,
-      stepsFr: [
-        '1. HÉMORRAGIE : Comprimer directement la plaie avec un linge propre et des gants (ne jamais retirer un corps étranger planté !).',
-        '2. CHUTE DE HAUTEUR : Ne JAMAIS déplacer ou redresser la victime (risque fracture colonne vertébrale). Maintenir la tête droite dans l\'axe.',
-        '3. Allonger la victime, la couvrir contre le froid et surveiller jusqu\'à l\'arrivée de l\'ambulance.'
-      ],
-      stepsAr: [
-        '1. النزيف : الضغط المباشر على الجرح بضمادة نظيفة مع لبس القفازات (ممنوع نزع أي جسم مغروز في الجرح!).',
-        '2. السقوط من علو : ممنوع تحريك المصاب أو إجلاسه لاحتمال كسر العمود الفقري؛ ثبت الرأس في مكانه.',
-        '3. تمديد المصاب وتغطيته ومراقبة وعيه حتى وصول الإسعاف.'
+        '4. بعد الإخراج للهواء الطلق: وضعية PLS إذا تنفس، أو الإنعاش القلبي RCP.'
       ]
     }
   ];
@@ -16416,17 +16758,32 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   let soinArret = false;
   let soinInitDone = false;
 
-  function getAllImacabMachines() {
+  function getZonesList() {
+    return (window.ZONES_TOURNEE && Array.isArray(window.ZONES_TOURNEE)) ? window.ZONES_TOURNEE : [];
+  }
+  function getAllImacabMachines(zoneId) {
     const set = new Set();
     try {
-      if (typeof ZONES !== 'undefined' && Array.isArray(ZONES)) {
-        ZONES.forEach(z => (z.machines || []).forEach(m => set.add(m)));
-      }
-      if (typeof db !== 'undefined' && Array.isArray(db.tournees)) {
-        db.tournees.forEach(t => { if (t.machine) set.add(t.machine); });
+      getZonesList().forEach(z => {
+        if (!zoneId || zoneId === 'ALL' || z.id === zoneId) {
+          (z.machines || []).forEach(m => set.add(m));
+        }
+      });
+      const dbRef = window.IMACAB_DB_REF ? window.IMACAB_DB_REF() : (typeof db !== 'undefined' ? db : null);
+      if ((!zoneId || zoneId === 'ALL') && dbRef) {
+        (dbRef.tournees || []).forEach(t => { if (t.machine) set.add(t.machine); });
+        (dbRef.ecarts || []).forEach(e => { if (e.machine) set.add(e.machine); });
       }
     } catch (e) {}
     return [...set].sort((a, b) => a.localeCompare(b, 'fr'));
+  }
+  function populateSoinsMachines(zoneId) {
+    const mSel = document.getElementById('soin-machine-sel');
+    if (!mSel) return;
+    const machs = getAllImacabMachines(zoneId);
+    mSel.innerHTML = '<option value="">-- Sélectionner une machine --</option>' +
+      machs.map(m => `<option value="${escXml(m)}">${escXml(m)}</option>`).join('') +
+      '<option value="__LIBRE__">✏️ Autre / Saisie libre...</option>';
   }
 
   function formatDateFR(iso) {
@@ -16436,9 +16793,10 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   }
 
   function getSelectedMachine() {
-    const sel = document.getElementById('soin-machine')?.value || '';
-    if (sel === '__AUTRE__') return (document.getElementById('soin-machine-autre')?.value || '').trim() || 'Autre';
-    return sel;
+    const txt = (document.getElementById('soin-machine')?.value || '').trim();
+    if (txt) return txt;
+    const sel = document.getElementById('soin-machine-sel')?.value || '';
+    return (sel && sel !== '__LIBRE__') ? sel : '';
   }
 
   function buildWhatsAppText(obj) {
@@ -16646,7 +17004,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       }
       const mSel = document.getElementById('e-mach-sel');
       if (mSel && mach) {
-        const zMatch = (typeof ZONES !== 'undefined') ? ZONES.find(z => (z.machines || []).includes(mach)) : null;
+        const zMatch = getZonesList().find(z => (z.machines || []).includes(mach));
         if (zMatch && document.getElementById('e-zone-sel')) {
           document.getElementById('e-zone-sel').value = zMatch.name;
           if (typeof populateEnqueteMachines === 'function') populateEnqueteMachines(mach);
@@ -16723,11 +17081,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.initSoinsView = function() {
     if (!soinInitDone) {
       soinInitDone = true;
-      const mSel = document.getElementById('soin-machine');
-      if (mSel) {
-        const machs = getAllImacabMachines();
-        mSel.innerHTML = machs.map(m => `<option value="${escXml(m)}">${escXml(m)}</option>`).join('') + '<option value="__AUTRE__">Autre / Hors machine...</option>';
+      const zSel = document.getElementById('soin-zone-filter');
+      if (zSel) {
+        zSel.innerHTML = '<option value="ALL">Toutes les zones (Usine A &amp; C)</option>' +
+          getZonesList().map(z => `<option value="${escXml(z.id)}">${escXml(z.name)} (${(z.machines || []).length})</option>`).join('');
+        zSel.addEventListener('change', () => populateSoinsMachines(zSel.value));
       }
+      populateSoinsMachines('ALL');
       if (document.getElementById('soin-date') && !document.getElementById('soin-date').value) {
         document.getElementById('soin-date').value = (typeof TODAY !== 'undefined') ? TODAY : new Date().toISOString().slice(0, 10);
       }
@@ -16740,12 +17100,18 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       document.getElementById('btn-soin-arret-yes')?.addEventListener('click', () => setArretMode(true));
       document.getElementById('btn-soin-to-fo02')?.addEventListener('click', openFo02FromSoin);
 
-      document.getElementById('soin-machine')?.addEventListener('change', (e) => {
-        document.getElementById('soin-machine-autre-wrap').style.display = e.target.value === '__AUTRE__' ? 'block' : 'none';
+      document.getElementById('soin-machine-sel')?.addEventListener('change', (e) => {
+        const val = e.target.value;
+        const inp = document.getElementById('soin-machine');
+        if (val === '__LIBRE__') {
+          if (inp) { inp.value = ''; inp.focus(); }
+        } else if (val && inp) {
+          inp.value = val;
+        }
         updateWaPreview();
       });
 
-      ['soin-operateur', 'soin-machine-autre', 'soin-date', 'soin-heure', 'soin-desc', 'soin-soins', 'soin-causes'].forEach(id => {
+      ['soin-operateur', 'soin-machine', 'soin-date', 'soin-heure', 'soin-desc', 'soin-soins', 'soin-causes'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', updateWaPreview);
       });
 
