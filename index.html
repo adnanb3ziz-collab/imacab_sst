@@ -413,18 +413,28 @@
   .btn-xs { padding: 3px 8px; min-height: 26px; font-size: 11px; border-radius: 6px; }
 
   /* Interactive Excel-Style Grid */
-  .xl-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .xl-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
   .xl-tab {
-    padding: 7px 12px; border-radius: 8px 8px 0 0; border: 1px solid var(--border);
-    background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 800;
-    cursor: pointer; white-space: nowrap;
+    padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 800;
+    cursor: pointer; white-space: nowrap; flex: 0 0 auto; transition: all .15s ease;
+  }
+  .xl-kpi-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 10px;
+  }
+  @media (max-width: 640px) {
+    .xl-kpi-strip { grid-template-columns: repeat(2, 1fr); }
   }
   .xl-tab.active {
     background: #166534; color: #fff; border-color: #166534;
   }
+  #view-history .card { min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+  #view-history .field { min-width: 0; }
+  #view-history .field select, #view-history .field input { width: 100%; max-width: 100%; box-sizing: border-box; }
   .xl-wrap {
-    border: 1.5px solid #cbd5e1; border-radius: 0 8px 8px 8px;
-    overflow: auto; max-height: 460px; background: #fff;
+    width: 100%; max-width: 100%; box-sizing: border-box;
+    border: 1.5px solid #cbd5e1; border-radius: 10px;
+    overflow: auto; -webkit-overflow-scrolling: touch; max-height: 460px; background: #fff;
   }
   .xl-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; min-width: 720px; }
   .xl-tbl th {
@@ -3354,6 +3364,7 @@
           <button type="button" class="xl-tab" data-xlsheet="rapports">Rapports_FO21</button>
           <button type="button" class="xl-tab" data-xlsheet="fo04">Rapports_CHS_FO04</button>
         </div>
+        <div class="xl-kpi-strip" id="xl-sheet-kpis"></div>
 
         <div class="grid-3" style="margin:10px 0 6px;">
           <div class="field">
@@ -11816,6 +11827,370 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     }
     renderKpiDrilldown(getKpiFilteredData());
   });
+
+
+  function getActiveExcelSheet() {
+    const active = document.querySelector('#xl-sheet-tabs .xl-tab.active');
+    return (active && active.dataset.xlsheet) || 'ecarts';
+  }
+
+  function getExcelSheetDataset(sheet) {
+    if (sheet === 'tournees') {
+      return (db.tournees || []).map(x => {
+        const dm = typeof getDateMeta === 'function' ? getDateMeta(x.date) : { jourFr: '', weekLbl: '', monthLbl: '' };
+        const st = Number(x.pct) >= Number(x.obj || 80) ? 'Conforme' : 'Non Conforme';
+        return {
+          raw: x,
+          date: x.date || '',
+          jour: dm.jourFr || '',
+          semaine: dm.weekLbl || '',
+          mois: dm.monthLbl || '',
+          zone: x.zone || '',
+          machine: x.machine || '',
+          crit: x.poste || x.code || '',
+          statut: st,
+          search: [x.date, x.zone, x.machine, x.code, x.poste, x.operateur, x.chef, x.obs].join(' ').toLowerCase(),
+          cells: [x.date || '—', x.poste || '—', x.zone || '—', x.machine || '—', x.code || '—', x.etat || '—', `${x.score ?? 0}/${x.max ?? 0}`, `${x.pct ?? 0}%`, `${x.obj ?? 80}%`, st, x.operateur || '—', x.obs || '—']
+        };
+      });
+    }
+    if (sheet === 'organes') {
+      return (db.organes || []).map(x => {
+        const dm = typeof getDateMeta === 'function' ? getDateMeta(x.date) : { jourFr: '', weekLbl: '', monthLbl: '' };
+        const st = Number(x.pct) >= 100 ? '100% OK' : 'NOK / À traiter';
+        return {
+          raw: x,
+          date: x.date || '',
+          jour: dm.jourFr || '',
+          semaine: dm.weekLbl || '',
+          mois: dm.monthLbl || '',
+          zone: x.zone || '',
+          machine: x.machine || '',
+          crit: x.code || 'Organes',
+          statut: st,
+          search: [x.date, x.zone, x.machine, x.code, x.bon, x.obs].join(' ').toLowerCase(),
+          cells: [x.date || '—', x.zone || '—', x.machine || '—', x.code || '—', `${x.ok ?? 0}/${x.total ?? 0}`, `${x.pct ?? 0}%`, st, x.bon || '—', x.obs || '—']
+        };
+      });
+    }
+    if (sheet === 'palans') {
+      return (db.palans || []).map(x => {
+        const dm = typeof getDateMeta === 'function' ? getDateMeta(x.date) : { jourFr: '', weekLbl: '', monthLbl: '' };
+        const st = Number(x.pct) >= 100 ? '100% OK' : 'NOK / À traiter';
+        return {
+          raw: x,
+          date: x.date || '',
+          jour: dm.jourFr || '',
+          semaine: dm.weekLbl || '',
+          mois: dm.monthLbl || '',
+          zone: 'Levage / FC-70',
+          machine: x.equip || '',
+          crit: 'FC-70',
+          statut: st,
+          search: [x.date, x.equip, x.obs].join(' ').toLowerCase(),
+          cells: [x.date || '—', x.equip || '—', `${x.ok ?? 0}/${x.total ?? 0}`, `${x.pct ?? 0}%`, st, x.obs || '—']
+        };
+      });
+    }
+    if (sheet === 'enquetes') {
+      return (db.enquetes || []).map(x => {
+        const dm = typeof getDateMeta === 'function' ? getDateMeta(x.date) : { jourFr: '', weekLbl: '', monthLbl: '' };
+        const linkedEc = typeof findLinkedEcartForEnquete === 'function' ? findLinkedEcartForEnquete(x) : null;
+        const allDone = (x.actions || []).length > 0 && (x.actions || []).every(a => !!a.dateReal);
+        const st = (linkedEc && linkedEc.statut === 'Réalisé') || allDone ? 'Réalisé' : 'En cours';
+        const machLabel = linkedEc ? linkedEc.machine : (String(x.zone || '').split('(')[0].trim());
+        const zoneLabel = linkedEc ? cleanZoneLabel(linkedEc.zone, linkedEc.machine) : (x.zone || '');
+        return {
+          raw: x,
+          date: x.date || '',
+          jour: dm.jourFr || '',
+          semaine: dm.weekLbl || '',
+          mois: dm.monthLbl || '',
+          zone: zoneLabel,
+          machine: machLabel,
+          crit: x.type || 'NC SST',
+          statut: st,
+          search: [x.date, x.type, x.emetteur, x.zone, x.desc, x.causes, x.bon, (x.actions||[]).map(a=>a.action).join(' ')].join(' ').toLowerCase(),
+          cells: [x.date || '—', x.type || 'NC SST', x.emetteur || '—', linkedEc ? formatEcartTitle(linkedEc) : (x.zone || '—'), x.desc || '—', x.causes || '—', (x.actions || []).map(a => a.action).filter(Boolean).join(' | ') || '—', x.bon || (linkedEc && linkedEc.bon) || '—', st]
+        };
+      });
+    }
+    if (sheet === 'rapports') {
+      return (db.rapports || []).map(x => {
+        const dm = typeof getDateMeta === 'function' ? getDateMeta(x.date) : { jourFr: '', weekLbl: '', monthLbl: '' };
+        return {
+          raw: x,
+          date: x.date || '',
+          jour: dm.jourFr || '',
+          semaine: dm.weekLbl || '',
+          mois: dm.monthLbl || '',
+          zone: x.source || 'Usine',
+          machine: '',
+          crit: x.horaire || 'FO-21',
+          statut: x.etat || 'Clôturé',
+          search: [x.date, x.horaire, x.animateur, x.action, x.source, x.bon, x.resp, x.etat].join(' ').toLowerCase(),
+          cells: [x.date || '—', x.horaire || '—', x.animateur || '—', x.at ?? 0, x.pat ?? 0, x.soins ?? 0, x.actPlan ?? 0, x.actReal ?? 0, x.ncMaj ?? 0, x.ncMin ?? 0, x.bon || '—', x.etat || '—']
+        };
+      });
+    }
+    if (sheet === 'fo04') {
+      return (db.rapportsFo04 || []).map(x => {
+        const d = x.dateEnquete || x.accDate || '';
+        const dm = typeof getDateMeta === 'function' ? getDateMeta(d) : { jourFr: '', weekLbl: '', monthLbl: '' };
+        const st = x.photoFo04Signee ? 'Signée' : (x.sansArret ? 'Sans arrêt' : 'Avec arrêt');
+        return {
+          raw: x,
+          date: d,
+          jour: dm.jourFr || '',
+          semaine: dm.weekLbl || '',
+          mois: dm.monthLbl || '',
+          zone: x.vicService || x.accLieu || 'IMACAB',
+          machine: '',
+          crit: x.accType || 'AT',
+          statut: st,
+          search: [x.num, x.dateEnquete, x.vicNom, x.vicMat, x.vicService, x.accDate, x.accLieu, x.accCirc, x.accLes].join(' ').toLowerCase(),
+          cells: [x.num || '—', x.dateEnquete || '—', x.vicNom || '—', x.vicService || '—', x.accDate || '—', x.accType || '—', x.accLieu || '—', x.sansArret ? 'Oui' : 'Non', x.arretJours || 0, x.photoFo04Signee ? 'Oui' : 'Non']
+        };
+      });
+    }
+    // Default: 'ecarts' -> Suivi_Actions_SST
+    return (db.ecarts || []).map((x, idx) => {
+      const dm = typeof getDateMeta === 'function' ? getDateMeta(x.date) : { jourFr: '', weekLbl: '', monthLbl: '' };
+      const grav = x.gravite || (typeof inferGravite === 'function' ? inferGravite(x.critCat, x.organe) : 'MIN');
+      const zClean = cleanZoneLabel(x.zone, x.machine);
+      return {
+        raw: x,
+        date: x.date || '',
+        jour: dm.jourFr || '',
+        semaine: dm.weekLbl || '',
+        mois: dm.monthLbl || '',
+        zone: zClean,
+        machine: x.machine || '',
+        crit: x.critCat || x.canal || '',
+        statut: x.statut || 'Attente Bon',
+        search: [x.date, x.zone, x.machine, x.critCat, x.emplacement, x.desc, x.risque, x.cause, x.action, x.canal, x.resp, x.bon, x.statut].join(' ').toLowerCase(),
+        cells: [idx + 1, x.date || '—', zClean, x.machine || '—', x.critCat || '—', grav, x.risque || x.desc || '—', x.action || '—', x.canal || '—', x.bon || '—', x.statut || '—', x.dateReal || '—']
+      };
+    });
+  }
+
+  function getExcelSheetHeaders(sheet) {
+    if (sheet === 'tournees') return ['Date', 'Poste', 'Zone', 'Machine', 'Code', 'État', 'Score', 'Taux %', 'Obj %', 'Statut', 'Opérateur', 'Observations'];
+    if (sheet === 'organes') return ['Date', 'Zone', 'Machine', 'Code', 'OK/Total', 'Taux %', 'Statut', 'N° Bon', 'Observations'];
+    if (sheet === 'palans') return ['Date', 'Équipement / Palan', 'OK/Total', 'Taux %', 'Statut', 'Observations'];
+    if (sheet === 'enquetes') return ['Date', 'Type', 'Émetteur', 'Zone / Machine', 'Description', 'Causes', 'Actions', 'N° Bon', 'Statut'];
+    if (sheet === 'rapports') return ['Date', 'Horaire', 'Animateur', 'AT', 'PAT', 'Soins', 'Act. Plan.', 'Act. Réal.', 'NC Maj', 'NC Min', 'N° Bon', 'État'];
+    if (sheet === 'fo04') return ['Réf.', 'Date Enq.', 'Victime', 'Service', 'Date Acc.', 'Type', 'Lieu', 'Sans Arrêt', 'Arrêt (j)', 'Signée'];
+    return ['N°', 'Date', 'Zone', 'Machine', 'Critère', 'MAJ/MIN', 'Description / Risque', 'Action Corrective', 'Canal', 'N° Bon', 'Statut', 'Date Réal.'];
+  }
+
+  function populateExcelFilters() {
+    const sheet = getActiveExcelSheet();
+    const rows = getExcelSheetDataset(sheet);
+
+    const fillSelect = (id, values, defaultLbl) => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const prev = sel.value;
+      const uniq = Array.from(new Set(values.map(v => String(v || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'fr'));
+      sel.innerHTML = `<option value="">${defaultLbl}</option>` + uniq.map(v => `<option value="${escXml(v)}">${escXml(v)}</option>`).join('');
+      if (uniq.includes(prev)) sel.value = prev;
+    };
+
+    const dateMode = document.getElementById('xl-f-date-mode')?.value || '';
+    const dvWrap = document.getElementById('xl-f-date-val-wrap');
+    const dvLbl = document.getElementById('xl-f-date-val-lbl');
+    if (dvWrap) {
+      if (!dateMode) {
+        dvWrap.style.display = 'none';
+      } else {
+        dvWrap.style.display = '';
+        if (dvLbl) dvLbl.textContent = dateMode === 'jour' ? 'Choisir Jour' : (dateMode === 'semaine' ? 'Choisir Semaine' : 'Choisir Mois');
+        const dateVals = rows.map(r => dateMode === 'jour' ? r.date : (dateMode === 'semaine' ? r.semaine : r.mois));
+        fillSelect('xl-f-date-val', dateVals, 'Tous');
+      }
+    }
+
+    fillSelect('xl-f-zone', rows.map(r => r.zone), 'Toutes les zones');
+
+    const selZone = document.getElementById('xl-f-zone')?.value || '';
+    const mRows = selZone ? rows.filter(r => r.zone === selZone) : rows;
+    const machines = mRows.map(r => r.machine).filter(Boolean);
+    const mWrap = document.getElementById('xl-f-machine-wrap');
+    if (mWrap) {
+      mWrap.style.display = machines.length ? '' : 'none';
+    }
+    fillSelect('xl-f-machine', machines, 'Toutes les machines');
+    fillSelect('xl-f-crit', rows.map(r => r.crit), 'Tous');
+    fillSelect('xl-f-statut', rows.map(r => r.statut), 'Tous');
+
+    // Update badge counts on sheet tabs
+    const counts = {
+      ecarts: (db.ecarts || []).length,
+      tournees: (db.tournees || []).length,
+      organes: (db.organes || []).length,
+      palans: (db.palans || []).length,
+      enquetes: (db.enquetes || []).length,
+      rapports: (db.rapports || []).length,
+      fo04: (db.rapportsFo04 || []).length
+    };
+    document.querySelectorAll('#xl-sheet-tabs .xl-tab').forEach(btn => {
+      const k = btn.dataset.xlsheet;
+      if (!btn.dataset.baseLabel) btn.dataset.baseLabel = btn.textContent.trim();
+      btn.textContent = `${btn.dataset.baseLabel} (${counts[k] ?? 0})`;
+    });
+  }
+
+  function renderExcelKpis(sheet, rows) {
+    const el = document.getElementById('xl-sheet-kpis');
+    if (!el) return;
+    let boxes = [];
+    if (sheet === 'ecarts') {
+      const tot = rows.length;
+      const done = rows.filter(r => r.statut === 'Réalisé').length;
+      const open = tot - done;
+      const pct = tot ? Math.round((done / tot) * 100) : 0;
+      boxes = [
+        [tot, 'Total Écarts'],
+        [open, 'Ouverts / Attente'],
+        [done, 'Réalisés'],
+        [pct + '%', 'Taux Clôture']
+      ];
+    } else if (sheet === 'tournees') {
+      const tot = rows.length;
+      const avg = tot ? (rows.reduce((s, r) => s + Number(r.raw.pct || 0), 0) / tot).toFixed(1) : '0';
+      const ok = rows.filter(r => r.statut === 'Conforme').length;
+      boxes = [
+        [tot, 'Tournées SST'],
+        [avg + '%', 'Score Moyen'],
+        [ok, 'Conformes'],
+        [tot - ok, 'Sous Objectif']
+      ];
+    } else if (sheet === 'organes' || sheet === 'palans') {
+      const tot = rows.length;
+      const avg = tot ? (rows.reduce((s, r) => s + Number(r.raw.pct || 0), 0) / tot).toFixed(1) : '0';
+      const ok = rows.filter(r => Number(r.raw.pct || 0) >= 100).length;
+      boxes = [
+        [tot, sheet === 'organes' ? 'Contrôles Org.' : 'Contrôles Palans'],
+        [avg + '%', 'Taux Moyen'],
+        [ok, '100% Conformes'],
+        [tot - ok, 'Avec NOK']
+      ];
+    } else if (sheet === 'enquetes') {
+      const tot = rows.length;
+      const done = rows.filter(r => r.statut === 'Réalisé').length;
+      const photos = rows.filter(r => r.raw.photoAvant || r.raw.photoApres || r.raw.photoFo02Signee).length;
+      boxes = [
+        [tot, 'Fiches FO-02'],
+        [done, 'Clôturées'],
+        [tot - done, 'En cours'],
+        [photos, 'Avec Photos']
+      ];
+    } else if (sheet === 'rapports') {
+      const tot = rows.length;
+      const at = rows.reduce((s, r) => s + Number(r.raw.at || 0), 0);
+      const soins = rows.reduce((s, r) => s + Number(r.raw.soins || 0), 0);
+      const actR = rows.reduce((s, r) => s + Number(r.raw.actReal || 0), 0);
+      boxes = [
+        [tot, 'Rapports FO-21'],
+        [at, 'Total AT'],
+        [soins, 'Soins Interne'],
+        [actR, 'Actions Réal.']
+      ];
+    } else if (sheet === 'fo04') {
+      const tot = rows.length;
+      const avecArret = rows.filter(r => !r.raw.sansArret).length;
+      const sign = rows.filter(r => !!r.raw.photoFo04Signee).length;
+      boxes = [
+        [tot, 'Rapports FO-04'],
+        [avecArret, 'Avec Arrêt'],
+        [tot - avecArret, 'Sans Arrêt'],
+        [sign, 'Signées']
+      ];
+    }
+    el.innerHTML = boxes.map(([v, l]) => `<div class="kpi-box"><div class="kpi-val">${escXml(String(v))}</div><div class="kpi-lbl">${escXml(l)}</div></div>`).join('');
+  }
+
+  function renderExcelTable() {
+    const sheet = getActiveExcelSheet();
+    const allRows = getExcelSheetDataset(sheet);
+    const dateMode = document.getElementById('xl-f-date-mode')?.value || '';
+    const dateVal = document.getElementById('xl-f-date-val')?.value || '';
+    const zoneVal = document.getElementById('xl-f-zone')?.value || '';
+    const machVal = document.getElementById('xl-f-machine')?.value || '';
+    const critVal = document.getElementById('xl-f-crit')?.value || '';
+    const statVal = document.getElementById('xl-f-statut')?.value || '';
+    const q = (document.getElementById('xl-f-search')?.value || '').trim().toLowerCase();
+
+    const filtered = allRows.filter(r => {
+      if (dateMode && dateVal) {
+        const dv = dateMode === 'jour' ? r.date : (dateMode === 'semaine' ? r.semaine : r.mois);
+        if (dv !== dateVal) return false;
+      }
+      if (zoneVal && r.zone !== zoneVal) return false;
+      if (machVal && r.machine !== machVal) return false;
+      if (critVal && r.crit !== critVal) return false;
+      if (statVal && r.statut !== statVal) return false;
+      if (q && !r.search.includes(q)) return false;
+      return true;
+    });
+
+    const lbl = document.getElementById('xl-count-lbl');
+    if (lbl) {
+      lbl.textContent = filtered.length === allRows.length
+        ? `${filtered.length} ligne(s)`
+        : `${filtered.length} / ${allRows.length} ligne(s)`;
+    }
+
+    renderExcelKpis(sheet, filtered);
+
+    const wrap = document.getElementById('xl-grid-wrap');
+    if (!wrap) return;
+    if (!filtered.length) {
+      wrap.innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted);font-size:12.5px;font-weight:700;">Aucune ligne trouvée pour ces filtres.</div>';
+      return;
+    }
+
+    const headers = getExcelSheetHeaders(sheet);
+    const thead = `<thead><tr>${headers.map(h => `<th>${escXml(h)}</th>`).join('')}</tr></thead>`;
+    const tbody = `<tbody>${filtered.map(r => `<tr>${r.cells.map(c => {
+      const s = String(c ?? '—');
+      if (s === 'Réalisé' || s === 'Conforme' || s === '100% OK' || s === 'Oui') {
+        return `<td><span class="badge badge-ok">${escXml(s)}</span></td>`;
+      }
+      if (s === 'MAJ' || s.startsWith('Attente') || s === 'Non Conforme' || s.startsWith('NOK')) {
+        return `<td><span class="badge badge-ko">${escXml(s)}</span></td>`;
+      }
+      if (s === 'MIN' || s === 'Bon en cours' || s === 'En cours') {
+        return `<td><span class="badge badge-warn">${escXml(s)}</span></td>`;
+      }
+      return `<td>${escXml(s)}</td>`;
+    }).join('')}</tr>`).join('')}</tbody>`;
+    wrap.innerHTML = `<table class="xl-tbl">${thead}${tbody}</table>`;
+  }
+
+  document.querySelectorAll('#xl-sheet-tabs .xl-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#xl-sheet-tabs .xl-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['xl-f-date-mode', 'xl-f-date-val', 'xl-f-zone', 'xl-f-machine', 'xl-f-crit', 'xl-f-statut', 'xl-f-search'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      populateExcelFilters();
+      renderExcelTable();
+    });
+  });
+
+  ['xl-f-date-mode', 'xl-f-date-val', 'xl-f-zone', 'xl-f-machine', 'xl-f-crit', 'xl-f-statut'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => {
+      if (id === 'xl-f-date-mode' || id === 'xl-f-zone') {
+        populateExcelFilters();
+      }
+      renderExcelTable();
+    });
+  });
+  document.getElementById('xl-f-search')?.addEventListener('input', () => renderExcelTable());
 
   function renderHistory() {
     if (typeof populateExcelFilters === "function") populateExcelFilters();
