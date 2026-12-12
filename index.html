@@ -7603,15 +7603,17 @@
 
   function ecartMatchesChecklistItem(ec, itemLabel) {
     const lbl = normPlainTxt(itemLabel);
-    const full = normPlainTxt([ec.organe, ec.emplacement, ec.desc].filter(Boolean).join(' '));
+    // Prefer specific location/description over generic category ec.organe
+    const specificTxt = normPlainTxt([ec.emplacement, ec.desc].filter(Boolean).join(' ; '));
+    const full = specificTxt || normPlainTxt(ec.organe || '');
     if (!full) return false;
 
     const lblNums = (lbl.match(/\b\d+\b/g) || []).map(Number);
     const clauses = full.split(/[&,;+]+|\bet\b/).map(c => c.trim()).filter(Boolean);
 
     const KEYWORDS = [
-      ["arret d'urgence", "arret urgence", "au ", "arret"],
-      ['interrupteur', 'interupteur', 'fin de course', 'securite'],
+      ["arret d'urgence", "arret urgence", "au "],
+      ['interrupteur', 'interupteur', 'fin de course'],
       ['derouleur'],
       ['enrouleur'],
       ['spark', 'sparck'],
@@ -7623,8 +7625,9 @@
       ['frein']
     ];
 
+    const LOCATIONS = ['soleil', 'tableau de commande', 'rubanneuse', 'derouleur', 'enrouleur', 'chenille', 'cabestan', 'spark'];
+
     for (const cl of clauses) {
-      // Extract numbers from clause, including slash pairs like 1/4
       const clNums = [];
       const slashMatches = cl.match(/\b(\d+)\s*\/\s*(\d+)\b/g) || [];
       slashMatches.forEach(sm => {
@@ -7636,30 +7639,34 @@
         if (!clNums.includes(num)) clNums.push(num);
       });
 
-      // Check keyword group overlap between clause and itemLabel
       let kwHit = false;
       for (const grp of KEYWORDS) {
-        const inLbl = grp.some(k => lbl.includes(k));
-        const inCl = grp.some(k => cl.includes(k));
-        if (inLbl && inCl) {
-          // Avoid matching generic 'arret' alone if one says interrupteur and other says arret d'urgence
+        if (grp.some(k => lbl.includes(k)) && grp.some(k => cl.includes(k))) {
           kwHit = true;
           break;
         }
       }
       if (!kwHit) continue;
 
-      // Require key type alignment when label specifies 'interrupteur' or 'arret d'urgence' or 'derouleur' or 'enrouleur'
+      // Enforce type alignment
       if (lbl.includes('interrupteur') && !cl.includes('interrupteur') && !cl.includes('interupteur')) continue;
       if (lbl.includes("arret d'urgence") && !cl.includes('arret') && !cl.includes('au')) continue;
-      if (lbl.includes('derouleur') && cl.includes('enrouleur') && !cl.includes('derouleur')) continue;
-      if (lbl.includes('enrouleur') && cl.includes('derouleur') && !cl.includes('enrouleur')) continue;
 
-      // If both label and clause mention numbers, at least one number must match
-      if (lblNums.length && clNums.length) {
-        if (!lblNums.some(n => clNums.includes(n))) continue;
-      } else if (lblNums.length && !clNums.length && (lbl.includes('derouleur') || lbl.includes('enrouleur') || lbl.includes('interrupteur'))) {
-        // Clause didn't specify a number at all -> allow broad match
+      // Enforce specific sub-location alignment (e.g. soleil, tableau de commande, rubanneuse, enrouleur, derouleur)
+      let locMismatch = false;
+      for (const loc of LOCATIONS) {
+        if (lbl.includes(loc) && !cl.includes(loc)) {
+          // Allow "interrupteur 4" (without "derouleur") to match "Interrupteur de sécurité 4",
+          // because "Interrupteur de sécurité 4" does NOT contain any of those location words!
+          locMismatch = true;
+          break;
+        }
+      }
+      if (locMismatch) continue;
+
+      // Enforce number alignment: if itemLabel has a number, clause MUST have a matching number
+      if (lblNums.length) {
+        if (!clNums.length || !lblNums.some(n => clNums.includes(n))) continue;
       }
       return true;
     }
