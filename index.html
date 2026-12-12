@@ -7598,25 +7598,32 @@
   document.getElementById('btn-o-all1').addEventListener('click', () => { resetOrganesTo1(); showToast('Tous les organes à 1'); });
 
   function normPlainTxt(t) {
-    return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return (t || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/rubanneuse/g, 'rubaneuse')
+      .replace(/sparck/g, 'spark')
+      .replace(/interupteur/g, 'interrupteur');
   }
 
   function ecartMatchesChecklistItem(ec, itemLabel) {
     const lbl = normPlainTxt(itemLabel);
-    // Prefer specific location/description over generic category ec.organe
     const specificTxt = normPlainTxt([ec.emplacement, ec.desc].filter(Boolean).join(' ; '));
     const full = specificTxt || normPlainTxt(ec.organe || '');
     if (!full) return false;
 
     const lblNums = (lbl.match(/\b\d+\b/g) || []).map(Number);
+    const lblHasGauche = /\bgauche\b/.test(lbl);
+    const lblHasDroit = /\bdroite?\b/.test(lbl);
+    const lblHasCmd = /\bcommande\b/.test(lbl);
+
     const clauses = full.split(/[&,;+]+|\bet\b/).map(c => c.trim()).filter(Boolean);
 
     const KEYWORDS = [
       ["arret d'urgence", "arret urgence", "au "],
-      ['interrupteur', 'interupteur', 'fin de course'],
+      ['interrupteur', 'fin de course'],
       ['derouleur'],
       ['enrouleur'],
-      ['spark', 'sparck'],
+      ['spark'],
       ['porte', 'capot', 'carter'],
       ['pupitre', 'commande', 'boite a commande'],
       ['crochet', 'linguet'],
@@ -7625,7 +7632,7 @@
       ['frein']
     ];
 
-    const LOCATIONS = ['soleil', 'tableau de commande', 'rubanneuse', 'derouleur', 'enrouleur', 'chenille', 'cabestan', 'spark'];
+    const LOCATIONS = ['soleil', 'rubaneuse', 'derouleur', 'enrouleur', 'chenille', 'accumulateur', 'spark', 'porte', 'machine', 'wtm', 'h1', 'h2', 'h3'];
 
     for (const cl of clauses) {
       const clNums = [];
@@ -7648,23 +7655,33 @@
       }
       if (!kwHit) continue;
 
-      // Enforce type alignment
-      if (lbl.includes('interrupteur') && !cl.includes('interrupteur') && !cl.includes('interupteur')) continue;
+      // 1. Type alignment (interrupteur vs arret d'urgence)
+      if (lbl.includes('interrupteur') && !cl.includes('interrupteur')) continue;
       if (lbl.includes("arret d'urgence") && !cl.includes('arret') && !cl.includes('au')) continue;
 
-      // Enforce specific sub-location alignment (e.g. soleil, tableau de commande, rubanneuse, enrouleur, derouleur)
+      // 2. Commande alignment (commande derouleur 1 != derouleur 1 cote gauche)
+      const clHasCmd = /\bcommande\b/.test(cl) || /\bpupitre\b/.test(cl);
+      if (lblHasCmd !== clHasCmd) continue;
+
+      // 3. Side alignment (gauche vs droit)
+      const clHasGauche = /\bgauche\b/.test(cl);
+      const clHasDroit = /\bdroite?\b/.test(cl);
+      if (lblHasGauche && !clHasGauche) continue;
+      if (lblHasDroit && !clHasDroit) continue;
+      if (clHasGauche && !clHasDroit && !lblHasGauche) continue;
+      if (clHasDroit && !clHasGauche && !lblHasDroit) continue;
+
+      // 4. Specific sub-location alignment
       let locMismatch = false;
       for (const loc of LOCATIONS) {
         if (lbl.includes(loc) && !cl.includes(loc)) {
-          // Allow "interrupteur 4" (without "derouleur") to match "Interrupteur de sécurité 4",
-          // because "Interrupteur de sécurité 4" does NOT contain any of those location words!
           locMismatch = true;
           break;
         }
       }
       if (locMismatch) continue;
 
-      // Enforce number alignment: if itemLabel has a number, clause MUST have a matching number
+      // 5. Number alignment
       if (lblNums.length) {
         if (!clNums.length || !lblNums.some(n => clNums.includes(n))) continue;
       }
