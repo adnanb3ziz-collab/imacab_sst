@@ -2376,6 +2376,7 @@
           <span class="badge badge-ok" id="t-badge">Conforme</span>
           <button type="button" class="btn btn-sm btn-outline" id="btn-t-allmax">Tout Max (100%)</button>
           <button type="button" class="btn btn-sm btn-outline" id="btn-t-manage-crit">&#9881; Critères</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-t-manage-mach">&#9881; Machines</button>
         </div>
       </div>
 
@@ -2603,7 +2604,7 @@
               <div class="score-sub" id="o-code-lbl">PS-01/FC-60 &bull; Note 1=OK / 0=En panne</div>
               <div class="score-big"><span id="o-val">0</span> / <span id="o-max">0</span> (<span id="o-pct">0%</span>)</div>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn btn-sm btn-outline" id="btn-o-all1">Tout Max (100%)</button><button type="button" class="btn btn-sm btn-outline" id="btn-o-manage-crit">&#9881; Critères</button></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn btn-sm btn-outline" id="btn-o-all1">Tout Max (100%)</button><button type="button" class="btn btn-sm btn-outline" id="btn-o-manage-crit">&#9881; Critères</button><button type="button" class="btn btn-sm btn-outline" id="btn-o-manage-mach">&#9881; Machines</button></div>
           </div>
           <div id="o-coh-banner" style="margin-top:10px;"></div><div id="o-list" style="margin-top:10px;"></div>
           <div class="grid-2" style="margin-top:10px;">
@@ -2671,7 +2672,7 @@
               <div class="score-sub">PS-01/FC-70 v05 &bull; Fréquence Mensuelle</div>
               <div class="score-big"><span id="p-val">0</span> / <span id="p-max">0</span> (<span id="p-pct">0%</span>)</div>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn btn-sm btn-outline" id="btn-p-all1">Tout Max (100%)</button><button type="button" class="btn btn-sm btn-outline" id="btn-p-manage-crit">&#9881; Critères</button></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn btn-sm btn-outline" id="btn-p-all1">Tout Max (100%)</button><button type="button" class="btn btn-sm btn-outline" id="btn-p-manage-crit">&#9881; Critères</button><button type="button" class="btn btn-sm btn-outline" id="btn-p-manage-mach">&#9881; Palans</button></div>
           </div>
           <div id="p-coh-banner" style="margin-top:10px;"></div><div id="p-list" style="margin-top:10px;"></div>
           <div class="field" style="margin-top:10px;">
@@ -3838,7 +3839,12 @@
         </div>
         <button type="button" class="btn btn-xs btn-outline" id="cm-close" style="font-size:14px;padding:4px 10px;">&#10005;</button>
       </div>
+      <div style="display:flex;gap:6px;padding:10px 18px 0;background:#f8fafc;border-bottom:1px solid #e2e8f0;">
+        <button type="button" class="btn btn-sm btn-primary" id="cm-tab-crit" style="border-radius:10px 10px 0 0;padding:7px 14px;">Critères</button>
+        <button type="button" class="btn btn-sm btn-outline" id="cm-tab-mach" style="border-radius:10px 10px 0 0;padding:7px 14px;">Machines / Équipements</button>
+      </div>
       <div style="padding:14px 18px;overflow-y:auto;flex:1;">
+        <div id="cm-panel-crit">
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px;">
           <div id="cm-form-title" style="font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">Nouveau critère</div>
           <div id="cm-cat-wrap" style="margin-bottom:8px;">
@@ -3880,6 +3886,36 @@
           <button type="button" class="btn btn-xs btn-outline" id="cm-reset-btn" style="color:#b45309;border-color:#fde68a;">&#8634; Réinitialiser par défaut</button>
         </div>
         <div id="cm-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+        <div id="cm-panel-mach" style="display:none;">
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px;">
+            <div id="mm-form-title" style="font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">Nouvel équipement</div>
+            <div id="mm-zone-wrap" style="margin-bottom:8px;">
+              <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Zone</label>
+              <select id="mm-zone-sel" class="select" style="width:100%;font-size:12.5px;padding:7px 10px;"></select>
+            </div>
+            <div style="margin-bottom:8px;">
+              <label id="mm-name-lbl" style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Nom de la machine</label>
+              <input type="text" id="mm-name-inp" class="input" placeholder="Ex: Armeuse 6, Gaineuse 4, 2T — GAINAGE..." style="width:100%;font-size:13px;padding:8px 10px;">
+            </div>
+            <div id="mm-palan-links-wrap" style="margin-bottom:8px;display:none;">
+              <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Machines liées (séparées par virgule — pour lien Journalier)</label>
+              <input type="text" id="mm-palan-links-inp" class="input" placeholder="Ex: GAINEUSE 1, GAINEUSE 2" style="width:100%;font-size:12.5px;padding:7px 10px;">
+            </div>
+            <label id="mm-sync-other-wrap" style="display:flex;align-items:center;gap:6px;font-size:12px;color:#334155;cursor:pointer;margin-bottom:8px;">
+              <input type="checkbox" id="mm-sync-other-chk" checked> Ajouter / synchroniser aussi dans l'autre check-list de la même zone (Journalier / Organes)
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm btn-primary" id="mm-save-btn">+ Ajouter</button>
+              <button type="button" class="btn btn-sm btn-outline" id="mm-cancel-edit" style="display:none;">Annuler modification</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+            <div id="mm-count-lbl" style="font-size:12px;font-weight:800;color:#334155;">0 équipement(s)</div>
+            <button type="button" class="btn btn-xs btn-outline" id="mm-reset-btn" style="color:#b45309;border-color:#fde68a;">&#8634; Réinitialiser par défaut</button>
+          </div>
+          <div id="mm-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -5100,6 +5136,12 @@
     DEFAULT_ORGANES_ZONES_ITEMS[z.id] = JSON.parse(JSON.stringify(z.items || []));
   });
   const DEFAULT_PALANS_CRITERIA = JSON.parse(JSON.stringify(PALANS_CRITERIA || []));
+  const DEFAULT_ZONES_TOURNEE_MACHINES = {};
+  ZONES_TOURNEE.forEach(z => { DEFAULT_ZONES_TOURNEE_MACHINES[z.id] = [...(z.machines || [])]; });
+  const DEFAULT_ORGANES_ZONES_MACHINES = {};
+  ORGANES_ZONES.forEach(z => { DEFAULT_ORGANES_ZONES_MACHINES[z.id] = [...(z.machines || [])]; });
+  const DEFAULT_PALANS_EQUIP = [...(PALANS_EQUIP || [])];
+  let DEFAULT_PALAN_TO_MACHINES = null;
 
   function applyCustomCriteriaFromDB() {
     const cc = (db && db.customCriteria) ? db.customCriteria : {};
@@ -5121,6 +5163,28 @@
       PALANS_CRITERIA.splice(0, PALANS_CRITERIA.length, ...JSON.parse(JSON.stringify(cc.palans)));
     } else {
       PALANS_CRITERIA.splice(0, PALANS_CRITERIA.length, ...JSON.parse(JSON.stringify(DEFAULT_PALANS_CRITERIA)));
+    }
+    const ce = (db && db.customEquipments) ? db.customEquipments : {};
+    ZONES_TOURNEE.forEach(z => {
+      if (ce.tournee && Array.isArray(ce.tournee[z.id])) z.machines = [...ce.tournee[z.id]];
+      else if (DEFAULT_ZONES_TOURNEE_MACHINES[z.id]) z.machines = [...DEFAULT_ZONES_TOURNEE_MACHINES[z.id]];
+    });
+    ORGANES_ZONES.forEach(z => {
+      if (ce.organes && Array.isArray(ce.organes[z.id])) z.machines = [...ce.organes[z.id]];
+      else if (DEFAULT_ORGANES_ZONES_MACHINES[z.id]) z.machines = [...DEFAULT_ORGANES_ZONES_MACHINES[z.id]];
+    });
+    if (Array.isArray(ce.palans)) {
+      PALANS_EQUIP.splice(0, PALANS_EQUIP.length, ...ce.palans);
+    } else {
+      PALANS_EQUIP.splice(0, PALANS_EQUIP.length, ...DEFAULT_PALANS_EQUIP);
+    }
+    if (typeof PALAN_TO_MACHINES !== 'undefined' && PALAN_TO_MACHINES) {
+      if (!DEFAULT_PALAN_TO_MACHINES) DEFAULT_PALAN_TO_MACHINES = JSON.parse(JSON.stringify(PALAN_TO_MACHINES));
+      Object.keys(PALAN_TO_MACHINES).forEach(k => delete PALAN_TO_MACHINES[k]);
+      Object.assign(PALAN_TO_MACHINES, JSON.parse(JSON.stringify(DEFAULT_PALAN_TO_MACHINES)));
+      if (ce.palanToMachines && typeof ce.palanToMachines === 'object') {
+        Object.assign(PALAN_TO_MACHINES, JSON.parse(JSON.stringify(ce.palanToMachines)));
+      }
     }
   }
 
@@ -5975,9 +6039,272 @@
     }
   });
 
-  document.getElementById('btn-t-manage-crit')?.addEventListener('click', () => openCriteriaManager('tournee', state.tZoneId));
-  document.getElementById('btn-o-manage-crit')?.addEventListener('click', () => openCriteriaManager('organes', state.oZoneId));
-  document.getElementById('btn-p-manage-crit')?.addEventListener('click', () => openCriteriaManager('palans', 'PALANS'));
+  let mmState = { mode: 'crit', editIdx: null };
+
+  function switchCmTab(tab) {
+    mmState.mode = tab;
+    const isCrit = tab === 'crit';
+    document.getElementById('cm-panel-crit').style.display = isCrit ? '' : 'none';
+    document.getElementById('cm-panel-mach').style.display = isCrit ? 'none' : '';
+    const bCrit = document.getElementById('cm-tab-crit');
+    const bMach = document.getElementById('cm-tab-mach');
+    bCrit.className = 'btn btn-sm ' + (isCrit ? 'btn-primary' : 'btn-outline');
+    bMach.className = 'btn btn-sm ' + (isCrit ? 'btn-outline' : 'btn-primary');
+    bMach.textContent = cmState.type === 'palans' ? 'Palans (FC-70)' : 'Machines';
+    if (!isCrit) renderEquipManager();
+  }
+
+  function getEquipListRef() {
+    if (cmState.type === 'tournee') {
+      const z = ZONES_TOURNEE.find(x => x.id === (document.getElementById('mm-zone-sel').value || cmState.zoneId));
+      return { z, list: z ? z.machines : [] };
+    }
+    if (cmState.type === 'organes') {
+      const z = ORGANES_ZONES.find(x => x.id === (document.getElementById('mm-zone-sel').value || cmState.zoneId));
+      return { z, list: z ? z.machines : [] };
+    }
+    return { z: null, list: PALANS_EQUIP };
+  }
+
+  function refreshAppEquipDropdowns() {
+    if (typeof refreshTourneeMachineOptions === 'function') refreshTourneeMachineOptions(true);
+    const oz = ORGANES_ZONES.find(x => x.id === state.oZoneId);
+    const oSel = document.getElementById('o-machine');
+    if (oz && oSel) {
+      oSel.innerHTML = oz.machines.map(m => `<option value="${escXml(m)}">${escXml(m)}</option>`).join('');
+      if (oz.machines.includes(state.oMachine)) oSel.value = state.oMachine;
+      else if (oz.machines.length) { state.oMachine = oz.machines[0]; oSel.value = state.oMachine; }
+      if (typeof renderOrganesList === 'function') renderOrganesList();
+    }
+    const pSel = document.getElementById('p-equip');
+    if (pSel) {
+      pSel.innerHTML = PALANS_EQUIP.map(p => `<option value="${escXml(p)}">${escXml(p)}</option>`).join('');
+      if (PALANS_EQUIP.includes(state.pEquip)) pSel.value = state.pEquip;
+      else if (PALANS_EQUIP.length) { state.pEquip = PALANS_EQUIP[0]; pSel.value = state.pEquip; }
+      if (typeof renderPalansList === 'function') renderPalansList();
+    }
+  }
+
+  function resetMmForm() {
+    mmState.editIdx = null;
+    const isPal = cmState.type === 'palans';
+    document.getElementById('mm-form-title').textContent = isPal ? 'Nouveau Palan / Pont Roulant' : 'Nouvelle Machine';
+    document.getElementById('mm-name-lbl').textContent = isPal ? 'Nom du Palan / Équipement' : 'Nom de la machine';
+    document.getElementById('mm-save-btn').textContent = isPal ? '+ Ajouter le palan' : '+ Ajouter la machine';
+    document.getElementById('mm-cancel-edit').style.display = 'none';
+    document.getElementById('mm-name-inp').value = '';
+    document.getElementById('mm-palan-links-inp').value = '';
+    document.getElementById('mm-palan-links-wrap').style.display = isPal ? '' : 'none';
+    document.getElementById('mm-zone-wrap').style.display = isPal ? 'none' : '';
+    const zSelId = document.getElementById('mm-zone-sel')?.value || cmState.zoneId;
+    const hasCounterpart = !isPal && ZONES_TOURNEE.some(x => x.id === zSelId) && ORGANES_ZONES.some(x => x.id === zSelId);
+    document.getElementById('mm-sync-other-wrap').style.display = hasCounterpart ? 'flex' : 'none';
+  }
+
+  function renderEquipManager() {
+    const isPal = cmState.type === 'palans';
+    const zSel = document.getElementById('mm-zone-sel');
+    if (!isPal && zSel) {
+      const zones = cmState.type === 'tournee' ? ZONES_TOURNEE : ORGANES_ZONES;
+      const curZ = zSel.value || cmState.zoneId;
+      zSel.innerHTML = zones.map(z => `<option value="${escXml(z.id)}">${escXml(z.name)} (${escXml(z.code)})</option>`).join('');
+      if (zones.some(z => z.id === curZ)) zSel.value = curZ;
+      else if (zones.length) zSel.value = zones[0].id;
+    }
+    resetMmForm();
+    const { list } = getEquipListRef();
+    document.getElementById('mm-count-lbl').textContent = `${list.length} ${isPal ? 'palan(s)' : 'machine(s)'}`;
+    const wrap = document.getElementById('mm-list');
+    if (!list.length) {
+      wrap.innerHTML = '<div style="text-align:center;padding:18px;color:#64748b;font-size:12.5px;">Aucun équipement défini.</div>';
+      return;
+    }
+    wrap.innerHTML = list.map((name, idx) => {
+      const linked = (isPal && typeof PALAN_TO_MACHINES !== 'undefined' && Array.isArray(PALAN_TO_MACHINES[name])) ? PALAN_TO_MACHINES[name].join(', ') : '';
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12.5px;font-weight:700;color:#0f172a;word-break:break-word;">#${idx + 1} &bull; ${escXml(name)}</div>
+          ${linked ? `<div style="font-size:11px;color:#64748b;margin-top:2px;">Lié à : ${escXml(linked)}</div>` : ''}
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0;align-items:center;">
+          <button type="button" class="btn btn-xs btn-outline" data-mm-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Monter">&#8593;</button>
+          <button type="button" class="btn btn-xs btn-outline" data-mm-dn="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} title="Descendre">&#8595;</button>
+          <button type="button" class="btn btn-xs btn-outline" data-mm-edit="${idx}" style="color:#4f46e5;border-color:#c7d2fe;">Modifier</button>
+          <button type="button" class="btn btn-xs btn-outline" data-mm-del="${idx}" style="color:#dc2626;border-color:#fecaca;">Supprimer</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function persistEquipList(newList, syncOther, oldName, newName, linkedArr) {
+    if (!db.customEquipments) db.customEquipments = {};
+    if (cmState.type === 'palans') {
+      db.customEquipments.palans = [...newList];
+      PALANS_EQUIP.splice(0, PALANS_EQUIP.length, ...newList);
+      if (typeof PALAN_TO_MACHINES !== 'undefined') {
+        if (!db.customEquipments.palanToMachines) db.customEquipments.palanToMachines = {};
+        if (oldName && oldName !== newName) {
+          delete PALAN_TO_MACHINES[oldName];
+          delete db.customEquipments.palanToMachines[oldName];
+        }
+        if (newName && linkedArr && linkedArr.length) {
+          PALAN_TO_MACHINES[newName] = linkedArr;
+          db.customEquipments.palanToMachines[newName] = linkedArr;
+        }
+      }
+    } else {
+      const zId = document.getElementById('mm-zone-sel').value || cmState.zoneId;
+      if (cmState.type === 'tournee') {
+        if (!db.customEquipments.tournee) db.customEquipments.tournee = {};
+        db.customEquipments.tournee[zId] = [...newList];
+        const z = ZONES_TOURNEE.find(x => x.id === zId);
+        if (z) z.machines = [...newList];
+        if (syncOther) {
+          const oz = ORGANES_ZONES.find(x => x.id === zId);
+          if (oz) {
+            if (!db.customEquipments.organes) db.customEquipments.organes = {};
+            if (oldName && !newName) oz.machines = oz.machines.filter(m => m !== oldName);
+            else if (oldName && newName) oz.machines = oz.machines.map(m => m === oldName ? newName : m);
+            else if (newName && !oz.machines.some(m => normMach(m) === normMach(newName))) oz.machines.push(newName);
+            db.customEquipments.organes[zId] = [...oz.machines];
+          }
+        }
+      } else {
+        if (!db.customEquipments.organes) db.customEquipments.organes = {};
+        db.customEquipments.organes[zId] = [...newList];
+        const oz = ORGANES_ZONES.find(x => x.id === zId);
+        if (oz) oz.machines = [...newList];
+        if (syncOther) {
+          const tz = ZONES_TOURNEE.find(x => x.id === zId);
+          if (tz) {
+            if (!db.customEquipments.tournee) db.customEquipments.tournee = {};
+            if (oldName && !newName) tz.machines = tz.machines.filter(m => m !== oldName);
+            else if (oldName && newName) tz.machines = tz.machines.map(m => m === oldName ? newName : m);
+            else if (newName && !tz.machines.some(m => normMach(m) === normMach(newName))) tz.machines.push(newName);
+            db.customEquipments.tournee[zId] = [...tz.machines];
+          }
+        }
+      }
+    }
+    saveDB();
+    refreshAppEquipDropdowns();
+  }
+
+  document.getElementById('cm-tab-crit')?.addEventListener('click', () => switchCmTab('crit'));
+  document.getElementById('cm-tab-mach')?.addEventListener('click', () => switchCmTab('mach'));
+  document.getElementById('mm-zone-sel')?.addEventListener('change', () => renderEquipManager());
+  document.getElementById('mm-cancel-edit')?.addEventListener('click', resetMmForm);
+
+  document.getElementById('mm-save-btn')?.addEventListener('click', () => {
+    const name = (document.getElementById('mm-name-inp').value || '').trim();
+    if (!name) { showToast('Saisissez le nom de l\'équipement'); return; }
+    const isPal = cmState.type === 'palans';
+    const { list } = getEquipListRef();
+    const nextList = [...list];
+    const syncOther = !isPal && !!document.getElementById('mm-sync-other-chk')?.checked;
+    const linksRaw = (document.getElementById('mm-palan-links-inp')?.value || '').trim();
+    const linkedArr = linksRaw ? linksRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+    if (mmState.editIdx !== null && nextList[mmState.editIdx] !== undefined) {
+      const targetIdx = mmState.editIdx;
+      const oldName = nextList[targetIdx];
+      appConfirm(`Êtes-vous sûr de vouloir modifier « ${oldName} » en « ${name} » ?`, () => {
+        nextList[targetIdx] = name;
+        persistEquipList(nextList, syncOther, oldName, name, linkedArr);
+        renderEquipManager();
+        showToast('Équipement modifié ✓');
+      }, { title: 'Confirmer la modification', okText: 'Modifier' });
+    } else {
+      if (nextList.some(m => m.toLowerCase() === name.toLowerCase())) {
+        showToast('Cet équipement existe déjà dans cette liste');
+        return;
+      }
+      nextList.push(name);
+      persistEquipList(nextList, syncOther, null, name, linkedArr);
+      renderEquipManager();
+      showToast('Équipement ajouté ✓');
+    }
+  });
+
+  document.getElementById('mm-reset-btn')?.addEventListener('click', () => {
+    appConfirm('Réinitialiser la liste des équipements par défaut ?\nLes machines/palans ajoutés manuellement pour cette section seront supprimés.', () => {
+      if (!db.customEquipments) db.customEquipments = {};
+      if (cmState.type === 'palans') {
+        delete db.customEquipments.palans;
+        delete db.customEquipments.palanToMachines;
+      } else {
+        const zId = document.getElementById('mm-zone-sel').value || cmState.zoneId;
+        if (cmState.type === 'tournee' && db.customEquipments.tournee) delete db.customEquipments.tournee[zId];
+        if (cmState.type === 'organes' && db.customEquipments.organes) delete db.customEquipments.organes[zId];
+      }
+      applyCustomCriteriaFromDB();
+      saveDB();
+      refreshAppEquipDropdowns();
+      renderEquipManager();
+      showToast('Équipements réinitialisés par défaut ✓');
+    }, { title: 'Réinitialiser équipements', okText: 'Réinitialiser', danger: true });
+  });
+
+  document.getElementById('mm-list')?.addEventListener('click', e => {
+    const { list } = getEquipListRef();
+    const nextList = [...list];
+    const upBtn = e.target.closest('[data-mm-up]');
+    if (upBtn) {
+      const idx = Number(upBtn.dataset.mmUp);
+      if (idx > 0) {
+        [nextList[idx - 1], nextList[idx]] = [nextList[idx], nextList[idx - 1]];
+        persistEquipList(nextList, false, null, null, null);
+        renderEquipManager();
+      }
+      return;
+    }
+    const dnBtn = e.target.closest('[data-mm-dn]');
+    if (dnBtn) {
+      const idx = Number(dnBtn.dataset.mmDn);
+      if (idx < nextList.length - 1) {
+        [nextList[idx], nextList[idx + 1]] = [nextList[idx + 1], nextList[idx]];
+        persistEquipList(nextList, false, null, null, null);
+        renderEquipManager();
+      }
+      return;
+    }
+    const editBtn = e.target.closest('[data-mm-edit]');
+    if (editBtn) {
+      const idx = Number(editBtn.dataset.mmEdit);
+      const name = nextList[idx];
+      if (!name) return;
+      mmState.editIdx = idx;
+      document.getElementById('mm-form-title').textContent = `Modifier #${idx + 1} : ${name}`;
+      document.getElementById('mm-save-btn').textContent = 'Enregistrer la modification';
+      document.getElementById('mm-cancel-edit').style.display = '';
+      document.getElementById('mm-name-inp').value = name;
+      if (cmState.type === 'palans' && typeof PALAN_TO_MACHINES !== 'undefined') {
+        document.getElementById('mm-palan-links-inp').value = (PALAN_TO_MACHINES[name] || []).join(', ');
+      }
+      document.getElementById('mm-name-inp').focus();
+      return;
+    }
+    const delBtn = e.target.closest('[data-mm-del]');
+    if (delBtn) {
+      const idx = Number(delBtn.dataset.mmDel);
+      const name = nextList[idx];
+      const syncOther = cmState.type !== 'palans' && !!document.getElementById('mm-sync-other-chk')?.checked;
+      appConfirm(`Êtes-vous sûr de vouloir supprimer « ${name} » de cette check-list ?`, () => {
+        nextList.splice(idx, 1);
+        persistEquipList(nextList, syncOther, name, null, null);
+        if (mmState.editIdx === idx) resetMmForm();
+        renderEquipManager();
+        showToast('Équipement supprimé');
+      }, { title: 'Supprimer équipement', okText: 'Supprimer', danger: true });
+    }
+  });
+
+  document.getElementById('btn-t-manage-crit')?.addEventListener('click', () => { openCriteriaManager('tournee', state.tZoneId); switchCmTab('crit'); });
+  document.getElementById('btn-t-manage-mach')?.addEventListener('click', () => { openCriteriaManager('tournee', state.tZoneId); switchCmTab('mach'); });
+  document.getElementById('btn-o-manage-crit')?.addEventListener('click', () => { openCriteriaManager('organes', state.oZoneId); switchCmTab('crit'); });
+  document.getElementById('btn-o-manage-mach')?.addEventListener('click', () => { openCriteriaManager('organes', state.oZoneId); switchCmTab('mach'); });
+  document.getElementById('btn-p-manage-crit')?.addEventListener('click', () => { openCriteriaManager('palans', 'PALANS'); switchCmTab('crit'); });
+  document.getElementById('btn-p-manage-mach')?.addEventListener('click', () => { openCriteriaManager('palans', 'PALANS'); switchCmTab('mach'); });
 
   function showToast(msg) {
     const el = document.getElementById('toast');
@@ -6525,7 +6852,7 @@
     return 'MIN';
   }
 
-  const PALAN_TO_MACHINES = {
+  var PALAN_TO_MACHINES = {
     '5T — RL 1600': ['RL 1600'],
     '5T — ARMURE': ['ARMEUSE 1', 'ARMEUSE 2', 'ARMEUSE 3', 'ARMEUSE 4', 'ARMEUSE 5', 'RUBANEUSE WTM'],
     '5T — DRUM TWISTER': ['DRUM 1', 'DRUM 2'],
@@ -14302,6 +14629,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   }
 
   function resetFo04Form(prefill = {}) {
+    const db = (typeof IMACAB_DB_REF === 'function') ? IMACAB_DB_REF() : {};
     const today = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 10);
     const nextN = String((db.rapportsFo04 || []).length + 1).padStart(3, '0');
     document.getElementById('f4-edit-id').value = prefill.id || '';
@@ -16528,6 +16856,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   function renderHomeRadar() {
     const box = document.getElementById('home-radar-shift');
     if (!box) return;
+    const db = (typeof IMACAB_DB_REF === "function") ? IMACAB_DB_REF() : {};
     const today = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 10);
     const doneToday = new Set((db.tournees || []).filter(t => t.date === today).map(t => t.zone));
     const coreZones = ['ARMURE', 'ASSEMBLAGE', 'DEVIDAGE', 'ISOLATION', 'GAINAGE'];
