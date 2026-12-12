@@ -2375,6 +2375,7 @@
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <span class="badge badge-ok" id="t-badge">Conforme</span>
           <button type="button" class="btn btn-sm btn-outline" id="btn-t-allmax">Tout Max (100%)</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-t-manage-crit">&#9881; Critères</button>
         </div>
       </div>
 
@@ -2602,7 +2603,7 @@
               <div class="score-sub" id="o-code-lbl">PS-01/FC-60 &bull; Note 1=OK / 0=En panne</div>
               <div class="score-big"><span id="o-val">0</span> / <span id="o-max">0</span> (<span id="o-pct">0%</span>)</div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline" id="btn-o-all1">Tout à 1 (100%)</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn btn-sm btn-outline" id="btn-o-all1">Tout Max (100%)</button><button type="button" class="btn btn-sm btn-outline" id="btn-o-manage-crit">&#9881; Critères</button></div>
           </div>
           <div id="o-coh-banner" style="margin-top:10px;"></div><div id="o-list" style="margin-top:10px;"></div>
           <div class="grid-2" style="margin-top:10px;">
@@ -2670,7 +2671,7 @@
               <div class="score-sub">PS-01/FC-70 v05 &bull; Fréquence Mensuelle</div>
               <div class="score-big"><span id="p-val">0</span> / <span id="p-max">0</span> (<span id="p-pct">0%</span>)</div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline" id="btn-p-all1">Tout à 1 (100%)</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><button type="button" class="btn btn-sm btn-outline" id="btn-p-all1">Tout Max (100%)</button><button type="button" class="btn btn-sm btn-outline" id="btn-p-manage-crit">&#9881; Critères</button></div>
           </div>
           <div id="p-coh-banner" style="margin-top:10px;"></div><div id="p-list" style="margin-top:10px;"></div>
           <div class="field" style="margin-top:10px;">
@@ -5028,9 +5029,50 @@
     };
   }
 
+  function critItemLabel(it) {
+    return typeof it === 'string' ? it : (it && it.label ? String(it.label) : '');
+  }
+  function critItemMax(it) {
+    return (it && typeof it === 'object' && Number(it.max) > 0) ? Math.round(Number(it.max)) : 1;
+  }
+
+  const DEFAULT_ZONES_TOURNEE_CRITERIA = {};
+  ZONES_TOURNEE.forEach(z => {
+    DEFAULT_ZONES_TOURNEE_CRITERIA[z.id] = JSON.parse(JSON.stringify(z.criteria || []));
+  });
+  const DEFAULT_ORGANES_ZONES_ITEMS = {};
+  ORGANES_ZONES.forEach(z => {
+    DEFAULT_ORGANES_ZONES_ITEMS[z.id] = JSON.parse(JSON.stringify(z.items || []));
+  });
+  const DEFAULT_PALANS_CRITERIA = JSON.parse(JSON.stringify(PALANS_CRITERIA || []));
+
+  function applyCustomCriteriaFromDB() {
+    const cc = (db && db.customCriteria) ? db.customCriteria : {};
+    ZONES_TOURNEE.forEach(z => {
+      if (cc.tournee && Array.isArray(cc.tournee[z.id])) {
+        z.criteria = JSON.parse(JSON.stringify(cc.tournee[z.id]));
+      } else if (DEFAULT_ZONES_TOURNEE_CRITERIA[z.id]) {
+        z.criteria = JSON.parse(JSON.stringify(DEFAULT_ZONES_TOURNEE_CRITERIA[z.id]));
+      }
+    });
+    ORGANES_ZONES.forEach(z => {
+      if (cc.organes && Array.isArray(cc.organes[z.id])) {
+        z.items = JSON.parse(JSON.stringify(cc.organes[z.id]));
+      } else if (DEFAULT_ORGANES_ZONES_ITEMS[z.id]) {
+        z.items = JSON.parse(JSON.stringify(DEFAULT_ORGANES_ZONES_ITEMS[z.id]));
+      }
+    });
+    if (Array.isArray(cc.palans)) {
+      PALANS_CRITERIA.splice(0, PALANS_CRITERIA.length, ...JSON.parse(JSON.stringify(cc.palans)));
+    } else {
+      PALANS_CRITERIA.splice(0, PALANS_CRITERIA.length, ...JSON.parse(JSON.stringify(DEFAULT_PALANS_CRITERIA)));
+    }
+  }
+
   window.ZONES_TOURNEE = ZONES_TOURNEE;
   window.IMACAB_DB_REF = () => db;
   let db = loadDB();
+  applyCustomCriteriaFromDB();
   function loadDB() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -5297,7 +5339,7 @@
           const curCount = (db.tournees||[]).length + (db.ecarts||[]).length + (db.rapports||[]).length + (db.organes||[]).length;
           const idbCount = (rec.data.tournees||[]).length + (rec.data.ecarts||[]).length + (rec.data.rapports||[]).length + (rec.data.organes||[]).length;
           if (idbCount >curCount) {
-            db = rec.data;
+            db = rec.data; applyCustomCriteriaFromDB();
             normalizeAllMachineNamesInDB();
             try { renderHome(); renderTourneeHistory(); renderEcarts(); renderRapportView(); renderHistory(); renderDashboard(); } catch(e) {}
             showToast('Données restaurées depuis IndexedDB ✓');
@@ -5334,7 +5376,7 @@
         const list = (req.result || []).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         if (list.length && list[0].data) {
           appConfirm(`Restaurer le snapshot du ${list[0].createdAt.slice(0, 16).replace('T', ' ')} (${list[0].reason}) ?`, () => {
-            db = list[0].data;
+            db = list[0].data; applyCustomCriteriaFromDB();
             saveDB();
             try { renderHome(); renderTourneeHistory(); renderEcarts(); renderRapportView(); renderHistory(); renderDashboard(); } catch(e) {}
             showToast('Snapshot restauré avec succès ✓');
@@ -5354,7 +5396,7 @@
       const snap = JSON.parse(raw);
       if (snap && snap.data) {
         appConfirm(`Restaurer le snapshot du ${(snap.createdAt||'').slice(0,16).replace('T',' ')} ?`, () => {
-          db = snap.data;
+          db = snap.data; applyCustomCriteriaFromDB();
           saveDB();
           try { renderHome(); renderTourneeHistory(); renderEcarts(); renderRapportView(); renderHistory(); renderDashboard(); } catch(e) {}
           showToast('Snapshot restauré avec succès ✓');
@@ -5523,7 +5565,7 @@
       const dirty = localStorage.getItem('imacab_cloud_dirty') === '1';
 
       if (showFeedback || (!dirty && cloudTs > localTs)) {
-        db = cloudDb;
+        db = cloudDb; applyCustomCriteriaFromDB();
         try { localStorage.setItem('imacab_cloud_dirty', '0'); } catch (e) {}
         saveLocalOnly();
         if (!Array.isArray(db.soinsInternes)) db.soinsInternes = [];
@@ -5626,6 +5668,262 @@
     modal.onclick = e => { if (e.target === modal) close(); };
     okBtn.onclick = () => { close(); if (onConfirm) onConfirm(); };
   }
+
+  // --- GESTIONNAIRE DES CRITÈRES (AJOUTER / MODIFIER / SUPPRIMER / BARÈME) ---
+  let cmState = { type: 'tournee', zoneId: 'ARMURE', editIdx: null };
+
+  function getCmContext() {
+    if (cmState.type === 'tournee') {
+      const z = ZONES_TOURNEE.find(x => x.id === cmState.zoneId);
+      return { z, list: z ? z.criteria : [], title: z ? `Journalier : ${z.name} (${z.code})` : 'Journalier' };
+    }
+    if (cmState.type === 'organes') {
+      const z = ORGANES_ZONES.find(x => x.id === cmState.zoneId);
+      return { z, list: z ? z.items : [], title: z ? `Organes : ${z.name} (${z.code})` : 'Organes' };
+    }
+    return { z: null, list: PALANS_CRITERIA, title: 'Palans (PS-01/FC-70 v05)' };
+  }
+
+  function persistCmList(newList) {
+    if (!db.customCriteria) db.customCriteria = {};
+    if (cmState.type === 'tournee') {
+      if (!db.customCriteria.tournee) db.customCriteria.tournee = {};
+      db.customCriteria.tournee[cmState.zoneId] = JSON.parse(JSON.stringify(newList));
+      const z = ZONES_TOURNEE.find(x => x.id === cmState.zoneId);
+      if (z) z.criteria = JSON.parse(JSON.stringify(newList));
+      newList.forEach(c => { if (state.tScores[c.id] === undefined) state.tScores[c.id] = c.max; else if (typeof state.tScores[c.id] === 'number' && state.tScores[c.id] > c.max) state.tScores[c.id] = c.max; });
+      renderTourneeCriteria();
+      updateTourneeScore();
+    } else if (cmState.type === 'organes') {
+      if (!db.customCriteria.organes) db.customCriteria.organes = {};
+      db.customCriteria.organes[cmState.zoneId] = JSON.parse(JSON.stringify(newList));
+      const z = ORGANES_ZONES.find(x => x.id === cmState.zoneId);
+      if (z) z.items = JSON.parse(JSON.stringify(newList));
+      resetOrganesTo1();
+    } else {
+      db.customCriteria.palans = JSON.parse(JSON.stringify(newList));
+      PALANS_CRITERIA.splice(0, PALANS_CRITERIA.length, ...JSON.parse(JSON.stringify(newList)));
+      resetPalansTo1();
+    }
+    saveDB();
+  }
+
+  function resetCmForm() {
+    cmState.editIdx = null;
+    document.getElementById('cm-form-title').textContent = 'Nouveau critère';
+    document.getElementById('cm-save-btn').textContent = '+ Ajouter le critère';
+    document.getElementById('cm-cancel-edit').style.display = 'none';
+    document.getElementById('cm-label-inp').value = '';
+    document.getElementById('cm-max-sel').value = cmState.type === 'tournee' ? '3' : '1';
+    document.getElementById('cm-arret-chk').checked = false;
+    const catCustom = document.getElementById('cm-cat-custom');
+    if (catCustom) { catCustom.value = ''; catCustom.style.display = 'none'; }
+  }
+
+  function openCriteriaManager(type, zoneId) {
+    cmState.type = type;
+    cmState.zoneId = zoneId || '';
+    resetCmForm();
+    const ctx = getCmContext();
+    document.getElementById('cm-title').textContent = 'Critères — ' + ctx.title;
+    const isTournee = type === 'tournee';
+    document.getElementById('cm-cat-wrap').style.display = isTournee ? '' : 'none';
+    document.getElementById('cm-arret-wrap').style.display = isTournee ? 'flex' : 'none';
+    if (isTournee) {
+      const cats = [...new Set((ctx.list || []).map(c => c.cat).filter(Boolean))];
+      if (!cats.length) cats.push('Machine / Matériels', 'EPI', "L'aire de travail", 'Incendie', 'Formation');
+      const sel = document.getElementById('cm-cat-sel');
+      sel.innerHTML = cats.map(c => `<option value="${escXml(c)}">${escXml(c)}</option>`).join('') + '<option value="__NEW__">+ Autre catégorie...</option>';
+    }
+    renderCriteriaManagerList();
+    document.getElementById('criteria-manager-modal').style.display = 'flex';
+  }
+
+  function renderCriteriaManagerList() {
+    const ctx = getCmContext();
+    const list = ctx.list || [];
+    document.getElementById('cm-count-lbl').textContent = `${list.length} critère(s)`;
+    const wrap = document.getElementById('cm-list');
+    if (!list.length) {
+      wrap.innerHTML = '<div style="text-align:center;padding:18px;color:#64748b;font-size:12.5px;">Aucun critère défini pour cette zone.</div>';
+      return;
+    }
+    wrap.innerHTML = list.map((item, idx) => {
+      const lbl = cmState.type === 'tournee' ? item.label : critItemLabel(item);
+      const maxPts = cmState.type === 'tournee' ? (item.max || 1) : critItemMax(item);
+      const catBadge = cmState.type === 'tournee' && item.cat ? `<span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#e0e7ff;color:#3730a3;">${escXml(item.cat)}</span>` : '';
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;">
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:2px;">
+            <span style="font-size:10.5px;font-weight:800;color:#64748b;">#${idx + 1}</span>
+            ${catBadge}
+            <span style="font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:#ecfdf5;color:#059669;border:1px solid #a7f3d0;">/${maxPts}</span>
+          </div>
+          <div style="font-size:12.5px;font-weight:600;color:#0f172a;word-break:break-word;">${escXml(lbl)}</div>
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0;align-items:center;">
+          <button type="button" class="btn btn-xs btn-outline" data-cm-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Monter">&#8593;</button>
+          <button type="button" class="btn btn-xs btn-outline" data-cm-dn="${idx}" ${idx === list.length - 1 ? 'disabled' : ''} title="Descendre">&#8595;</button>
+          <button type="button" class="btn btn-xs btn-outline" data-cm-edit="${idx}" style="color:#4f46e5;border-color:#c7d2fe;">Modifier</button>
+          <button type="button" class="btn btn-xs btn-outline" data-cm-del="${idx}" style="color:#dc2626;border-color:#fecaca;">Supprimer</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('cm-cat-sel')?.addEventListener('change', e => {
+    const custom = document.getElementById('cm-cat-custom');
+    if (custom) custom.style.display = e.target.value === '__NEW__' ? '' : 'none';
+  });
+  document.getElementById('cm-close')?.addEventListener('click', () => {
+    document.getElementById('criteria-manager-modal').style.display = 'none';
+  });
+  document.getElementById('criteria-manager-modal')?.addEventListener('click', e => {
+    if (e.target.id === 'criteria-manager-modal') e.target.style.display = 'none';
+  });
+  document.getElementById('cm-cancel-edit')?.addEventListener('click', resetCmForm);
+
+  document.getElementById('cm-save-btn')?.addEventListener('click', () => {
+    const lbl = (document.getElementById('cm-label-inp').value || '').trim();
+    if (!lbl) { showToast('Saisissez le libellé du critère'); return; }
+    const maxPts = Math.max(1, Math.min(10, Number(document.getElementById('cm-max-sel').value) || 1));
+    const ctx = getCmContext();
+    const nextList = JSON.parse(JSON.stringify(ctx.list || []));
+
+    const buildEntry = (existing) => {
+      if (cmState.type === 'tournee') {
+        const selVal = document.getElementById('cm-cat-sel').value;
+        const cat = selVal === '__NEW__' ? ((document.getElementById('cm-cat-custom').value || '').trim() || 'Autre') : selVal;
+        const arretNA = !!document.getElementById('cm-arret-chk').checked;
+        return {
+          id: existing && existing.id ? existing.id : ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          cat,
+          label: lbl,
+          max: maxPts,
+          ...(arretNA ? { arretNA: true } : {}),
+          ...(existing && existing.naOn ? { naOn: existing.naOn } : {})
+        };
+      }
+      return maxPts === 1 ? lbl : { label: lbl, max: maxPts };
+    };
+
+    if (cmState.editIdx !== null && nextList[cmState.editIdx] !== undefined) {
+      const targetIdx = cmState.editIdx;
+      appConfirm(`Êtes-vous sûr de vouloir modifier ce critère ?\n« ${lbl} » (Note max : /${maxPts})`, () => {
+        nextList[targetIdx] = buildEntry(nextList[targetIdx]);
+        persistCmList(nextList);
+        resetCmForm();
+        renderCriteriaManagerList();
+        showToast('Critère modifié ✓');
+      }, { title: 'Confirmer la modification', okText: 'Modifier' });
+    } else {
+      nextList.push(buildEntry(null));
+      persistCmList(nextList);
+      resetCmForm();
+      renderCriteriaManagerList();
+      showToast('Critère ajouté ✓');
+    }
+  });
+
+  document.getElementById('cm-reset-btn')?.addEventListener('click', () => {
+    appConfirm('Réinitialiser les critères de cette zone aux valeurs d\'origine IMACAB ?\nLes ajouts et modifications personnalisés pour cette zone seront supprimés.', () => {
+      if (!db.customCriteria) db.customCriteria = {};
+      if (cmState.type === 'tournee') {
+        if (db.customCriteria.tournee) delete db.customCriteria.tournee[cmState.zoneId];
+      } else if (cmState.type === 'organes') {
+        if (db.customCriteria.organes) delete db.customCriteria.organes[cmState.zoneId];
+      } else {
+        delete db.customCriteria.palans;
+      }
+      applyCustomCriteriaFromDB();
+      saveDB();
+      if (cmState.type === 'tournee') { resetTourneeScores(); renderTourneeCriteria(); updateTourneeScore(); }
+      else if (cmState.type === 'organes') { resetOrganesTo1(); }
+      else { resetPalansTo1(); }
+      resetCmForm();
+      renderCriteriaManagerList();
+      showToast('Critères réinitialisés par défaut ✓');
+    }, { title: 'Réinitialiser les critères', okText: 'Réinitialiser', danger: true });
+  });
+
+  document.getElementById('cm-list')?.addEventListener('click', e => {
+    const ctx = getCmContext();
+    const list = JSON.parse(JSON.stringify(ctx.list || []));
+    const upBtn = e.target.closest('[data-cm-up]');
+    if (upBtn) {
+      const idx = Number(upBtn.dataset.cmUp);
+      if (idx > 0) {
+        [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]];
+        persistCmList(list);
+        renderCriteriaManagerList();
+      }
+      return;
+    }
+    const dnBtn = e.target.closest('[data-cm-dn]');
+    if (dnBtn) {
+      const idx = Number(dnBtn.dataset.cmDn);
+      if (idx < list.length - 1) {
+        [list[idx], list[idx + 1]] = [list[idx + 1], list[idx]];
+        persistCmList(list);
+        renderCriteriaManagerList();
+      }
+      return;
+    }
+    const editBtn = e.target.closest('[data-cm-edit]');
+    if (editBtn) {
+      const idx = Number(editBtn.dataset.cmEdit);
+      const item = list[idx];
+      if (!item) return;
+      cmState.editIdx = idx;
+      document.getElementById('cm-form-title').textContent = `Modifier le critère #${idx + 1}`;
+      document.getElementById('cm-save-btn').textContent = 'Enregistrer la modification';
+      document.getElementById('cm-cancel-edit').style.display = '';
+      if (cmState.type === 'tournee') {
+        document.getElementById('cm-label-inp').value = item.label || '';
+        const maxSel = document.getElementById('cm-max-sel');
+        const mVal = String(item.max || 1);
+        if (![...maxSel.options].some(o => o.value === mVal)) {
+          const opt = document.createElement('option');
+          opt.value = mVal; opt.textContent = `Sur ${mVal} (0 à ${mVal})`;
+          maxSel.appendChild(opt);
+        }
+        maxSel.value = mVal;
+        const catSel = document.getElementById('cm-cat-sel');
+        if ([...catSel.options].some(o => o.value === item.cat)) {
+          catSel.value = item.cat;
+          document.getElementById('cm-cat-custom').style.display = 'none';
+        } else {
+          catSel.value = '__NEW__';
+          document.getElementById('cm-cat-custom').style.display = '';
+          document.getElementById('cm-cat-custom').value = item.cat || '';
+        }
+        document.getElementById('cm-arret-chk').checked = !!item.arretNA;
+      } else {
+        document.getElementById('cm-label-inp').value = critItemLabel(item);
+        document.getElementById('cm-max-sel').value = String(critItemMax(item));
+      }
+      document.getElementById('cm-label-inp').focus();
+      return;
+    }
+    const delBtn = e.target.closest('[data-cm-del]');
+    if (delBtn) {
+      const idx = Number(delBtn.dataset.cmDel);
+      const item = list[idx];
+      const lbl = cmState.type === 'tournee' ? (item?.label || '') : critItemLabel(item);
+      appConfirm(`Êtes-vous sûr de vouloir supprimer ce critère ?\n« ${lbl} »\n\nLe total des points de la check-list sera mis à jour.`, () => {
+        list.splice(idx, 1);
+        persistCmList(list);
+        if (cmState.editIdx === idx) resetCmForm();
+        renderCriteriaManagerList();
+        showToast('Critère supprimé');
+      }, { title: 'Supprimer le critère', okText: 'Supprimer', danger: true });
+    }
+  });
+
+  document.getElementById('btn-t-manage-crit')?.addEventListener('click', () => openCriteriaManager('tournee', state.tZoneId));
+  document.getElementById('btn-o-manage-crit')?.addEventListener('click', () => openCriteriaManager('organes', state.oZoneId));
+  document.getElementById('btn-p-manage-crit')?.addEventListener('click', () => openCriteriaManager('palans', 'PALANS'));
+
   function showToast(msg) {
     const el = document.getElementById('toast');
     el.textContent = msg;
@@ -6043,7 +6341,7 @@
     const zn = (zoneName || '').toLowerCase();
     let oz = ORGANES_ZONES.find(x =>zn.includes(x.id.toLowerCase()) || x.name.toLowerCase().includes(zn));
     if (!oz && zn.includes('dévid')) oz = ORGANES_ZONES.find(x =>x.id === 'NICOLETTI');
-    if (oz) return oz.items;
+    if (oz) return oz.items.map(critItemLabel);
     return [
       "Arrêt d'urgence commande machine", "Arrêt d'urgence dérouleur", "Arrêt d'urgence enrouleur",
       "Interrupteur de sécurité porte", "Interrupteur sécurité Spark-tester", "Barrière / Garde-corps"
@@ -7549,7 +7847,11 @@
     const eBtn = e.target.closest('[data-t-edit]');
     if (eBtn) {
       const rec = (db.tournees || []).find(x =>x.id === eBtn.dataset.tEdit);
-      if (rec) loadTourneeIntoForm(rec);
+      if (rec) {
+        appConfirm(`Modifier cette check-list enregistrée (${rec.machine} • ${fmtFrDate(rec.date)}) ?\nLe résultat sera mis à jour lors de l'enregistrement.`, () => {
+          loadTourneeIntoForm(rec);
+        }, { title: 'Modifier check-list', okText: 'Modifier' });
+      }
     }
   });
 
@@ -7592,7 +7894,7 @@
   function resetOrganesTo1() {
     const z = ORGANES_ZONES.find(x =>x.id === state.oZoneId);
     state.oScores = {};
-    z.items.forEach((_, i) => { state.oScores[i] = 1; });
+    z.items.forEach((it, i) => { state.oScores[i] = critItemMax(it); });
     renderOrganesList();
   }
   document.getElementById('btn-o-all1').addEventListener('click', () => { resetOrganesTo1(); showToast('Tous les organes à 1'); });
@@ -7712,7 +8014,8 @@
     const z = ORGANES_ZONES.find(x =>x.id === state.oZoneId);
     const openOrg = getOpenEcarts(state.oMachine, 'Organes de sécurité');
     const matchedEcIds = new Set();
-    const itemMatches = z.items.map(lbl => {
+    const itemMatches = z.items.map(it => {
+      const lbl = critItemLabel(it);
       const m = openOrg.filter(ec => ecartMatchesChecklistItem(ec, lbl));
       m.forEach(ec => matchedEcIds.add(ec.id));
       return m;
@@ -7734,13 +8037,19 @@
       }
     }
     let ok = 0, tot = 0;
-    const html = z.items.map((lbl, idx) => {
+    const html = z.items.map((rawIt, idx) => {
+      const lbl = critItemLabel(rawIt);
+      const maxPts = critItemMax(rawIt);
       const v = state.oScores[idx];
-      if (v !== 'NA') { tot++; if (v === 1) ok++; }
+      if (v !== 'NA') {
+        tot += maxPts;
+        ok += (typeof v === 'number' ? Math.min(Math.max(0, v), maxPts) : 0);
+      }
+      const isDef = (typeof v === 'number' && v < maxPts);
       const inlineAlert = renderInlineEcartSuggestHtml(itemMatches[idx], v, 'o', idx, state.oMachine);
-      const dup = v === 0 ? findDuplicateEcart(state.oMachine, lbl) : null;
-      const showBox = v === 0 && !dup && state.dismissedOrgIdx !== idx;
-      const dupHtml = (v === 0 && dup && !itemMatches[idx].length) ? `<div class="coh-alert" style="margin-top:6px;">
+      const dup = isDef ? findDuplicateEcart(state.oMachine, lbl) : null;
+      const showBox = isDef && !dup && state.dismissedOrgIdx !== idx;
+      const dupHtml = (isDef && dup && !itemMatches[idx].length) ? `<div class="coh-alert" style="margin-top:6px;">
         <span>&#9888; Déjà signalé dans le suivi (${escXml(dup.statut)}${dup.bon ? ' • Bon ' + escXml(dup.bon) : ''}) — doublon évité.</span>
         <button type="button" class="btn btn-xs btn-primary" data-o-goto-xl="${escXml(state.oMachine)}">Voir Tableau</button>
       </div>` : '';
@@ -7769,8 +8078,13 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div class="crit-label">${lbl}</div>
           <div class="score-pills">
-            <button type="button" class="s-pill ${v===1?'selected-max':''}" data-oi="${idx}" data-v="1">1</button>
-            <button type="button" class="s-pill ${v===0?'selected-zero':''}" data-oi="${idx}" data-v="0">0</button>
+            ${maxPts === 1 ? `
+              <button type="button" class="s-pill ${v===1?'selected-max':''}" data-oi="${idx}" data-v="1">1</button>
+              <button type="button" class="s-pill ${v===0?'selected-zero':''}" data-oi="${idx}" data-v="0">0</button>
+            ` : Array.from({ length: maxPts + 1 }, (_, i) => {
+              const cls = v === i ? (i === maxPts ? 'selected-max' : (i === 0 ? 'selected-zero' : 'selected-mid')) : '';
+              return `<button type="button" class="s-pill ${cls}" data-oi="${idx}" data-v="${i}">${i}</button>`;
+            }).join('')}
             <button type="button" class="s-pill ${v==='NA'?'selected-na':''}" data-oi="${idx}" data-v="NA">N.A</button>
           </div>
         </div>
@@ -7802,7 +8116,7 @@
     if (saveB || fo02B) {
       const idx = Number((saveB || fo02B).dataset.oSaveEc ?? (saveB || fo02B).dataset.oFo02);
       const z = ORGANES_ZONES.find(x =>x.id === state.oZoneId);
-      const lbl = z.items[idx] || 'Organe de sécurité';
+      const lbl = critItemLabel(z.items[idx]) || 'Organe de sécurité';
       const desc = (document.getElementById('o-ec-desc-' + idx)?.value || '').trim() || (lbl + ' en panne');
       const act = (document.getElementById('o-ec-act-' + idx)?.value || '').trim() || ('Réparation : ' + lbl);
       const bon = (document.getElementById('o-ec-bon-' + idx)?.value || '').trim();
@@ -7898,6 +8212,7 @@
     if (machNames.includes(curM)) mSel.value = curM;
   }
 
+  const expandedOrganesGroups = new Set();
   function renderOrganesHistory() {
     const listEl = document.getElementById('o-history-list');
     if (!listEl) return;
@@ -7914,54 +8229,103 @@
       if (fMach && (r.machine || '').toLowerCase() !== fMach) return false;
       return true;
     });
-    const cntEl = document.getElementById('o-hist-count');
-    if (cntEl) cntEl.textContent = rows.length + ' relevé(s)';
 
-    listEl.innerHTML = rows.length ? rows.map(r => {
-      const pct = Number(r.pct || 0);
-      const col = pct >= 100 ? '#059669' : (pct >= 80 ? '#D97706' : '#DC2626');
-      const bg = pct >= 100 ? '#ECFDF5' : (pct >= 80 ? '#FFFBEB' : '#FEF2F2');
-      const bd = pct >= 100 ? '#A7F3D0' : (pct >= 80 ? '#FDE68A' : '#FECACA');
-      let openEcs = getOpenEcarts(r.machine, 'Organes de sécurité');
-      if (!openEcs.length) openEcs = getOpenEcarts(r.machine);
-      const missingBonEc = openEcs.find(ec => !(ec.bon && ec.bon.trim()) && !ec.sansBon);
-      const targetEc = missingBonEc || openEcs[0] || null;
-      const ecBannerHtml = targetEc ? `
-        <div class="coh-alert ${targetEc.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${escXml(targetEc.id)}" style="margin-top:7px;cursor:pointer;padding:6px 9px;">
-          <span style="font-size:11.5px;">&#9888; ${openEcs.length} écart(s) ouvert(s) (${escXml(targetEc.statut)}${targetEc.bon ? ' • Bon ' + escXml(targetEc.bon) : ''})</span>
-          <span class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" style="white-space:nowrap;">${missingBonEc ? 'Saisir Bon &rarr;' : 'Voir Écart &rarr;'}</span>
-        </div>` : '';
-      return `
-        <div class="hist-item" style="border-left:4px solid ${col};padding:10px 12px;border-radius:10px;background:#fff;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
-          <div ${targetEc ? `data-jump-ec="${escXml(targetEc.id)}" style="cursor:pointer;"` : ''}>
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-              <div>
-                <strong style="color:var(--navy);font-size:13.5px;">${escXml(r.machine || 'Machine')}</strong>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-                  ${escXml(r.zone || '')} (${escXml(r.code || '')}) &bull; ${fmtFrDate(r.date || '')}
+    const groupMap = new Map();
+    rows.forEach(r => {
+      const key = `${r.date || ''}__${r.zone || 'Autre'}`;
+      if (!groupMap.has(key)) groupMap.set(key, { key, date: r.date || '', zone: r.zone || 'Autre', code: r.code || '', items: [] });
+      groupMap.get(key).items.push(r);
+    });
+    const groups = Array.from(groupMap.values()).sort((a, b) => {
+      const dCmp = (b.date || '').localeCompare(a.date || '');
+      return dCmp !== 0 ? dCmp : (a.zone || '').localeCompare(b.zone || '');
+    });
+
+    const cntEl = document.getElementById('o-hist-count');
+    if (cntEl) cntEl.textContent = `${groups.length} zone(s) • ${rows.length} machine(s)`;
+
+    listEl.innerHTML = groups.length ? groups.map(g => {
+      const isOpen = !!fMach || expandedOrganesGroups.has(g.key);
+      const zObj = ORGANES_ZONES.find(x => x.name === g.zone || x.code === g.code);
+      const totMachZone = zObj ? zObj.machines.length : g.items.length;
+      const avgPct = g.items.length ? +(g.items.reduce((sum, x) => sum + (Number(x.pct) || 0), 0) / g.items.length).toFixed(1) : 0;
+      const gCol = avgPct >= 100 ? '#059669' : (avgPct >= 80 ? '#D97706' : '#DC2626');
+      const gBg = avgPct >= 100 ? '#ECFDF5' : (avgPct >= 80 ? '#FFFBEB' : '#FEF2F2');
+      const gBd = avgPct >= 100 ? '#A7F3D0' : (avgPct >= 80 ? '#FDE68A' : '#FECACA');
+
+      const chips = g.items.map(r => {
+        const p = Number(r.pct || 0);
+        const cCol = p >= 100 ? '#065F46' : '#991B1B';
+        const cBg = p >= 100 ? '#D1FAE5' : '#FEE2E2';
+        return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;color:${cCol};background:${cBg};">${p >= 100 ? '&#10004;' : '&#9888;'} ${escXml(r.machine)} (${p}%)</span>`;
+      }).join('');
+
+      const detailsHtml = isOpen ? `<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:8px;">` + g.items.map(r => {
+        const pct = Number(r.pct || 0);
+        const col = pct >= 100 ? '#059669' : (pct >= 80 ? '#D97706' : '#DC2626');
+        const bg = pct >= 100 ? '#ECFDF5' : (pct >= 80 ? '#FFFBEB' : '#FEF2F2');
+        const bd = pct >= 100 ? '#A7F3D0' : (pct >= 80 ? '#FDE68A' : '#FECACA');
+        let openEcs = getOpenEcarts(r.machine, 'Organes de sécurité');
+        if (!openEcs.length) openEcs = getOpenEcarts(r.machine);
+        const missingBonEc = openEcs.find(ec => !(ec.bon && ec.bon.trim()) && !ec.sansBon);
+        const targetEc = missingBonEc || openEcs[0] || null;
+        const ecBannerHtml = targetEc ? `
+          <div class="coh-alert ${targetEc.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${escXml(targetEc.id)}" style="margin-top:7px;cursor:pointer;padding:6px 9px;">
+            <span style="font-size:11.5px;">&#9888; ${openEcs.length} écart(s) ouvert(s) (${escXml(targetEc.statut)}${targetEc.bon ? ' • Bon ' + escXml(targetEc.bon) : ''})</span>
+            <span class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" style="white-space:nowrap;">${missingBonEc ? 'Saisir Bon &rarr;' : 'Voir Écart &rarr;'}</span>
+          </div>` : '';
+        return `
+          <div class="hist-item" style="border-left:4px solid ${col};padding:9px 11px;border-radius:10px;background:#F8FAFC;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
+            <div ${targetEc ? `data-jump-ec="${escXml(targetEc.id)}" style="cursor:pointer;"` : ''}>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div>
+                  <strong style="color:var(--navy);font-size:13px;">${escXml(r.machine || 'Machine')}</strong>
+                  ${r.bon ? `<div style="font-size:11px;color:#B45309;margin-top:2px;"><strong>N° Bon :</strong> ${escXml(r.bon)}</div>` : ''}
+                  ${r.obs ? `<div style="font-size:11px;color:var(--ink);margin-top:2px;">${escXml(r.obs)}</div>` : ''}
                 </div>
-                ${r.bon ? `<div style="font-size:11.5px;color:#B45309;margin-top:3px;"><strong>N° Bon :</strong> ${escXml(r.bon)}</div>` : ''}
-                ${r.obs ? `<div style="font-size:11.5px;color:var(--ink);margin-top:2px;">${escXml(r.obs)}</div>` : ''}
-              </div>
-              <div style="text-align:right;flex-shrink:0;">
-                <span style="display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};">
+                <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};">
                   ${r.ok}/${r.total} (${pct}%)
                 </span>
               </div>
+              ${ecBannerHtml}
             </div>
-            ${ecBannerHtml}
+            <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:7px;">
+              ${targetEc ? `<button type="button" class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" data-jump-ec="${escXml(targetEc.id)}">${missingBonEc ? 'Ouvrir Écart / Saisir Bon' : 'Voir Écart'}</button>` : ''}
+              <button type="button" class="btn btn-xs btn-outline" data-o-edit="${escXml(r.id)}">Modifier</button>
+              <button type="button" class="btn btn-xs btn-outline" data-goto-xl="${escXml(r.machine || '')}">Tableau</button>
+              <button type="button" class="btn btn-xs btn-outline" data-o-del="${escXml(r.id)}" style="color:#DC2626;border-color:#FECACA;">Supprimer</button>
+            </div>
           </div>
-          <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
-            ${targetEc ? `<button type="button" class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" data-jump-ec="${escXml(targetEc.id)}">${missingBonEc ? 'Ouvrir Écart / Saisir Bon' : 'Voir Écart'}</button>` : ''}
-            <button type="button" class="btn btn-xs btn-outline" data-o-edit="${escXml(r.id)}">Modifier</button>
-            <button type="button" class="btn btn-xs btn-outline" data-goto-xl="${escXml(r.machine || '')}">Tableau</button>
-            <button type="button" class="btn btn-xs btn-outline" data-o-del="${escXml(r.id)}" style="color:#DC2626;border-color:#FECACA;">Supprimer</button>
+        `;
+      }).join('') + `</div>` : '';
+
+      return `
+        <div class="hist-item" style="border-left:4px solid ${gCol};padding:11px 13px;border-radius:12px;background:#fff;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
+          <div data-o-grp="${escXml(g.key)}" style="cursor:pointer;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <strong style="color:var(--navy);font-size:14px;">${escXml(g.zone)}</strong>
+                  <span style="font-size:11px;color:var(--muted);">(${escXml(g.code)})</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+                  ${fmtFrDate(g.date)} &bull; ${g.items.length}/${totMachZone} machine(s) vérifiée(s)
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <span style="display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:${gCol};background:${gBg};border:1px solid ${gBd};">
+                  Moy. ${avgPct}%
+                </span>
+                <span style="font-size:12px;color:var(--muted);font-weight:700;">${isOpen ? '&#9650;' : '&#9660;'}</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;">${chips}</div>
           </div>
+          ${detailsHtml}
         </div>
       `;
     }).join('') : '<div style="text-align:center;color:var(--muted);padding:14px;">Aucune vérification d\'organes enregistrée.</div>';
   }
-
   document.getElementById('o-hist-f-date')?.addEventListener('change', renderOrganesHistory);
   document.getElementById('o-hist-f-month')?.addEventListener('change', renderOrganesHistory);
   document.getElementById('o-hist-f-zone')?.addEventListener('change', () => {
@@ -7998,9 +8362,9 @@
     const obsEl = document.getElementById('o-obs');
     if (obsEl) obsEl.value = rec.obs || '';
     state.oScores = {};
-    z.items.forEach((_, i) => {
+    z.items.forEach((it, i) => {
       if (rec.scores && rec.scores[i] !== undefined) state.oScores[i] = rec.scores[i];
-      else state.oScores[i] = 1;
+      else state.oScores[i] = critItemMax(it);
     });
     state.editingOrganesId = rec.id;
     const saveBtn = document.getElementById('btn-save-organes');
@@ -8011,10 +8375,22 @@
   }
 
   document.getElementById('o-history-list')?.addEventListener('click', e => {
+    const grpEl = e.target.closest('[data-o-grp]');
+    if (grpEl && !e.target.closest('[data-o-edit],[data-o-del],[data-jump-ec],[data-goto-xl]')) {
+      const k = grpEl.dataset.oGrp;
+      if (expandedOrganesGroups.has(k)) expandedOrganesGroups.delete(k);
+      else expandedOrganesGroups.add(k);
+      renderOrganesHistory();
+      return;
+    }
     const editBtn = e.target.closest('[data-o-edit]');
     if (editBtn) {
       const rec = (db.organes || []).find(x => x.id === editBtn.dataset.oEdit);
-      if (rec) loadOrganesIntoForm(rec);
+      if (rec) {
+        appConfirm(`Modifier cette vérification organes (${rec.machine} • ${fmtFrDate(rec.date)}) ?\nLe résultat sera mis à jour lors de l'enregistrement.`, () => {
+          loadOrganesIntoForm(rec);
+        }, { title: 'Modifier vérification', okText: 'Modifier' });
+      }
       return;
     }
     const delBtn = e.target.closest('[data-o-del]');
@@ -8099,7 +8475,7 @@
 
   function resetPalansTo1() {
     state.pScores = {};
-    PALANS_CRITERIA.forEach((_, i) => { state.pScores[i] = 1; });
+    PALANS_CRITERIA.forEach((it, i) => { state.pScores[i] = critItemMax(it); });
     renderPalansList();
   }
   document.getElementById('btn-p-all1').addEventListener('click', () => { resetPalansTo1(); showToast('Palan mis à 100%'); });
@@ -8108,7 +8484,8 @@
   function renderPalansList() {
     const openPal = getOpenEcarts(state.pEquip, 'Palan / Levage');
     const matchedPalIds = new Set();
-    const palItemMatches = PALANS_CRITERIA.map(lbl => {
+    const palItemMatches = PALANS_CRITERIA.map(it => {
+      const lbl = critItemLabel(it);
       const m = openPal.filter(ec => ecartMatchesChecklistItem(ec, lbl));
       m.forEach(ec => matchedPalIds.add(ec.id));
       return m;
@@ -8130,13 +8507,19 @@
       }
     }
     let ok = 0, tot = 0;
-    const html = PALANS_CRITERIA.map((lbl, idx) => {
+    const html = PALANS_CRITERIA.map((rawIt, idx) => {
+      const lbl = critItemLabel(rawIt);
+      const maxPts = critItemMax(rawIt);
       const v = state.pScores[idx];
-      if (v !== 'NA') { tot++; if (v === 1) ok++; }
+      if (v !== 'NA') {
+        tot += maxPts;
+        ok += (typeof v === 'number' ? Math.min(Math.max(0, v), maxPts) : 0);
+      }
+      const isDef = (typeof v === 'number' && v < maxPts);
       const inlineAlert = renderInlineEcartSuggestHtml(palItemMatches[idx], v, 'p', idx, state.pEquip);
-      const dup = v === 0 ? findDuplicateEcart(state.pEquip, mapPalanEmplacement(lbl)) : null;
-      const showBox = v === 0 && !dup && state.dismissedPalIdx !== idx;
-      const dupHtml = (v === 0 && dup && !palItemMatches[idx].length) ? `<div class="coh-alert" style="margin-top:6px;">
+      const dup = isDef ? findDuplicateEcart(state.pEquip, mapPalanEmplacement(lbl)) : null;
+      const showBox = isDef && !dup && state.dismissedPalIdx !== idx;
+      const dupHtml = (isDef && dup && !palItemMatches[idx].length) ? `<div class="coh-alert" style="margin-top:6px;">
         <span>&#9888; Déjà signalé dans le suivi (${escXml(dup.statut)}${dup.bon ? ' • Bon ' + escXml(dup.bon) : ''}) — doublon évité.</span>
       </div>` : '';
       const boxHtml = inlineAlert + dupHtml + (showBox ? `<div style="margin-top:8px;padding:10px;background:#FEF2F2;border:1.5px solid #FECACA;border-radius:10px;">
@@ -8164,8 +8547,13 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div class="crit-label">${lbl}</div>
           <div class="score-pills">
-            <button type="button" class="s-pill ${v===1?'selected-max':''}" data-pi="${idx}" data-v="1">1</button>
-            <button type="button" class="s-pill ${v===0?'selected-zero':''}" data-pi="${idx}" data-v="0">0</button>
+            ${maxPts === 1 ? `
+              <button type="button" class="s-pill ${v===1?'selected-max':''}" data-pi="${idx}" data-v="1">1</button>
+              <button type="button" class="s-pill ${v===0?'selected-zero':''}" data-pi="${idx}" data-v="0">0</button>
+            ` : Array.from({ length: maxPts + 1 }, (_, i) => {
+              const cls = v === i ? (i === maxPts ? 'selected-max' : (i === 0 ? 'selected-zero' : 'selected-mid')) : '';
+              return `<button type="button" class="s-pill ${cls}" data-pi="${idx}" data-v="${i}">${i}</button>`;
+            }).join('')}
             <button type="button" class="s-pill ${v==='NA'?'selected-na':''}" data-pi="${idx}" data-v="NA">N.A</button>
           </div>
         </div>
@@ -8185,7 +8573,7 @@
     const fo02B = e.target.closest('button[data-p-fo02]');
     if (saveB || fo02B) {
       const idx = Number((saveB || fo02B).dataset.pSaveEc ?? (saveB || fo02B).dataset.pFo02);
-      const lbl = PALANS_CRITERIA[idx] || 'Anomalie Palan';
+      const lbl = critItemLabel(PALANS_CRITERIA[idx]) || 'Anomalie Palan';
       const desc = (document.getElementById('p-ec-desc-' + idx)?.value || '').trim() || (lbl + ' — Non conforme');
       const act = (document.getElementById('p-ec-act-' + idx)?.value || '').trim() || ('Réparation Palan : ' + lbl);
       const bon = (document.getElementById('p-ec-bon-' + idx)?.value || '').trim();
@@ -8257,6 +8645,7 @@
     if (eqNames.includes(curE)) eSel.value = curE;
   }
 
+  const expandedPalansGroups = new Set();
   function renderPalansHistory() {
     const listEl = document.getElementById('p-history-list');
     if (!listEl) return;
@@ -8271,52 +8660,94 @@
       if (fEquip && (r.equip || '').toLowerCase() !== fEquip) return false;
       return true;
     });
-    const cntEl = document.getElementById('p-hist-count');
-    if (cntEl) cntEl.textContent = rows.length + ' relevé(s)';
 
-    listEl.innerHTML = rows.length ? rows.map(r => {
-      const pct = Number(r.pct || 0);
-      const col = pct >= 100 ? '#059669' : (pct >= 80 ? '#D97706' : '#DC2626');
-      const bg = pct >= 100 ? '#ECFDF5' : (pct >= 80 ? '#FFFBEB' : '#FEF2F2');
-      const bd = pct >= 100 ? '#A7F3D0' : (pct >= 80 ? '#FDE68A' : '#FECACA');
-      let openEcs = getOpenEcarts(r.equip, 'Palan / Levage');
-      if (!openEcs.length) openEcs = getOpenEcarts(r.equip);
-      const missingBonEc = openEcs.find(ec => !(ec.bon && ec.bon.trim()) && !ec.sansBon);
-      const targetEc = missingBonEc || openEcs[0] || null;
-      const ecBannerHtml = targetEc ? `
-        <div class="coh-alert ${targetEc.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${escXml(targetEc.id)}" style="margin-top:7px;cursor:pointer;padding:6px 9px;">
-          <span style="font-size:11.5px;">&#9888; ${openEcs.length} écart(s) Palan ouvert(s) (${escXml(targetEc.statut)}${targetEc.bon ? ' • Bon ' + escXml(targetEc.bon) : ''})</span>
-          <span class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" style="white-space:nowrap;">${missingBonEc ? 'Saisir Bon &rarr;' : 'Voir Écart &rarr;'}</span>
-        </div>` : '';
-      return `
-        <div class="hist-item" style="border-left:4px solid ${col};padding:10px 12px;border-radius:10px;background:#fff;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
-          <div ${targetEc ? `data-jump-ec="${escXml(targetEc.id)}" style="cursor:pointer;"` : ''}>
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-              <div>
-                <strong style="color:var(--navy);font-size:13.5px;">${escXml(r.equip || 'Palan')}</strong>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-                  PS-01/FC-70 &bull; ${fmtFrDate(r.date || '')}
+    const groupMap = new Map();
+    rows.forEach(r => {
+      const key = r.date || 'Sans date';
+      if (!groupMap.has(key)) groupMap.set(key, { key, date: r.date || '', items: [] });
+      groupMap.get(key).items.push(r);
+    });
+    const groups = Array.from(groupMap.values()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+    const cntEl = document.getElementById('p-hist-count');
+    if (cntEl) cntEl.textContent = `${groups.length} tournée(s) • ${rows.length} palan(s)`;
+
+    listEl.innerHTML = groups.length ? groups.map(g => {
+      const isOpen = !!fEquip || expandedPalansGroups.has(g.key);
+      const totPal = (PALANS_EQUIP || []).length || g.items.length;
+      const avgPct = g.items.length ? +(g.items.reduce((sum, x) => sum + (Number(x.pct) || 0), 0) / g.items.length).toFixed(1) : 0;
+      const gCol = avgPct >= 100 ? '#059669' : (avgPct >= 80 ? '#D97706' : '#DC2626');
+      const gBg = avgPct >= 100 ? '#ECFDF5' : (avgPct >= 80 ? '#FFFBEB' : '#FEF2F2');
+      const gBd = avgPct >= 100 ? '#A7F3D0' : (avgPct >= 80 ? '#FDE68A' : '#FECACA');
+
+      const chips = g.items.map(r => {
+        const p = Number(r.pct || 0);
+        const cCol = p >= 100 ? '#065F46' : '#991B1B';
+        const cBg = p >= 100 ? '#D1FAE5' : '#FEE2E2';
+        return `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;color:${cCol};background:${cBg};">${p >= 100 ? '&#10004;' : '&#9888;'} ${escXml(r.equip)} (${p}%)</span>`;
+      }).join('');
+
+      const detailsHtml = isOpen ? `<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);display:flex;flex-direction:column;gap:8px;">` + g.items.map(r => {
+        const pct = Number(r.pct || 0);
+        const col = pct >= 100 ? '#059669' : (pct >= 80 ? '#D97706' : '#DC2626');
+        const bg = pct >= 100 ? '#ECFDF5' : (pct >= 80 ? '#FFFBEB' : '#FEF2F2');
+        const bd = pct >= 100 ? '#A7F3D0' : (pct >= 80 ? '#FDE68A' : '#FECACA');
+        let openEcs = getOpenEcarts(r.equip, 'Palan / Levage');
+        if (!openEcs.length) openEcs = getOpenEcarts(r.equip);
+        const missingBonEc = openEcs.find(ec => !(ec.bon && ec.bon.trim()) && !ec.sansBon);
+        const targetEc = missingBonEc || openEcs[0] || null;
+        const ecBannerHtml = targetEc ? `
+          <div class="coh-alert ${targetEc.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${escXml(targetEc.id)}" style="margin-top:7px;cursor:pointer;padding:6px 9px;">
+            <span style="font-size:11.5px;">&#9888; ${openEcs.length} écart(s) Palan ouvert(s) (${escXml(targetEc.statut)}${targetEc.bon ? ' • Bon ' + escXml(targetEc.bon) : ''})</span>
+            <span class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" style="white-space:nowrap;">${missingBonEc ? 'Saisir Bon &rarr;' : 'Voir Écart &rarr;'}</span>
+          </div>` : '';
+        return `
+          <div class="hist-item" style="border-left:4px solid ${col};padding:9px 11px;border-radius:10px;background:#F8FAFC;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
+            <div ${targetEc ? `data-jump-ec="${escXml(targetEc.id)}" style="cursor:pointer;"` : ''}>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div>
+                  <strong style="color:var(--navy);font-size:13px;">${escXml(r.equip || 'Palan')}</strong>
+                  ${r.obs ? `<div style="font-size:11px;color:var(--ink);margin-top:2px;">${escXml(r.obs)}</div>` : ''}
                 </div>
-                ${r.obs ? `<div style="font-size:11.5px;color:var(--ink);margin-top:3px;">${escXml(r.obs)}</div>` : ''}
-              </div>
-              <div style="text-align:right;flex-shrink:0;">
-                <span style="display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};">
+                <span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};">
                   ${r.ok}/${r.total} (${pct}%)
                 </span>
               </div>
+              ${ecBannerHtml}
             </div>
-            ${ecBannerHtml}
+            <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:7px;">
+              ${targetEc ? `<button type="button" class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" data-jump-ec="${escXml(targetEc.id)}">${missingBonEc ? 'Ouvrir Écart / Saisir Bon' : 'Voir Écart'}</button>` : ''}
+              <button type="button" class="btn btn-xs btn-outline" data-p-edit="${escXml(r.id)}">Modifier</button>
+              <button type="button" class="btn btn-xs btn-outline" data-p-del="${escXml(r.id)}" style="color:#DC2626;border-color:#FECACA;">Supprimer</button>
+            </div>
           </div>
-          <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
-            ${targetEc ? `<button type="button" class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" data-jump-ec="${escXml(targetEc.id)}">${missingBonEc ? 'Ouvrir Écart / Saisir Bon' : 'Voir Écart'}</button>` : ''}
-            <button type="button" class="btn btn-xs btn-outline" data-p-edit="${escXml(r.id)}">Modifier</button>
-            <button type="button" class="btn btn-xs btn-outline" data-p-del="${escXml(r.id)}" style="color:#DC2626;border-color:#FECACA;">Supprimer</button>
+        `;
+      }).join('') + `</div>` : '';
+
+      return `
+        <div class="hist-item" style="border-left:4px solid ${gCol};padding:11px 13px;border-radius:12px;background:#fff;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
+          <div data-p-grp="${escXml(g.key)}" style="cursor:pointer;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <strong style="color:var(--navy);font-size:14px;">Palans &amp; Ponts Roulants (FC-70)</strong>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+                  ${fmtFrDate(g.date)} &bull; ${g.items.length}/${totPal} palan(s) vérifié(s)
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <span style="display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:${gCol};background:${gBg};border:1px solid ${gBd};">
+                  Moy. ${avgPct}%
+                </span>
+                <span style="font-size:12px;color:var(--muted);font-weight:700;">${isOpen ? '&#9650;' : '&#9660;'}</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;">${chips}</div>
           </div>
+          ${detailsHtml}
         </div>
       `;
     }).join('') : '<div style="text-align:center;color:var(--muted);padding:14px;">Aucune vérification de palan enregistrée.</div>';
   }
-
   document.getElementById('p-hist-f-date')?.addEventListener('change', renderPalansHistory);
   document.getElementById('p-hist-f-month')?.addEventListener('change', renderPalansHistory);
   document.getElementById('p-hist-f-equip')?.addEventListener('change', renderPalansHistory);
@@ -8337,9 +8768,9 @@
     const obsEl = document.getElementById('p-obs');
     if (obsEl) obsEl.value = rec.obs || '';
     state.pScores = {};
-    PALANS_CRITERIA.forEach((_, i) => {
+    PALANS_CRITERIA.forEach((it, i) => {
       if (rec.scores && rec.scores[i] !== undefined) state.pScores[i] = rec.scores[i];
-      else state.pScores[i] = 1;
+      else state.pScores[i] = critItemMax(it);
     });
     state.editingPalansId = rec.id;
     const saveBtn = document.getElementById('btn-save-palans');
@@ -8350,10 +8781,22 @@
   }
 
   document.getElementById('p-history-list')?.addEventListener('click', e => {
+    const grpEl = e.target.closest('[data-p-grp]');
+    if (grpEl && !e.target.closest('[data-p-edit],[data-p-del],[data-jump-ec]')) {
+      const k = grpEl.dataset.pGrp;
+      if (expandedPalansGroups.has(k)) expandedPalansGroups.delete(k);
+      else expandedPalansGroups.add(k);
+      renderPalansHistory();
+      return;
+    }
     const editBtn = e.target.closest('[data-p-edit]');
     if (editBtn) {
       const rec = (db.palans || []).find(x => x.id === editBtn.dataset.pEdit);
-      if (rec) loadPalansIntoForm(rec);
+      if (rec) {
+        appConfirm(`Modifier cette vérification palan (${rec.equip} • ${fmtFrDate(rec.date)}) ?\nLe résultat sera mis à jour lors de l'enregistrement.`, () => {
+          loadPalansIntoForm(rec);
+        }, { title: 'Modifier vérification', okText: 'Modifier' });
+      }
       return;
     }
     const delBtn = e.target.closest('[data-p-del]');
@@ -11026,7 +11469,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         const parsed = JSON.parse(ev.target.result);
         if (parsed && Array.isArray(parsed.tournees)) {
           createSafetySnapshot('Avant Import JSON');
-          db = parsed; normalizeAllMachineNamesInDB(); saveDB(); renderHistory(); showToast('Sauvegarde importée (Snapshot créé ✓)');
+          db = parsed; applyCustomCriteriaFromDB(); normalizeAllMachineNamesInDB(); saveDB(); renderHistory(); showToast('Sauvegarde importée (Snapshot créé ✓)');
         } else showToast('Fichier JSON invalide');
       } catch { showToast('Erreur lecture JSON'); }
     };
@@ -13666,7 +14109,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         }
         appConfirm(`Restaurer cette sauvegarde (${file.name}) ?\nLes données actuelles seront remplacées par celles du fichier.`, () => {
           createSafetySnapshot('before-import');
-          db = parsed;
+          db = parsed; applyCustomCriteriaFromDB();
           saveDB();
           renderHome(); renderHistory(); renderEcarts(); renderRealises(); renderPreuves(); renderDossierFo02(); renderDashboard();
           showToast('Sauvegarde restaurée avec succès !');
@@ -16005,6 +16448,60 @@ const wB = e.target.closest('[data-pm-word-id]');
     </div>
   </div>
 
+  <div id="criteria-manager-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9990;align-items:center;justify-content:center;padding:14px;">
+    <div style="background:#fff;border-radius:16px;max-width:620px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(15,23,42,.35);border:1px solid #e2e8f0;overflow:hidden;">
+      <div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f8fafc;">
+        <div>
+          <div id="cm-title" style="font-size:15px;font-weight:900;color:#0f172a;">Gestion des Critères</div>
+          <div id="cm-subtitle" style="font-size:11.5px;color:#64748b;margin-top:2px;">Ajouter, modifier, réordonner ou supprimer des critères et leur barème</div>
+        </div>
+        <button type="button" class="btn btn-xs btn-outline" id="cm-close" style="font-size:14px;padding:4px 10px;">&#10005;</button>
+      </div>
+      <div style="padding:14px 18px;overflow-y:auto;flex:1;">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px;">
+          <div id="cm-form-title" style="font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:8px;">Nouveau critère</div>
+          <div id="cm-cat-wrap" style="margin-bottom:8px;">
+            <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Catégorie</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <select id="cm-cat-sel" class="select" style="flex:1;min-width:160px;font-size:12.5px;padding:7px 10px;"></select>
+              <input type="text" id="cm-cat-custom" class="input" placeholder="Nouvelle catégorie..." style="flex:1;min-width:150px;font-size:12.5px;padding:7px 10px;display:none;">
+            </div>
+          </div>
+          <div style="margin-bottom:8px;">
+            <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Libellé du critère</label>
+            <input type="text" id="cm-label-inp" class="input" placeholder="Ex: Arrêt d'urgence dérouleur 3 côté gauche..." style="width:100%;font-size:13px;padding:8px 10px;">
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+            <div style="flex:1;min-width:160px;">
+              <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">Barème / Note maximale</label>
+              <select id="cm-max-sel" class="select" style="width:100%;font-size:12.5px;padding:7px 10px;">
+                <option value="1">Sur 1 (0 / 1)</option>
+                <option value="2">Sur 2 (0 / 1 / 2)</option>
+                <option value="3">Sur 3 (0 / 1 / 2 / 3)</option>
+                <option value="4">Sur 4 (0 / 1 / 2 / 3 / 4)</option>
+                <option value="5">Sur 5 (0 / 1 / 2 / 3 / 4 / 5)</option>
+                <option value="6">Sur 6 (0 à 6)</option>
+                <option value="8">Sur 8 (0 à 8)</option>
+                <option value="10">Sur 10 (0 à 10)</option>
+              </select>
+            </div>
+            <label id="cm-arret-wrap" style="display:flex;align-items:center;gap:6px;font-size:12px;color:#334155;cursor:pointer;padding-bottom:6px;">
+              <input type="checkbox" id="cm-arret-chk"> N.A si machine à l'arrêt
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" id="cm-save-btn">+ Ajouter le critère</button>
+            <button type="button" class="btn btn-sm btn-outline" id="cm-cancel-edit" style="display:none;">Annuler modification</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+          <div id="cm-count-lbl" style="font-size:12px;font-weight:800;color:#334155;">0 critères</div>
+          <button type="button" class="btn btn-xs btn-outline" id="cm-reset-btn" style="color:#b45309;border-color:#fde68a;">&#8634; Réinitialiser par défaut</button>
+        </div>
+        <div id="cm-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+  </div>
   <div id="app-confirm-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#fff;border-radius:16px;max-width:400px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(15,23,42,.35);border:1px solid #e2e8f0;">
       <div id="app-confirm-title" style="font-size:15px;font-weight:900;color:#0f172a;margin-bottom:8px;">Confirmation</div>
