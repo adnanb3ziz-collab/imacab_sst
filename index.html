@@ -7008,16 +7008,73 @@
       .trim();
   }
 
-  function findDuplicateEcart(machine, emplacement) {
+  function cleanZoneLabel(zone, machine) {
+    let z = String(zone || '').trim();
+    const m = String(machine || '').trim();
+    if (!z) return 'IMACAB';
+    if (m) {
+      const mEsc = m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const leadRe = new RegExp('^' + mEsc + '\\s*\\((.*)\\)$', 'i');
+      const lm = z.match(leadRe);
+      if (lm && lm[1]) z = lm[1].trim();
+      const leadRe2 = new RegExp('^' + mEsc + '\\s*\\((.*)\\)$', 'i');
+      const lm2 = z.match(leadRe2);
+      if (lm2 && lm2[1]) z = lm2[1].trim();
+      if (z.includes('—')) {
+        const parts = z.split('—').map(s => s.trim()).filter(Boolean);
+        const filtered = parts.filter(p => normMach(p) !== normMach(m) && !/^0\.?5\s*t$/i.test(p));
+        if (filtered.length) z = filtered.join(' — ');
+      }
+    }
+    return z || 'IMACAB';
+  }
+
+  function formatEcartTitle(ec) {
+    if (!ec) return 'IMACAB';
+    const m = String(ec.machine || '').trim();
+    const z = cleanZoneLabel(ec.zone, m);
+    if (!m) return z;
+    if (!z || normMach(z) === normMach(m)) return m;
+    return `${m} (${z})`;
+  }
+
+  let editingEnqueteId = '';
+  let editingFo02ForEcartId = '';
+
+  function findDuplicateEcart(machine, emplacementOrDesc, critCat, excludeId) {
     const nm = normMach(machine);
-    const ne = normEmp(emplacement);
-    if (!nm || !ne) return null;
+    const ne = normEmp(emplacementOrDesc);
+    const nc = normEmp(critCat || '');
+    if (!nm) return null;
     return (db.ecarts || []).find(e => {
+      if (excludeId && e.id === excludeId) return false;
       if (e.statut === 'Réalisé') return false;
       if (normMach(e.machine) !== nm) return false;
       const ee = normEmp(e.emplacement || e.desc);
-      if (!ee) return false;
-      return ee === ne || (ee.length >6 && ne.length >6 && (ee.includes(ne) || ne.includes(ee)));
+      if (ne && ee) {
+        if (ee === ne || (ee.length > 6 && ne.length > 6 && (ee.includes(ne) || ne.includes(ee)))) return true;
+      }
+      if (nc && normEmp(e.critCat || '') === nc && ne && ee && (ee.slice(0, 12) === ne.slice(0, 12))) return true;
+      return false;
+    }) || null;
+  }
+
+  function findDuplicateEnquete(zoneOrMach, desc, critCat, excludeId) {
+    const machPart = String(zoneOrMach || '').split('(')[0].trim();
+    const nm = normMach(machPart || zoneOrMach);
+    const nd = normEmp(desc);
+    const nc = normEmp(critCat || '');
+    if (!nm || !nd) return null;
+    return (db.enquetes || []).find(q => {
+      if (excludeId && q.id === excludeId) return false;
+      const ec = findLinkedEcartForEnquete(q);
+      if (ec && ec.statut === 'Réalisé') return false;
+      const qMach = String(q.zone || '').split('(')[0].trim();
+      if (normMach(qMach) !== nm && !normMach(q.zone || '').includes(nm)) return false;
+      const qd = normEmp(q.desc);
+      if (qd && (qd === nd || (qd.length > 6 && nd.length > 6 && (qd.includes(nd) || nd.includes(qd))))) return true;
+      if (nc && normEmp(q.critCat || '') === nc && qd && qd.slice(0, 12) === nd.slice(0, 12)) return true;
+      return false;
     }) || null;
   }
 
@@ -8756,6 +8813,8 @@
       state.dismissedOrgIdx = idx;
       renderOrganesList();
       if (fo02B) {
+        editingFo02ForEcartId = rec.id;
+        editingEnqueteId = '';
         state.eType = 'NC SST';
         document.querySelectorAll('#e-type-pills .type-pill').forEach(p =>p.classList.toggle('active', p.dataset.etype === 'NC SST'));
         document.getElementById('e-date').value = dt;
@@ -9205,6 +9264,8 @@
       state.dismissedPalIdx = idx;
       renderPalansList();
       if (fo02B) {
+        editingFo02ForEcartId = rec.id;
+        editingEnqueteId = '';
         state.eType = 'NC SST';
         document.querySelectorAll('#e-type-pills .type-pill').forEach(p =>p.classList.toggle('active', p.dataset.etype === 'NC SST'));
         document.getElementById('e-date').value = dt;
@@ -10428,25 +10489,21 @@
       targetEc.statut = stVal;
       targetEc.dateReal = stVal === 'Réalisé' ? (drVal || targetEc.dateReal || TODAY) : '';
 
+      targetEc.zone = cleanZoneLabel(zoneVal, machVal);
+      if (mEcPhotos.avant) targetEc.photoAvant = mEcPhotos.avant;
+      if (mEcPhotos.avant2) targetEc.photoAvant2 = mEcPhotos.avant2;
+      if (mEcPhotos.apres) targetEc.photoApres = mEcPhotos.apres;
+      if (mEcPhotos.apres2) targetEc.photoApres2 = mEcPhotos.apres2;
       const hasAnyPh = Boolean(mEcPhotos.avant || mEcPhotos.avant2 || mEcPhotos.apres || mEcPhotos.apres2);
       const enq = hasAnyPh ? ensureLinkedEnqueteForEcart(targetEc) : findLinkedEnqueteForEcart(targetEc);
       if (enq) {
-        enq.date = dateVal;
-        enq.zone = (targetEc.emplacement ? `${machVal} — ${targetEc.emplacement} (${zoneVal})` : `${machVal} (${zoneVal})`);
-        enq.emplacement = targetEc.emplacement || '';
-        enq.desc = descVal;
-        enq.causes = causeVal;
-        enq.bon = bon;
         enq.photoAvant = mEcPhotos.avant || '';
         enq.photoAvant2 = mEcPhotos.avant2 || '';
         enq.photoApres = mEcPhotos.apres || '';
         enq.photoApres2 = mEcPhotos.apres2 || '';
         if (enq.photoAvant && !enq.photoAvantDate) enq.photoAvantDate = dateVal;
         if (enq.photoApres && !enq.photoApresDate) enq.photoApresDate = targetEc.dateReal || TODAY;
-        if (Array.isArray(enq.actions) && enq.actions[0]) {
-          enq.actions[0].action = actionVal;
-          if (targetEc.dateReal) enq.actions[0].dateReal = targetEc.dateReal;
-        }
+        syncLinkedEnqueteFromEcart(targetEc);
       }
       saveDB();
       editingEcartId = '';
@@ -10461,12 +10518,25 @@
       return;
     }
 
+    const cleanZone = cleanZoneLabel(zoneVal, machVal);
+    if (!window._forceDupEcartOnce) {
+      const dupEc = findDuplicateEcart(machVal, orgInput || descVal, critVal);
+      if (dupEc) {
+        appConfirm(`Attention : Un écart similaire existe déjà sur ${machVal} (${dupEc.critCat || ''} — ${dupEc.statut}${dupEc.bon ? ' • Bon ' + dupEc.bon : ''}).\n\nVoulez-vous ouvrir l'écart existant pour le modifier ?`, () => {
+          document.getElementById('ecart-modal').classList.remove('open');
+          openEcartModal({ editId: dupEc.id });
+        }, { title: 'Doublon détecté', okText: 'Ouvrir l\'existant', cancelText: 'Annuler' });
+        return;
+      }
+    }
+    window._forceDupEcartOnce = false;
+
     const rec = {
       id: 'ec_' + Date.now(),
       date: dateVal,
       shift: shiftVal,
       posteType,
-      zone: zoneVal,
+      zone: cleanZone,
       machine: machVal,
       critCat: critVal,
       organe: orgInput ? (orgInput.toLowerCase().includes('interrupteur') ? 'Interrupteur de sécurité' : "Arrêt d'urgence") : critVal,
@@ -10510,12 +10580,16 @@
     if (state.tab === 'tournee') renderTourneeCriteria();
     showToast('Écart enregistré' + (bon ? ' avec Bon N° ' + bon : ' (Attente Bon)'));
     if (openFo02After) {
+      editingFo02ForEcartId = rec.id;
+      const existEnq = findLinkedEnqueteForEcart(rec);
+      editingEnqueteId = existEnq ? existEnq.id : '';
       document.getElementById('e-date').value = rec.date;
-      document.getElementById('e-zone').value = `${rec.machine} (${rec.zone})`;
+      document.getElementById('e-zone').value = formatEcartTitle(rec);
       document.getElementById('e-desc').value = `${rec.organe} (${rec.emplacement || rec.machine}) : ${rec.desc}`;
       document.getElementById('e-causes').value = rec.cause || rec.risque;
       document.getElementById('e-bon').value = rec.bon;
-      document.querySelector('#e-actions-tbody input[data-act="action"]').value = rec.action;
+      const actInp = document.querySelector('#e-actions-tbody input[data-act="action"]');
+      if (actInp) actInp.value = rec.action;
       goToTab('enquete');
     }
   }
@@ -10608,7 +10682,7 @@
       return `<div class="hist-item" id="ec-card-${ec.id}" data-ec-toggle="${ec.id}" style="padding:12px 14px;cursor:pointer;">
         <div class="ec-card-hdr">
           <div class="hist-top" style="align-items:center;">
-            <strong>${escXml(ec.machine)} (${escXml(ec.zone)}) &bull; ${fmtFrDate(ec.date)}</strong>
+            <strong>${escXml(formatEcartTitle(ec))} &bull; ${fmtFrDate(ec.date)}</strong>
           </div>
           ${ec.emplacement ? `<div style="font-size:12px;font-weight:800;color:#1e40af;margin-top:3px;">Emplacement : ${escXml(ec.emplacement)}${ec.organe ? ' <span style="font-weight:600;color:#475569;">(' + escXml(ec.organe) + ')</span>' : ''}</div>` : (ec.organe ? `<div style="font-size:12px;font-weight:700;color:#475569;margin-top:3px;">Composant : ${escXml(ec.organe)}</div>` : '')}
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
@@ -10800,7 +10874,7 @@
         </div>` : '';
       return `<div class="hist-item real-card" id="real-card-${ec.id}">
         <div class="hist-top">
-          <strong>${escXml(ec.machine)} (${escXml(ec.zone)}) &bull; ${fmtFrDate(ec.date)}</strong>
+          <strong>${escXml(formatEcartTitle(ec))} &bull; ${fmtFrDate(ec.date)}</strong>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             <span class="badge ${grav === 'MAJ' ? 'badge-ko' : 'badge-warn'}">${grav}</span>
             ${inferActionNature(ec) === 'Amélioration' ? '<span class="badge" style="background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;">Amélioration</span>' : ''}
@@ -10927,7 +11001,7 @@
       const ec = (db.ecarts || []).find(x =>x.id === zSigned.dataset.realZoomSigned);
       const enq = ec ? findLinkedEnqueteForEcart(ec) : null;
       if (enq && enq.photoFo02Signee) {
-        openPhotoLightbox(enq.photoFo02Signee, `FO-02 Signée — ${ec.machine} (${ec.zone})`);
+        openPhotoLightbox(enq.photoFo02Signee, `FO-02 Signée — ${formatEcartTitle(ec)}`);
       }
       return;
     }
@@ -11062,11 +11136,8 @@
       const ec = db.ecarts.find(x =>x.id === delBtn.dataset.ecDel);
       if (!ec) return;
       appConfirm(`Supprimer cet écart (${ec.machine} • ${fmtFrDate(ec.date)}) ainsi que sa fiche FO-02 liée ?`, () => {
-        const linkedEnq = findLinkedEnqueteForEcart(ec);
-        db.ecarts = db.ecarts.filter(x =>x.id !== ec.id);
-        if (linkedEnq) db.enquetes = db.enquetes.filter(x =>x.id !== linkedEnq.id);
-        saveDB(); updateEcartBadge(); renderEcarts(); renderDossierFo02(); renderDashboard(); renderHome(); renderHistory();
-        showToast('Écart et fiche liée supprimés');
+        deleteLinkedPair({ ec });
+        showToast('Écart, fiche FO-02 et preuves associées supprimés');
       }, { title: 'Supprimer Écart', okText: 'Supprimer', danger: true });
       return;
     }
@@ -11108,6 +11179,9 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (fo02Btn) {
       const ec = db.ecarts.find(x =>x.id === fo02Btn.dataset.ecFo02);
       if (ec) {
+        const linkedEnq = findLinkedEnqueteForEcart(ec);
+        editingFo02ForEcartId = ec.id;
+        editingEnqueteId = linkedEnq ? linkedEnq.id : '';
         document.getElementById('e-date').value = ec.date || TODAY;
         const shEl = document.getElementById('e-shift');
         if (shEl) {
@@ -11120,7 +11194,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           if (zMatch) zSel.value = zMatch.value;
         }
         if (typeof populateEnqueteMachines === 'function') populateEnqueteMachines(ec.machine || '');
-        const locLabel = ec.emplacement ? `${ec.machine} (${ec.emplacement})` : `${ec.machine} (${ec.zone})`;
+        const locLabel = formatEcartTitle(ec);
         document.getElementById('e-zone').value = locLabel;
         document.getElementById('e-canal').value = isTechCanal(ec.canal) ? 'Agent Technique' : (ec.canal || 'Agent Technique');
         const critSel = document.getElementById('e-crit-cat');
@@ -11347,7 +11421,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       rowsHtml = list.length ? list.map(ec => `
         <div class="kpi-drill-row">
           <div style="flex:1;min-width:200px;">
-            <strong style="font-size:12.5px;color:var(--navy);">${escXml(ec.machine)} (${escXml(ec.zone)}) &bull; ${fmtFrDate(ec.date)}</strong>
+            <strong style="font-size:12.5px;color:var(--navy);">${escXml(formatEcartTitle(ec))} &bull; ${fmtFrDate(ec.date)}</strong>
             ${ec.emplacement ? `<div style="font-size:11.5px;font-weight:700;color:#1e40af;">Emplacement : ${escXml(ec.emplacement)}</div>` : ''}
             <div style="font-size:11.5px;color:#475569;">${escXml(ec.critCat)} — ${escXml(ec.desc)}</div>
             <div style="font-size:11px;color:#64748b;">${escXml(ec.canal)} &bull; <strong>${escXml(ec.statut)}</strong>${ec.bon ? ' • Bon ' + escXml(ec.bon) : ''}</div>
@@ -12569,6 +12643,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   });
 
   document.getElementById('btn-e-clear').addEventListener('click', () => {
+    editingEnqueteId = '';
+    editingFo02ForEcartId = '';
     document.getElementById('e-zone').value = '';
     document.getElementById('e-desc').value = '';
     document.getElementById('e-causes').value = '';
@@ -12607,31 +12683,93 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const isNuitShift = eShiftVal.includes('22h');
     rec.shift = eShiftVal;
     rec.posteType = isNuitShift ? 'Nuit' : 'Jour';
-    db.enquetes.unshift(rec);
-    // Auto-link to db.ecarts so Tournée, Organes & Dashboard stay synchronized
-    const machPart = rec.zone.split('(')[0].trim();
-    const firstAct = (rec.actions && rec.actions[0]) ? rec.actions[0].action : '';
-    db.ecarts.unshift({
-      id: 'ec_' + Date.now(),
-      date: rec.date,
-      zone: rec.zone,
-      machine: machPart || rec.zone,
-      critCat: rec.critCat,
-      canal: rec.canal,
-      shift: eShiftVal, posteType: rec.posteType,
-      desc: rec.desc,
-      risque: rec.risque,
-      cause: rec.causes,
-      action: firstAct || rec.desc,
-      resp: (rec.actions && rec.actions[0] && rec.actions[0].resp) ? rec.actions[0].resp : (isTechCanal(rec.canal) ? 'À affecter (Maintenance)' : 'À affecter (5S / Chaudronnerie)'),
-      bon: rec.bon,
-      statut: rec.bon ? 'Bon en cours' : (isNuitShift ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)'),
-      dateReal: '',
-      fo02Date: rec.date
-    });
-    saveDB();
-    updateEcartBadge();
-    showToast('Fiche FO-02 enregistrée & liée au Plan d\'action');
+
+    const commitEnqueteSave = (isUpdate) => {
+      if (isUpdate && editingEnqueteId) {
+        const idx = (db.enquetes || []).findIndex(q => q.id === editingEnqueteId);
+        if (idx !== -1) {
+          const prev = db.enquetes[idx];
+          rec.id = prev.id;
+          rec.ecartId = prev.ecartId || editingFo02ForEcartId || '';
+          rec.photoAvant = prev.photoAvant || '';
+          rec.photoAvant2 = prev.photoAvant2 || '';
+          rec.photoApres = prev.photoApres || '';
+          rec.photoApres2 = prev.photoApres2 || '';
+          rec.photoAvantDate = prev.photoAvantDate || '';
+          rec.photoApresDate = prev.photoApresDate || '';
+          db.enquetes[idx] = rec;
+          syncLinkedEcartFromEnquete(rec);
+          saveDB(); updateEcartBadge(); renderEcarts(); renderDossierFo02(); renderPreuves(); renderHome();
+          showToast('Fiche FO-02 et écart lié mis à jour !');
+          return;
+        }
+      }
+      const machPart = rec.zone.split('(')[0].trim();
+      const cleanZ = cleanZoneLabel(rec.zone, machPart);
+      let linkedEc = editingFo02ForEcartId ? (db.ecarts || []).find(x => x.id === editingFo02ForEcartId) : null;
+      if (linkedEc) {
+        rec.ecartId = linkedEc.id;
+        linkedEc.enqueteId = rec.id;
+        db.enquetes.unshift(rec);
+        syncLinkedEcartFromEnquete(rec);
+      } else {
+        const ecId = 'ec_' + Date.now();
+        rec.ecartId = ecId;
+        db.enquetes.unshift(rec);
+        const firstAct = (rec.actions && rec.actions[0]) ? rec.actions[0].action : '';
+        db.ecarts.unshift({
+          id: ecId,
+          enqueteId: rec.id,
+          date: rec.date,
+          zone: cleanZ,
+          machine: machPart || rec.zone,
+          critCat: rec.critCat,
+          canal: rec.canal,
+          shift: eShiftVal, posteType: rec.posteType,
+          desc: rec.desc,
+          risque: rec.risque,
+          cause: rec.causes,
+          action: firstAct || rec.desc,
+          resp: (rec.actions && rec.actions[0] && rec.actions[0].resp) ? rec.actions[0].resp : (isTechCanal(rec.canal) ? 'À affecter (Maintenance)' : 'À affecter (5S / Chaudronnerie)'),
+          bon: rec.bon,
+          statut: rec.bon ? 'Bon en cours' : (isNuitShift ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)'),
+          dateReal: '',
+          fo02Date: rec.date
+        });
+      }
+      editingEnqueteId = rec.id;
+      editingFo02ForEcartId = rec.ecartId;
+      saveDB(); updateEcartBadge(); renderEcarts(); renderDossierFo02(); renderPreuves(); renderHome();
+      showToast('Fiche FO-02 enregistrée & liée au Plan d\'action');
+    };
+
+    if (editingEnqueteId) {
+      appConfirm('Cette fiche FO-02 est déjà enregistrée. Voulez-vous enregistrer les modifications sur la fiche et son écart lié ?', () => {
+        commitEnqueteSave(true);
+      }, { title: 'Mettre à jour FO-02', okText: 'Mettre à jour' });
+      return;
+    }
+
+    if (!editingFo02ForEcartId) {
+      const dupQ = findDuplicateEnquete(rec.zone, rec.desc, rec.critCat);
+      const dupE = !dupQ ? findDuplicateEcart(rec.zone.split('(')[0].trim(), rec.desc, rec.critCat) : null;
+      if (dupQ || dupE) {
+        const lbl = dupQ ? `une fiche FO-02 (${fmtFrDate(dupQ.date)})` : `un écart (${dupE.statut})`;
+        appConfirm(`Attention : ${lbl} similaire existe déjà pour cette machine et ce critère.\n\nVoulez-vous mettre à jour l'existant au lieu de créer un doublon ?`, () => {
+          if (dupQ) {
+            editingEnqueteId = dupQ.id;
+            editingFo02ForEcartId = dupQ.ecartId || '';
+            commitEnqueteSave(true);
+          } else if (dupE) {
+            editingFo02ForEcartId = dupE.id;
+            commitEnqueteSave(false);
+          }
+        }, { title: 'Doublon détecté', okText: 'Mettre à jour l\'existant', cancelText: 'Annuler' });
+        return;
+      }
+    }
+
+    commitEnqueteSave(false);
   });
 
   let currentPreviewFo02 = null;
@@ -12648,7 +12786,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         type: 'NC SST',
         date: ec.date || TODAY,
         emetteur: 'BAAZIZ Adnan',
-        zone: `${ec.machine || 'Machine'}${empTxt} (${ec.zone || 'IMACAB'})`,
+        zone: formatEcartTitle({ machine: ec.machine || 'Machine', zone: cleanZoneLabel(ec.zone || 'IMACAB', ec.machine) }) + (empTxt && !(ec.zone || '').includes(ec.emplacement) ? empTxt : ''),
         desc: `${ec.critCat ? ec.critCat + ' : ' : ''}${ec.desc || ''}${ec.risque ? ' — Risque : ' + ec.risque : ''}`,
         participants: [
           { nom: 'Marouane Rhazi', qualite: 'Responsable SST' },
@@ -13858,6 +13996,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       const byId = (db.enquetes || []).find(enq => enq.id === ec.enqueteId);
       if (byId) return byId;
     }
+    const byRev = (db.enquetes || []).find(enq => enq.ecartId && enq.ecartId === ec.id);
+    if (byRev) return byRev;
     const bonClean = String(ec.bon || '').trim();
     const machNorm = normMach(ec.machine || '');
     const ecTxt = [ec.emplacement, ec.organe, ec.desc, ec.action].filter(Boolean).join(' ').toLowerCase();
@@ -13907,7 +14047,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       date: ec.fo02Date || ec.date || TODAY,
       type: 'NC SST',
       emetteur: 'BAAZIZ Adnan',
-      zone: `${ec.machine || 'Machine'} (${ec.zone || 'Énergie'})`,
+      zone: formatEcartTitle({ machine: ec.machine || 'Machine', zone: ec.zone || 'Énergie' }),
       canal: ec.canal || 'Agent Technique',
       bon: ec.bon || '',
       desc: ec.desc || `${ec.organe || ec.critCat || 'Écart'} — ${ec.machine || ''}`,
@@ -13929,6 +14069,10 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   function findLinkedEcartForEnquete(enq) {
     if (!enq) return null;
+    if (enq.ecartId) {
+      const byDirect = (db.ecarts || []).find(ec => ec.id === enq.ecartId);
+      if (byDirect) return byDirect;
+    }
     const byLink = (db.ecarts || []).find(ec => ec.enqueteId === enq.id);
     if (byLink) return byLink;
     const bonClean = String(enq.bon || '').trim();
@@ -13948,6 +14092,109 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     });
     if (dateCands.length === 1) return dateCands[0];
     return dateCands.find(ec => ec.emplacement && enqTxt.includes(ec.emplacement.toLowerCase())) || null;
+  }
+
+  function syncLinkedEnqueteFromEcart(ec) {
+    if (!ec) return null;
+    const enq = findLinkedEnqueteForEcart(ec);
+    if (!enq) return null;
+    ec.enqueteId = enq.id;
+    enq.ecartId = ec.id;
+    enq.date = ec.fo02Date || ec.date || enq.date;
+    enq.zone = formatEcartTitle(ec);
+    enq.emplacement = ec.emplacement || enq.emplacement || '';
+    enq.canal = ec.canal || enq.canal;
+    enq.critCat = ec.critCat || enq.critCat;
+    enq.bon = ec.bon || '';
+    enq.risque = ec.risque || enq.risque || '';
+    enq.desc = ec.desc || enq.desc;
+    if (ec.cause) enq.causes = ec.cause.startsWith('-') ? ec.cause : '- ' + ec.cause;
+    if (!Array.isArray(enq.actions) || !enq.actions.length) enq.actions = [{ action: '', resp: '', datePrevue: '', dateReal: '' }];
+    enq.actions[0].action = ec.action || enq.actions[0].action;
+    if (ec.resp) enq.actions[0].resp = ec.resp;
+    if (ec.datePrevue) enq.actions[0].datePrevue = ec.datePrevue;
+    if (ec.statut === 'Réalisé') enq.actions[0].dateReal = ec.dateReal || enq.actions[0].dateReal || TODAY;
+    else enq.actions[0].dateReal = '';
+    if (ec.photoAvant) enq.photoAvant = ec.photoAvant;
+    if (ec.photoAvant2) enq.photoAvant2 = ec.photoAvant2;
+    if (ec.photoApres) enq.photoApres = ec.photoApres;
+    if (ec.photoApres2) enq.photoApres2 = ec.photoApres2;
+    if (ec.photoAvantDate) enq.photoAvantDate = ec.photoAvantDate;
+    if (ec.photoApresDate) enq.photoApresDate = ec.photoApresDate;
+    return enq;
+  }
+
+  function syncLinkedEcartFromEnquete(enq) {
+    if (!enq) return null;
+    const ec = findLinkedEcartForEnquete(enq);
+    if (!ec) return null;
+    enq.ecartId = ec.id;
+    ec.enqueteId = enq.id;
+    const machPart = String(enq.zone || '').split('(')[0].trim();
+    if (machPart) ec.machine = machPart;
+    ec.zone = cleanZoneLabel(enq.zone, ec.machine);
+    ec.date = enq.date || ec.date;
+    ec.fo02Date = enq.date || ec.fo02Date;
+    if (enq.critCat) ec.critCat = enq.critCat;
+    if (enq.canal) ec.canal = enq.canal;
+    if (enq.shift) { ec.shift = enq.shift; ec.posteType = enq.shift.includes('22h') ? 'Nuit' : 'Jour'; }
+    ec.bon = enq.bon || '';
+    if (enq.risque !== undefined) ec.risque = enq.risque;
+    if (enq.desc) ec.desc = enq.desc;
+    if (enq.causes !== undefined) ec.cause = enq.causes.replace(/^-\s*/, '');
+    const a0 = (enq.actions && enq.actions[0]) ? enq.actions[0] : null;
+    if (a0) {
+      if (a0.action) ec.action = a0.action;
+      if (a0.resp) ec.resp = a0.resp;
+      if (a0.datePrevue !== undefined) ec.datePrevue = a0.datePrevue;
+      if (a0.dateReal) {
+        ec.dateReal = a0.dateReal;
+        ec.statut = 'Réalisé';
+      } else {
+        ec.dateReal = '';
+        ec.statut = ec.bon ? 'Bon en cours' : (ec.posteType === 'Nuit' ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)');
+      }
+    }
+    if (enq.photoAvant !== undefined) ec.photoAvant = enq.photoAvant;
+    if (enq.photoAvant2 !== undefined) ec.photoAvant2 = enq.photoAvant2;
+    if (enq.photoApres !== undefined) ec.photoApres = enq.photoApres;
+    if (enq.photoApres2 !== undefined) ec.photoApres2 = enq.photoApres2;
+    if (enq.photoAvantDate) ec.photoAvantDate = enq.photoAvantDate;
+    if (enq.photoApresDate) ec.photoApresDate = enq.photoApresDate;
+    return ec;
+  }
+
+  function deleteLinkedPair(opts) {
+    const ec = opts.ec || (opts.enq ? findLinkedEcartForEnquete(opts.enq) : null);
+    const enq = opts.enq || (ec ? findLinkedEnqueteForEcart(ec) : null);
+    const ecIds = new Set();
+    const enqIds = new Set();
+    if (ec) {
+      ecIds.add(ec.id);
+      if (ec.enqueteId) enqIds.add(ec.enqueteId);
+    }
+    if (enq) {
+      enqIds.add(enq.id);
+      if (enq.ecartId) ecIds.add(enq.ecartId);
+    }
+    (db.ecarts || []).forEach(x => {
+      if (enqIds.has(x.enqueteId)) ecIds.add(x.id);
+    });
+    (db.enquetes || []).forEach(q => {
+      if (ecIds.has(q.ecartId)) enqIds.add(q.id);
+    });
+    db.ecarts = (db.ecarts || []).filter(x => !ecIds.has(x.id));
+    db.enquetes = (db.enquetes || []).filter(q => !enqIds.has(q.id));
+    saveDB();
+    updateEcartBadge();
+    if (typeof renderEcarts === 'function') renderEcarts();
+    if (typeof renderDossierFo02 === 'function') renderDossierFo02();
+    if (typeof renderPreuves === 'function') renderPreuves();
+    if (typeof renderRealises === 'function') renderRealises();
+    if (typeof renderAmeliorations === 'function') renderAmeliorations();
+    if (typeof renderDashboard === 'function') renderDashboard();
+    if (typeof renderHome === 'function') renderHome();
+    if (typeof renderHistory === 'function') renderHistory();
   }
 
   function compressImageToDataUrl(file, maxW, quality, cb) {
@@ -14012,7 +14259,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       .map(ec => ({
         id: ec.id,
         date: ec.date || TODAY,
-        zone: ec.emplacement ? `${ec.machine} (${ec.emplacement})` : `${ec.machine} (${ec.zone || ''})`,
+        zone: ec.emplacement ? `${ec.machine} (${ec.emplacement})` : formatEcartTitle(ec),
         emetteur: ec.resp || ec.canal || 'Tournée SST',
         bon: ec.bon || '',
         desc: ec.desc || ec.risque || ec.organe || ec.critCat || '',
@@ -14270,7 +14517,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           ecObj.photoAvant = enq.photoAvant; ecObj.photoAvant2 = enq.photoAvant2;
           ecObj.photoApres = enq.photoApres; ecObj.photoApres2 = enq.photoApres2;
         }
-        saveDB(); renderPreuves(); renderEcarts(); renderHome();
+        saveDB(); renderPreuves(); renderEcarts(); renderDossierFo02(); renderHome();
         showToast(kind.startsWith('avant') ? 'Photo Avant enregistrée' : 'Preuve photo Après enregistrée');
       }
       e.target.value = '';
@@ -14288,7 +14535,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       if (enq) {
         if (kind === 'avant') { enq.photoAvant = dataUrl; enq.photoAvantDate = enq.date || TODAY; }
         else { enq.photoApres = dataUrl; enq.photoApresDate = TODAY; }
-        saveDB(); renderPreuves(); renderHome();
+        if (ecObj) { ecObj.photoAvant = enq.photoAvant || ''; ecObj.photoAvant2 = enq.photoAvant2 || ''; ecObj.photoApres = enq.photoApres || ''; ecObj.photoApres2 = enq.photoApres2 || ''; }
+        saveDB(); renderPreuves(); renderEcarts(); renderDossierFo02(); renderHome();
         showToast(kind === 'avant' ? 'Photo Avant enregistrée' : 'Preuve photo Après enregistrée');
       }
       e.target.value = '';
@@ -14314,7 +14562,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         } else if (kind === 'apres2') {
           enq.photoApres2 = '';
         }
-        saveDB(); renderPreuves(); renderHome();
+        if (ecObj) { ecObj.photoAvant = enq.photoAvant || ''; ecObj.photoAvant2 = enq.photoAvant2 || ''; ecObj.photoApres = enq.photoApres || ''; ecObj.photoApres2 = enq.photoApres2 || ''; }
+        saveDB(); renderPreuves(); renderEcarts(); renderDossierFo02(); renderHome();
       }
       return;
     }
@@ -14359,7 +14608,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         if (enq && Array.isArray(enq.actions)) enq.actions.forEach(a => { a.dateReal = ''; });
         const ec = enq ? findLinkedEcartForEnquete(enq) : ecOnly;
         if (ec) { ec.dateReal = ''; ec.statut = ec.bon ? 'Bon en cours' : 'Attente Bon (Jour)'; }
-        saveDB(); renderPreuves(); renderEcarts(); renderHome();
+        saveDB(); renderPreuves(); renderEcarts(); renderDossierFo02(); renderHome();
         showToast('Fiche réouverte (En cours)');
       }
       return;
@@ -14373,7 +14622,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         if (enq && Array.isArray(enq.actions)) enq.actions.forEach(a => { if (!a.dateReal) a.dateReal = TODAY; });
         const ec = enq ? findLinkedEcartForEnquete(enq) : ecOnly;
         if (ec) { ec.statut = 'Réalisé'; ec.dateReal = TODAY; }
-        saveDB(); renderPreuves(); renderEcarts(); renderHome();
+        saveDB(); renderPreuves(); renderEcarts(); renderDossierFo02(); renderHome();
         showToast('Fiche clôturée — ajoutez la photo Après !');
         if (!target.photoApres) {
           prPendingUpload = { id: target.id, kind: 'apres' };
@@ -14727,7 +14976,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <div class="hist-top">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="badge" style="background:#EEF2FF;color:#4338CA;font-weight:900;">${escXml(numLbl)}</span>
-            <strong>${escXml(enq.zone)}</strong>
+            <strong>${escXml(ec ? formatEcartTitle(ec) : cleanZoneLabel(enq.zone, String(enq.zone || "").split("(")[0]))}</strong>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             ${enq.bon ? `<span class="badge badge-warn">Bon ${escXml(enq.bon)}</span>` : ''}
@@ -14767,11 +15016,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       const enq = (db.enquetes || []).find(x =>x.id === delB.dataset.dfDel);
       if (!enq) return;
       appConfirm(`Supprimer la fiche FO-02 (${enq.zone} • ${fmtFrDate(enq.date)}) ?`, () => {
-        const linkedEc = findLinkedEcartForEnquete(enq);
-        db.enquetes = (db.enquetes || []).filter(x =>x.id !== enq.id);
-        if (linkedEc) db.ecarts = (db.ecarts || []).filter(x =>x.id !== linkedEc.id);
-        saveDB(); updateEcartBadge(); renderDossierFo02(); renderEcarts(); renderDashboard(); renderHome(); renderHistory();
-        showToast('Fiche FO-02 supprimée');
+        deleteLinkedPair({ enq });
+        showToast('Fiche FO-02 et écart lié supprimés');
       }, { title: 'Supprimer Fiche FO-02', okText: 'Supprimer', danger: true });
       return;
     }
@@ -14806,6 +15052,9 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (edB) {
       const enq = (db.enquetes || []).find(x =>x.id === edB.dataset.dfEdit);
       if (enq) {
+        editingEnqueteId = enq.id;
+        const linkedEc = findLinkedEcartForEnquete(enq);
+        editingFo02ForEcartId = linkedEc ? linkedEc.id : (enq.ecartId || '');
         document.getElementById('e-date').value = enq.date || TODAY;
         document.getElementById('e-emetteur').value = enq.emetteur || 'Adnan Baaziz';
         document.getElementById('e-zone').value = enq.zone || '';
@@ -14815,7 +15064,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         document.getElementById('e-causes').value = enq.causes || '';
         state.eParticipants = (enq.participants || []).map(p => ({ ...p }));
         state.eActions = (enq.actions || []).map(a => ({ ...a }));
-        renderParticipants(); renderActions();
+        if (typeof renderEnqueteParticipants === 'function') renderEnqueteParticipants();
+        if (typeof renderEnqueteActions === 'function') renderEnqueteActions();
         goToTab('enquete');
       }
     }
@@ -15469,7 +15719,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       const sCls = isDone ? 'badge-ok' : (ec.statut.includes('Attente') ? 'badge-ko' : 'badge-warn');
       return `<div class="hist-item">
         <div class="hist-top">
-          <strong>${escXml(ec.machine)} (${escXml(ec.zone)}) &bull; ${fmtFrDate(ec.date)}</strong>
+          <strong>${escXml(formatEcartTitle(ec))} &bull; ${fmtFrDate(ec.date)}</strong>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             <span class="badge" style="background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;">Amélioration</span>
             <span class="badge ${sCls}">${escXml(ec.statut)}${ec.bon ? ' • N° ' + escXml(ec.bon) : ''}</span>
