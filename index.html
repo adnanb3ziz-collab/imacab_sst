@@ -428,23 +428,36 @@
   .xl-tab.active {
     background: #166534; color: #fff; border-color: #166534;
   }
-  #view-history .card { min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+  #view-history .card { min-width: 0; max-width: 100%; box-sizing: border-box; overflow: visible; }
   #view-history .field { min-width: 0; }
   #view-history .field select, #view-history .field input { width: 100%; max-width: 100%; box-sizing: border-box; }
-  .xl-wrap {
-    width: 100%; max-width: 100%; box-sizing: border-box;
-    border: 1.5px solid #cbd5e1; border-radius: 10px;
-    overflow: auto; -webkit-overflow-scrolling: touch; max-height: 460px; background: #fff;
+  .xl-nav-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    flex-wrap: wrap; margin: 4px 0 8px;
   }
-  .xl-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; min-width: 720px; }
+  .xl-wrap {
+    display: block; width: 100%; max-width: 100%; box-sizing: border-box;
+    border: 1.5px solid #cbd5e1; border-radius: 10px;
+    overflow-x: auto; overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    overscroll-behavior-x: contain;
+    max-height: 460px; background: #fff; cursor: grab;
+  }
+  .xl-wrap.xl-expanded { max-height: none; }
+  .xl-wrap.xl-dragging { cursor: grabbing; user-select: none; }
+  .xl-tbl { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 12px; }
   .xl-tbl th {
     position: sticky; top: 0; z-index: 5;
-    background: #1e1b4b; color: #fff; padding: 8px 9px; text-align: left;
+    background: #1e1b4b; color: #fff; padding: 8px 10px; text-align: left;
     border: 1px solid #334155; font-weight: 700; white-space: nowrap;
   }
   .xl-tbl td {
-    padding: 7px 9px; border: 1px solid #cbd5e1; color: #0f172a;
-    vertical-align: top; max-width: 240px; word-wrap: break-word;
+    padding: 7px 10px; border: 1px solid #cbd5e1; color: #0f172a;
+    vertical-align: middle; white-space: nowrap;
+  }
+  .xl-tbl td.xl-wide {
+    white-space: normal; min-width: 200px; max-width: 280px; word-break: break-word;
   }
   .xl-tbl tr:nth-child(even) td { background: #f8fafc; }
   .xl-tbl tr:hover td { background: #eef2ff; }
@@ -3394,6 +3407,13 @@
           </div>
         </div>
 
+        <div class="xl-nav-bar">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="btn btn-xs btn-outline" id="xl-scroll-left" title="Défiler à gauche">◀ Gauche</button>
+            <button type="button" class="btn btn-xs btn-outline" id="xl-scroll-right" title="Défiler à droite">Droite ▶</button>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline" id="xl-toggle-expand">⤢ Tout afficher</button>
+        </div>
         <div class="xl-wrap" id="xl-grid-wrap"></div>
 
         <div style="margin-top:12px;">
@@ -12164,7 +12184,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       if (s === 'MIN' || s === 'Bon en cours' || s === 'En cours') {
         return `<td><span class="badge badge-warn">${escXml(s)}</span></td>`;
       }
-      return `<td>${escXml(s)}</td>`;
+      const isWide = s.length > 28;
+      return `<td${isWide ? ' class="xl-wide"' : ''}>${escXml(s)}</td>`;
     }).join('')}</tr>`).join('')}</tbody>`;
     wrap.innerHTML = `<table class="xl-tbl">${thead}${tbody}</table>`;
   }
@@ -12191,6 +12212,49 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     });
   });
   document.getElementById('xl-f-search')?.addEventListener('input', () => renderExcelTable());
+
+  document.getElementById('xl-scroll-left')?.addEventListener('click', () => {
+    const w = document.getElementById('xl-grid-wrap');
+    if (w) w.scrollBy({ left: -240, behavior: 'smooth' });
+  });
+  document.getElementById('xl-scroll-right')?.addEventListener('click', () => {
+    const w = document.getElementById('xl-grid-wrap');
+    if (w) w.scrollBy({ left: 240, behavior: 'smooth' });
+  });
+  document.getElementById('xl-toggle-expand')?.addEventListener('click', (e) => {
+    const w = document.getElementById('xl-grid-wrap');
+    if (!w) return;
+    const exp = w.classList.toggle('xl-expanded');
+    e.currentTarget.textContent = exp ? '⤡ Réduire hauteur' : '⤢ Tout afficher';
+  });
+
+  // Mouse drag-to-pan on PC + reliable touch horizontal/vertical pan
+  (function initExcelGridPan() {
+    const w = document.getElementById('xl-grid-wrap');
+    if (!w || w.dataset.panInit) return;
+    w.dataset.panInit = '1';
+    let isDown = false, startX = 0, startY = 0, scrollL = 0, scrollT = 0;
+    w.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      isDown = true;
+      w.classList.add('xl-dragging');
+      startX = e.pageX;
+      startY = e.pageY;
+      scrollL = w.scrollLeft;
+      scrollT = w.scrollTop;
+    });
+    window.addEventListener('mouseup', () => {
+      if (!isDown) return;
+      isDown = false;
+      w.classList.remove('xl-dragging');
+    });
+    w.addEventListener('mousemove', (e) => {
+      if (!isDown) return;
+      e.preventDefault();
+      w.scrollLeft = scrollL - (e.pageX - startX);
+      w.scrollTop = scrollT - (e.pageY - startY);
+    });
+  })();
 
   function renderHistory() {
     if (typeof populateExcelFilters === "function") populateExcelFilters();
@@ -19277,7 +19341,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   let soinArret = false;
   let soinInitDone = false;
 
-  const _esc = (s) => (typeof window.escXml === 'function') ? window._esc(s) : String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const _esc = (s) => (typeof window.escXml === 'function') ? window.escXml(s) : String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const _today = () => window.IMACAB_TODAY || new Date().toISOString().slice(0, 10);
   const _db = () => (typeof window.IMACAB_DB_REF === 'function') ? window.IMACAB_DB_REF() : null;
   const _toast = (m) => { if (typeof window.showToast === 'function') window.showToast(m); };
