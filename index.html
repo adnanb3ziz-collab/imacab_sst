@@ -5630,6 +5630,12 @@
     }
   }
 
+  function setCloudPillInfo(msg) {
+    const el = document.getElementById('cloud-sync-pill');
+    if (el) el.title = msg || '';
+    window._lastCloudSyncError = msg || '';
+  }
+
   async function pushDbToGoogleDrive(showFeedback) {
     if (!navigator.onLine) {
       setCloudPill('Hors-ligne', 'rgba(217,119,6,0.75)');
@@ -5639,16 +5645,26 @@
     if (cloudSyncBusy) return false;
     cloudSyncBusy = true;
     setCloudPill('Sync Drive...', 'rgba(37,99,235,0.75)');
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 55000) : null;
     try {
       const res = await fetch(CLOUD_SYNC_URL, {
         method: 'POST',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ token: CLOUD_SYNC_TOKEN, db: db })
+        body: JSON.stringify({ token: CLOUD_SYNC_TOKEN, db: db }),
+        signal: ctrl ? ctrl.signal : undefined
       });
-      const json = await res.json();
+      if (timer) clearTimeout(timer);
+      const rawTxt = await res.text();
+      let json = null;
+      try { json = JSON.parse(rawTxt); } catch (pe) {
+        throw new Error('Réponse Apps Script invalide (HTTP ' + res.status + ') — vérifier déploiement');
+      }
       if (json && json.ok) {
         const hhmm = new Date().toTimeString().slice(0, 5);
         setCloudPill('Drive OK ' + hhmm, 'rgba(5,150,105,0.85)');
+        setCloudPillInfo('Synchronisé à ' + hhmm);
         try { localStorage.setItem('imacab_cloud_dirty', '0'); } catch (e) {}
         if (showFeedback) showToast('Sauvegardé sur Google Drive');
         cloudSyncBusy = false;
@@ -5656,9 +5672,13 @@
       }
       throw new Error((json && json.error) || 'Erreur Drive');
     } catch (err) {
+      if (timer) clearTimeout(timer);
+      const msg = (err && err.name === 'AbortError') ? 'Délai dépassé (Drive)' : ((err && err.message) || 'Drive indisponible');
+      console.warn('[CloudSync push]', msg);
       setCloudPill('Drive Attente', 'rgba(217,119,6,0.75)');
+      setCloudPillInfo(msg);
       try { localStorage.setItem('imacab_cloud_dirty', '1'); } catch (e) {}
-      if (showFeedback) showToast('Drive indisponible, gardé en local');
+      if (showFeedback) showToast('Drive indisponible : ' + msg);
       cloudSyncBusy = false;
       return false;
     }
@@ -5670,10 +5690,21 @@
       return;
     }
     setCloudPill('Vérif Drive...', 'rgba(37,99,235,0.75)');
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 30000) : null;
     try {
-      const res = await fetch(CLOUD_SYNC_URL + '?token=' + encodeURIComponent(CLOUD_SYNC_TOKEN));
-      const json = await res.json();
-      if (!json || !json.ok) throw new Error((json && json.error) || 'Erreur lecture');
+      const res = await fetch(CLOUD_SYNC_URL + '?token=' + encodeURIComponent(CLOUD_SYNC_TOKEN), {
+        redirect: 'follow',
+        cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+      const rawTxt = await res.text();
+      let json = null;
+      try { json = JSON.parse(rawTxt); } catch (pe) {
+        throw new Error('Réponse Apps Script invalide (HTTP ' + res.status + ') — vérifier déploiement');
+      }
+      if (!json || !json.ok) throw new Error((json && json.error) || 'Erreur lecture Drive');
       if (json.empty || !json.data) {
         await pushDbToGoogleDrive(showFeedback);
         return;
@@ -5683,7 +5714,9 @@
       const localTs = Number(db._lastUpdated || 0);
       const dirty = localStorage.getItem('imacab_cloud_dirty') === '1';
 
-      if (showFeedback || (!dirty && cloudTs > localTs)) {
+      if (dirty || localTs > cloudTs) {
+        await pushDbToGoogleDrive(showFeedback);
+      } else if (cloudTs > localTs) {
         db = cloudDb; applyCustomCriteriaFromDB();
         try { localStorage.setItem('imacab_cloud_dirty', '0'); } catch (e) {}
         saveLocalOnly();
@@ -5699,16 +5732,21 @@
         if (typeof renderPlansPrevList === 'function') renderPlansPrevList();
         const hhmm = new Date().toTimeString().slice(0, 5);
         setCloudPill('Drive OK ' + hhmm, 'rgba(5,150,105,0.85)');
+        setCloudPillInfo('Récupéré depuis Drive à ' + hhmm);
         if (showFeedback) showToast('Données récupérées depuis Google Drive');
-      } else if (dirty || localTs > cloudTs) {
-        await pushDbToGoogleDrive(showFeedback);
       } else {
         const hhmm = new Date().toTimeString().slice(0, 5);
         setCloudPill('Drive OK ' + hhmm, 'rgba(5,150,105,0.85)');
+        setCloudPillInfo('À jour à ' + hhmm);
         if (showFeedback) showToast('Google Drive déjà à jour');
       }
     } catch (err) {
+      if (timer) clearTimeout(timer);
+      const msg = (err && err.name === 'AbortError') ? 'Délai dépassé (Drive)' : ((err && err.message) || 'Drive indisponible');
+      console.warn('[CloudSync pull]', msg);
       setCloudPill('Drive Attente', 'rgba(217,119,6,0.75)');
+      setCloudPillInfo(msg);
+      if (showFeedback) showToast('Drive indisponible : ' + msg);
     }
   }
 
@@ -12711,6 +12749,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     renderHome();
   });
   function renderHome() {
+    if (typeof window.renderHomeRadar === 'function') window.renderHomeRadar();
     const now = new Date();
     const h = now.getHours();
     const greet = h >= 18 ? 'Bonsoir Adnan ' : 'Bonjour Adnan ';
@@ -16858,14 +16897,22 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     if (!box) return;
     const db = (typeof IMACAB_DB_REF === "function") ? IMACAB_DB_REF() : {};
     const today = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 10);
-    const doneToday = new Set((db.tournees || []).filter(t => t.date === today).map(t => t.zone));
+    if (localStorage.getItem('imacab_radar_dismissed_' + today) === '1') {
+      box.innerHTML = '';
+      box.style.display = 'none';
+      return;
+    }
+    const normZ = s => (s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const fo21DoneToday = (db.rapports || []).some(r => r.date === today);
+    const doneToday = new Set((db.tournees || []).filter(t => t.date === today).map(t => normZ(t.zone)));
     const coreZones = ['ARMURE', 'ASSEMBLAGE', 'DEVIDAGE', 'ISOLATION', 'GAINAGE'];
-    const pendingZones = coreZones.filter(z => !doneToday.has(z));
+    const pendingZones = fo21DoneToday ? [] : coreZones.filter(z => !doneToday.has(z));
     const openPermis = (db.permis || []).filter(p => p.statut !== 'Clôturé' && (!p.dateFin || p.dateFin <= today));
     const openPp = (db.plansPrev || []).filter(p => p.statut !== 'Clôturé' && (!p.dateFin || p.dateFin <= today));
 
     if (!pendingZones.length && !openPermis.length && !openPp.length) {
-      box.innerHTML = '<div style="padding:10px 14px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12px;font-weight:700;">✅ Radar Shift : Toutes les tournées du jour sont faites et aucun permis/PP en retard.</div>';
+      box.innerHTML = '';
+      box.style.display = 'none';
       return;
     }
 
@@ -16888,12 +16935,22 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         <button type="button" class="btn btn-xs btn-outline" onclick="goToTab('plans-prev')">Voir Plans</button>
       </div>`;
     }
+    box.style.display = '';
     box.innerHTML = `<div style="padding:10px 14px;border-radius:14px;background:#fffbeb;border:1.5px solid #fcd34d;color:#78350f;font-size:12px;">
-      <div style="font-weight:800;margin-bottom:4px;">⚡ Radar Shift du ${typeof fmtFrDate === 'function' ? fmtFrDate(today) : today}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+        <span style="font-weight:800;">⚡ Radar Shift du ${typeof fmtFrDate === 'function' ? fmtFrDate(today) : today}</span>
+        <button type="button" class="btn btn-xs btn-outline" id="btn-dismiss-radar" style="padding:2px 8px;font-size:11px;">Masquer</button>
+      </div>
       ${items}
     </div>`;
+    document.getElementById('btn-dismiss-radar')?.addEventListener('click', () => {
+      try { localStorage.setItem('imacab_radar_dismissed_' + today, '1'); } catch (e) {}
+      box.innerHTML = '';
+      box.style.display = 'none';
+    });
   }
 
+  window.renderHomeRadar = renderHomeRadar;
   if (typeof renderHome === 'function') {
     const _origRenderHome = renderHome;
     renderHome = function() {
@@ -16910,6 +16967,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     if (!dateInp || !listEl) return;
     if (!dateInp.value) dateInp.value = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 10);
     const d = dateInp.value;
+    const db = (typeof IMACAB_DB_REF === "function") ? IMACAB_DB_REF() : {};
 
     const raps = (db.rapports || []).filter(r => r.date === d);
     const tours = (db.tournees || []).filter(t => t.date === d);
@@ -16934,6 +16992,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   document.addEventListener('click', e => {
     if (e.target && e.target.id === 'btn-dj-print') {
       const d = document.getElementById('dj-date')?.value || '';
+      const db = (typeof IMACAB_DB_REF === "function") ? IMACAB_DB_REF() : {};
       const raps = (db.rapports || []).filter(r => r.date === d);
       const tours = (db.tournees || []).filter(t => t.date === d);
       const pms = (db.permis || []).filter(p => p.dateDebut === d || (p.dateDebut <= d && p.dateFin >= d));
