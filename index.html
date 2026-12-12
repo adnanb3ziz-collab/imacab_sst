@@ -5705,11 +5705,11 @@
         throw new Error('Réponse Apps Script invalide (HTTP ' + res.status + ') — vérifier déploiement');
       }
       if (!json || !json.ok) throw new Error((json && json.error) || 'Erreur lecture Drive');
-      if (json.empty || !json.data) {
+      const cloudDb = json.data || json.db;
+      if (json.empty || !cloudDb) {
         await pushDbToGoogleDrive(showFeedback);
         return;
       }
-      const cloudDb = json.data;
       const cloudTs = Number(cloudDb._lastUpdated || 0);
       const localTs = Number(db._lastUpdated || 0);
       const dirty = localStorage.getItem('imacab_cloud_dirty') === '1';
