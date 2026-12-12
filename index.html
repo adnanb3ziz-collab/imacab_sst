@@ -7597,29 +7597,130 @@
   }
   document.getElementById('btn-o-all1').addEventListener('click', () => { resetOrganesTo1(); showToast('Tous les organes à 1'); });
 
+  function normPlainTxt(t) {
+    return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function ecartMatchesChecklistItem(ec, itemLabel) {
+    const lbl = normPlainTxt(itemLabel);
+    const full = normPlainTxt([ec.organe, ec.emplacement, ec.desc].filter(Boolean).join(' '));
+    if (!full) return false;
+
+    const lblNums = (lbl.match(/\b\d+\b/g) || []).map(Number);
+    const clauses = full.split(/[&,;+]+|\bet\b/).map(c => c.trim()).filter(Boolean);
+
+    const KEYWORDS = [
+      ["arret d'urgence", "arret urgence", "au ", "arret"],
+      ['interrupteur', 'interupteur', 'fin de course', 'securite'],
+      ['derouleur'],
+      ['enrouleur'],
+      ['spark', 'sparck'],
+      ['porte', 'capot', 'carter'],
+      ['pupitre', 'commande', 'boite a commande'],
+      ['crochet', 'linguet'],
+      ['cable', 'chaine'],
+      ['poulie', 'tambour'],
+      ['frein']
+    ];
+
+    for (const cl of clauses) {
+      // Extract numbers from clause, including slash pairs like 1/4
+      const clNums = [];
+      const slashMatches = cl.match(/\b(\d+)\s*\/\s*(\d+)\b/g) || [];
+      slashMatches.forEach(sm => {
+        const parts = sm.split('/').map(x => Number(x.trim()));
+        clNums.push(...parts);
+      });
+      (cl.match(/\b\d+\b/g) || []).forEach(n => {
+        const num = Number(n);
+        if (!clNums.includes(num)) clNums.push(num);
+      });
+
+      // Check keyword group overlap between clause and itemLabel
+      let kwHit = false;
+      for (const grp of KEYWORDS) {
+        const inLbl = grp.some(k => lbl.includes(k));
+        const inCl = grp.some(k => cl.includes(k));
+        if (inLbl && inCl) {
+          // Avoid matching generic 'arret' alone if one says interrupteur and other says arret d'urgence
+          kwHit = true;
+          break;
+        }
+      }
+      if (!kwHit) continue;
+
+      // Require key type alignment when label specifies 'interrupteur' or 'arret d'urgence' or 'derouleur' or 'enrouleur'
+      if (lbl.includes('interrupteur') && !cl.includes('interrupteur') && !cl.includes('interupteur')) continue;
+      if (lbl.includes("arret d'urgence") && !cl.includes('arret') && !cl.includes('au')) continue;
+      if (lbl.includes('derouleur') && cl.includes('enrouleur') && !cl.includes('derouleur')) continue;
+      if (lbl.includes('enrouleur') && cl.includes('derouleur') && !cl.includes('enrouleur')) continue;
+
+      // If both label and clause mention numbers, at least one number must match
+      if (lblNums.length && clNums.length) {
+        if (!lblNums.some(n => clNums.includes(n))) continue;
+      } else if (lblNums.length && !clNums.length && (lbl.includes('derouleur') || lbl.includes('enrouleur') || lbl.includes('interrupteur'))) {
+        // Clause didn't specify a number at all -> allow broad match
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function renderInlineEcartSuggestHtml(matches, curVal, dataAttrPrefix, idx, machineName) {
+    if (!matches.length) return '';
+    const first = matches[0];
+    const missingBon = matches.find(ec => !(ec.bon && ec.bon.trim()) && !ec.sansBon);
+    const targetEc = missingBon || first;
+    const locTxt = [first.organe, first.emplacement].filter(Boolean).join(' • ');
+    return `<div class="coh-alert ${first.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" style="margin-top:6px;">
+      <span data-jump-ec="${first.id}" style="cursor:pointer;text-decoration:underline dotted;">
+        ${matches.length} écart(s) ouvert(s) (${escXml(first.statut)}${first.bon ? ' • Bon ' + escXml(first.bon) : ''}${first.fo02Date ? ' • FO-02 ' + fmtFrDate(first.fo02Date) : ''}) : ${escXml(locTxt ? locTxt + ' — ' : '')}${escXml((first.desc || '').slice(0, 75))}
+      </span>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${curVal !== 0 ? `<button type="button" class="btn btn-xs btn-amber" data-${dataAttrPrefix}-apply0="${idx}">Appliquer 0</button>` : ''}
+        ${missingBon ? `<button type="button" class="btn btn-xs btn-primary" data-jump-ec="${targetEc.id}">Saisir Bon</button>` : `<button type="button" class="btn btn-xs btn-outline" data-jump-ec="${first.id}">Voir Écart</button>`}
+        <button type="button" class="btn btn-xs btn-outline" data-goto-xl="${escXml(machineName)}" data-ec-id="${first.id}">Tableau</button>
+      </div>
+    </div>`;
+  }
+
   function renderOrganesList() {
     const z = ORGANES_ZONES.find(x =>x.id === state.oZoneId);
     const openOrg = getOpenEcarts(state.oMachine, 'Organes de sécurité');
+    const matchedEcIds = new Set();
+    const itemMatches = z.items.map(lbl => {
+      const m = openOrg.filter(ec => ecartMatchesChecklistItem(ec, lbl));
+      m.forEach(ec => matchedEcIds.add(ec.id));
+      return m;
+    });
+    const unmatchedOrg = openOrg.filter(ec => !matchedEcIds.has(ec.id));
     const ob = document.getElementById('o-coh-banner');
     if (ob) {
-      ob.innerHTML = openOrg.length ? openOrg.map(ec => `
-        <div class="coh-alert ${ec.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${ec.id}" style="margin-bottom:6px;cursor:pointer;">
-          <span>Écart ouvert (${ec.statut}${ec.bon ? ' • Bon ' + ec.bon : ''}${ec.fo02Date ? ' • FO-02 ' + fmtFrDate(ec.fo02Date) : ''}) : ${escXml(ec.desc)}</span>
-          ${!(ec.bon && ec.bon.trim()) && !ec.sansBon ? '<span class="btn btn-xs btn-primary" style="white-space:nowrap;">Saisir Bon &rarr;</span>' : '<span class="btn btn-xs btn-outline" style="white-space:nowrap;">Voir Écart &rarr;</span>'}
-        </div>
-      `).join('') : '<div style="font-size:12px;color:var(--green);font-weight:700;">&#10004; Aucun écart ouvert sur les organes de cette machine.</div>';
+      if (!openOrg.length) {
+        ob.innerHTML = '<div style="font-size:12px;color:var(--green);font-weight:700;">&#10004; Aucun écart ouvert sur les organes de cette machine.</div>';
+      } else if (unmatchedOrg.length) {
+        ob.innerHTML = unmatchedOrg.map(ec => `
+          <div class="coh-alert ${ec.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${ec.id}" style="margin-bottom:6px;cursor:pointer;">
+            <span>Écart ouvert (${ec.statut}${ec.bon ? ' • Bon ' + ec.bon : ''}${ec.fo02Date ? ' • FO-02 ' + fmtFrDate(ec.fo02Date) : ''}) : ${escXml(ec.desc)}</span>
+            ${!(ec.bon && ec.bon.trim()) && !ec.sansBon ? '<span class="btn btn-xs btn-primary" style="white-space:nowrap;">Saisir Bon &rarr;</span>' : '<span class="btn btn-xs btn-outline" style="white-space:nowrap;">Voir Écart &rarr;</span>'}
+          </div>
+        `).join('');
+      } else {
+        ob.innerHTML = `<div style="font-size:12px;color:#B45309;font-weight:700;">&#9888; ${openOrg.length} écart(s) ouvert(s) repéré(s) directement sous les organes concernés ci-dessous.</div>`;
+      }
     }
     let ok = 0, tot = 0;
     const html = z.items.map((lbl, idx) => {
       const v = state.oScores[idx];
       if (v !== 'NA') { tot++; if (v === 1) ok++; }
+      const inlineAlert = renderInlineEcartSuggestHtml(itemMatches[idx], v, 'o', idx, state.oMachine);
       const dup = v === 0 ? findDuplicateEcart(state.oMachine, lbl) : null;
       const showBox = v === 0 && !dup && state.dismissedOrgIdx !== idx;
-      const dupHtml = (v === 0 && dup) ? `<div class="coh-alert" style="margin-top:6px;">
+      const dupHtml = (v === 0 && dup && !itemMatches[idx].length) ? `<div class="coh-alert" style="margin-top:6px;">
         <span>&#9888; Déjà signalé dans le suivi (${escXml(dup.statut)}${dup.bon ? ' • Bon ' + escXml(dup.bon) : ''}) — doublon évité.</span>
         <button type="button" class="btn btn-xs btn-primary" data-o-goto-xl="${escXml(state.oMachine)}">Voir Tableau</button>
       </div>` : '';
-      const boxHtml = dupHtml + (showBox ? `<div style="margin-top:8px;padding:10px;background:#FEF2F2;border:1.5px solid #FECACA;border-radius:10px;">
+      const boxHtml = inlineAlert + dupHtml + (showBox ? `<div style="margin-top:8px;padding:10px;background:#FEF2F2;border:1.5px solid #FECACA;border-radius:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
           <strong style="font-size:12px;color:#991B1B;">Écart détecté (${escXml(state.oMachine)}) : ${escXml(lbl)}</strong>
           <button type="button" class="btn btn-xs btn-outline" data-o-dismiss="${idx}">Fermer</button>
@@ -7729,6 +7830,14 @@
       }
       return;
     }
+    const ap0 = e.target.closest('button[data-o-apply0]');
+    if (ap0) {
+      const idx = Number(ap0.dataset.oApply0);
+      state.oScores[idx] = 0;
+      renderOrganesList();
+      showToast('Note 0 appliquée (cohérence avec écart ouvert)');
+      return;
+    }
     const b = e.target.closest('.s-pill[data-oi]');
     if (!b) return;
     const idx = Number(b.dataset.oi);
@@ -7789,24 +7898,38 @@
       const col = pct >= 100 ? '#059669' : (pct >= 80 ? '#D97706' : '#DC2626');
       const bg = pct >= 100 ? '#ECFDF5' : (pct >= 80 ? '#FFFBEB' : '#FEF2F2');
       const bd = pct >= 100 ? '#A7F3D0' : (pct >= 80 ? '#FDE68A' : '#FECACA');
+      let openEcs = getOpenEcarts(r.machine, 'Organes de sécurité');
+      if (!openEcs.length) openEcs = getOpenEcarts(r.machine);
+      const missingBonEc = openEcs.find(ec => !(ec.bon && ec.bon.trim()) && !ec.sansBon);
+      const targetEc = missingBonEc || openEcs[0] || null;
+      const ecBannerHtml = targetEc ? `
+        <div class="coh-alert ${targetEc.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${escXml(targetEc.id)}" style="margin-top:7px;cursor:pointer;padding:6px 9px;">
+          <span style="font-size:11.5px;">&#9888; ${openEcs.length} écart(s) ouvert(s) (${escXml(targetEc.statut)}${targetEc.bon ? ' • Bon ' + escXml(targetEc.bon) : ''})</span>
+          <span class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" style="white-space:nowrap;">${missingBonEc ? 'Saisir Bon &rarr;' : 'Voir Écart &rarr;'}</span>
+        </div>` : '';
       return `
         <div class="hist-item" style="border-left:4px solid ${col};padding:10px 12px;border-radius:10px;background:#fff;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-            <div>
-              <strong style="color:var(--navy);font-size:13.5px;">${escXml(r.machine || 'Machine')}</strong>
-              <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-                ${escXml(r.zone || '')} (${escXml(r.code || '')}) &bull; ${fmtFrDate(r.date || '')}
+          <div ${targetEc ? `data-jump-ec="${escXml(targetEc.id)}" style="cursor:pointer;"` : ''}>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <strong style="color:var(--navy);font-size:13.5px;">${escXml(r.machine || 'Machine')}</strong>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+                  ${escXml(r.zone || '')} (${escXml(r.code || '')}) &bull; ${fmtFrDate(r.date || '')}
+                </div>
+                ${r.bon ? `<div style="font-size:11.5px;color:#B45309;margin-top:3px;"><strong>N° Bon :</strong> ${escXml(r.bon)}</div>` : ''}
+                ${r.obs ? `<div style="font-size:11.5px;color:var(--ink);margin-top:2px;">${escXml(r.obs)}</div>` : ''}
               </div>
-              ${r.bon ? `<div style="font-size:11.5px;color:#B45309;margin-top:3px;"><strong>N° Bon :</strong> ${escXml(r.bon)}</div>` : ''}
-              ${r.obs ? `<div style="font-size:11.5px;color:var(--ink);margin-top:2px;">${escXml(r.obs)}</div>` : ''}
+              <div style="text-align:right;flex-shrink:0;">
+                <span style="display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};">
+                  ${r.ok}/${r.total} (${pct}%)
+                </span>
+              </div>
             </div>
-            <div style="text-align:right;flex-shrink:0;">
-              <span style="display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};">
-                ${r.ok}/${r.total} (${pct}%)
-              </span>
-            </div>
+            ${ecBannerHtml}
           </div>
           <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
+            ${targetEc ? `<button type="button" class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" data-jump-ec="${escXml(targetEc.id)}">${missingBonEc ? 'Ouvrir Écart / Saisir Bon' : 'Voir Écart'}</button>` : ''}
+            <button type="button" class="btn btn-xs btn-outline" data-goto-xl="${escXml(r.machine || '')}">Tableau</button>
             <button type="button" class="btn btn-xs btn-outline" data-o-del="${escXml(r.id)}" style="color:#DC2626;border-color:#FECACA;">Supprimer</button>
           </div>
         </div>
@@ -7845,15 +7968,26 @@
   });
 
   document.getElementById('btn-save-organes').addEventListener('click', () => {
-    clearOrganesDraft();
     const z = ORGANES_ZONES.find(x =>x.id === state.oZoneId);
+    const recDate = document.getElementById('o-date').value || TODAY;
+    const recMonth = recDate.slice(0, 7);
+    const alreadyDone = (db.organes || []).find(r =>
+      normMach(r.machine) === normMach(state.oMachine) &&
+      (r.date === recDate || (recMonth && (r.date || '').startsWith(recMonth)))
+    );
+    if (alreadyDone) {
+      showToast(`Déjà enregistré pour ${state.oMachine} (${fmtFrDate(alreadyDone.date)}) — choisissez une autre machine`);
+      return;
+    }
+    clearOrganesDraft();
     const ok = Number(document.getElementById('o-val').textContent);
     const total = Number(document.getElementById('o-max').textContent);
     const pct = total >0 ? +(ok * 100 / total).toFixed(2) : 0;
+    const savedMach = state.oMachine;
     db.organes.unshift({
       id: 'o_' + Date.now(),
-      date: document.getElementById('o-date').value || TODAY,
-      zone: z.name, code: z.code, machine: state.oMachine,
+      date: recDate,
+      zone: z.name, code: z.code, machine: savedMach,
       ok, total, pct,
       bon: document.getElementById('o-bon').value.trim(),
       obs: document.getElementById('o-obs').value.trim()
@@ -7864,7 +7998,21 @@
     renderOrganesHistory();
     renderDashboard();
     renderHistory();
-    showToast(`Organes enregistrés : ${state.oMachine} (${pct}%)`);
+
+    // Auto-advance to next unverified machine in the same zone for this month, and reset scores to 1
+    const nextMach = (z.machines || []).find(m =>
+      !(db.organes || []).some(r => normMach(r.machine) === normMach(m) && (r.date || '').startsWith(recMonth))
+    );
+    if (nextMach) {
+      state.oMachine = nextMach;
+      const mSel = document.getElementById('o-machine');
+      if (mSel) mSel.value = nextMach;
+      resetOrganesTo1();
+      showToast(`Enregistré : ${savedMach} (${pct}%) → Suivante : ${nextMach}`);
+    } else {
+      resetOrganesTo1();
+      showToast(`Enregistré : ${savedMach} (${pct}%) • Zone terminée pour ce mois ✓`);
+    }
   });
 
   function resetPalansTo1() {
@@ -7877,25 +8025,39 @@
 
   function renderPalansList() {
     const openPal = getOpenEcarts(state.pEquip, 'Palan / Levage');
+    const matchedPalIds = new Set();
+    const palItemMatches = PALANS_CRITERIA.map(lbl => {
+      const m = openPal.filter(ec => ecartMatchesChecklistItem(ec, lbl));
+      m.forEach(ec => matchedPalIds.add(ec.id));
+      return m;
+    });
+    const unmatchedPal = openPal.filter(ec => !matchedPalIds.has(ec.id));
     const pb = document.getElementById('p-coh-banner');
     if (pb) {
-      pb.innerHTML = openPal.length ? openPal.map(ec => `
-        <div class="coh-alert ${ec.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${ec.id}" style="margin-bottom:6px;cursor:pointer;">
-          <span>Écart Palan ouvert (${ec.statut}${ec.bon ? ' • Bon ' + ec.bon : ''}) : ${escXml(ec.desc)}</span>
-          ${!(ec.bon && ec.bon.trim()) && !ec.sansBon ? '<span class="btn btn-xs btn-primary" style="white-space:nowrap;">Saisir Bon &rarr;</span>' : '<span class="btn btn-xs btn-outline" style="white-space:nowrap;">Voir Écart &rarr;</span>'}
-        </div>
-      `).join('') : '';
+      if (!openPal.length) {
+        pb.innerHTML = '';
+      } else if (unmatchedPal.length) {
+        pb.innerHTML = unmatchedPal.map(ec => `
+          <div class="coh-alert ${ec.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${ec.id}" style="margin-bottom:6px;cursor:pointer;">
+            <span>Écart Palan ouvert (${ec.statut}${ec.bon ? ' • Bon ' + ec.bon : ''}) : ${escXml(ec.desc)}</span>
+            ${!(ec.bon && ec.bon.trim()) && !ec.sansBon ? '<span class="btn btn-xs btn-primary" style="white-space:nowrap;">Saisir Bon &rarr;</span>' : '<span class="btn btn-xs btn-outline" style="white-space:nowrap;">Voir Écart &rarr;</span>'}
+          </div>
+        `).join('');
+      } else {
+        pb.innerHTML = `<div style="font-size:12px;color:#B45309;font-weight:700;">&#9888; ${openPal.length} écart(s) Palan repéré(s) directement sous le critère concerné ci-dessous.</div>`;
+      }
     }
     let ok = 0, tot = 0;
     const html = PALANS_CRITERIA.map((lbl, idx) => {
       const v = state.pScores[idx];
       if (v !== 'NA') { tot++; if (v === 1) ok++; }
+      const inlineAlert = renderInlineEcartSuggestHtml(palItemMatches[idx], v, 'p', idx, state.pEquip);
       const dup = v === 0 ? findDuplicateEcart(state.pEquip, mapPalanEmplacement(lbl)) : null;
       const showBox = v === 0 && !dup && state.dismissedPalIdx !== idx;
-      const dupHtml = (v === 0 && dup) ? `<div class="coh-alert" style="margin-top:6px;">
+      const dupHtml = (v === 0 && dup && !palItemMatches[idx].length) ? `<div class="coh-alert" style="margin-top:6px;">
         <span>&#9888; Déjà signalé dans le suivi (${escXml(dup.statut)}${dup.bon ? ' • Bon ' + escXml(dup.bon) : ''}) — doublon évité.</span>
       </div>` : '';
-      const boxHtml = dupHtml + (showBox ? `<div style="margin-top:8px;padding:10px;background:#FEF2F2;border:1.5px solid #FECACA;border-radius:10px;">
+      const boxHtml = inlineAlert + dupHtml + (showBox ? `<div style="margin-top:8px;padding:10px;background:#FEF2F2;border:1.5px solid #FECACA;border-radius:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
           <strong style="font-size:12px;color:#991B1B;">Écart Palan (${escXml(state.pEquip)}) : ${escXml(lbl)}</strong>
           <button type="button" class="btn btn-xs btn-outline" data-p-dismiss="${idx}">Fermer</button>
@@ -7984,6 +8146,14 @@
       }
       return;
     }
+    const ap0 = e.target.closest('button[data-p-apply0]');
+    if (ap0) {
+      const idx = Number(ap0.dataset.pApply0);
+      state.pScores[idx] = 0;
+      renderPalansList();
+      showToast('Note 0 appliquée (cohérence avec écart Palan ouvert)');
+      return;
+    }
     const b = e.target.closest('.s-pill[data-pi]');
     if (!b) return;
     const idx = Number(b.dataset.pi);
@@ -8027,23 +8197,36 @@
       const col = pct >= 100 ? '#059669' : (pct >= 80 ? '#D97706' : '#DC2626');
       const bg = pct >= 100 ? '#ECFDF5' : (pct >= 80 ? '#FFFBEB' : '#FEF2F2');
       const bd = pct >= 100 ? '#A7F3D0' : (pct >= 80 ? '#FDE68A' : '#FECACA');
+      let openEcs = getOpenEcarts(r.equip, 'Palan / Levage');
+      if (!openEcs.length) openEcs = getOpenEcarts(r.equip);
+      const missingBonEc = openEcs.find(ec => !(ec.bon && ec.bon.trim()) && !ec.sansBon);
+      const targetEc = missingBonEc || openEcs[0] || null;
+      const ecBannerHtml = targetEc ? `
+        <div class="coh-alert ${targetEc.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${escXml(targetEc.id)}" style="margin-top:7px;cursor:pointer;padding:6px 9px;">
+          <span style="font-size:11.5px;">&#9888; ${openEcs.length} écart(s) Palan ouvert(s) (${escXml(targetEc.statut)}${targetEc.bon ? ' • Bon ' + escXml(targetEc.bon) : ''})</span>
+          <span class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" style="white-space:nowrap;">${missingBonEc ? 'Saisir Bon &rarr;' : 'Voir Écart &rarr;'}</span>
+        </div>` : '';
       return `
         <div class="hist-item" style="border-left:4px solid ${col};padding:10px 12px;border-radius:10px;background:#fff;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-            <div>
-              <strong style="color:var(--navy);font-size:13.5px;">${escXml(r.equip || 'Palan')}</strong>
-              <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
-                PS-01/FC-70 &bull; ${fmtFrDate(r.date || '')}
+          <div ${targetEc ? `data-jump-ec="${escXml(targetEc.id)}" style="cursor:pointer;"` : ''}>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <strong style="color:var(--navy);font-size:13.5px;">${escXml(r.equip || 'Palan')}</strong>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+                  PS-01/FC-70 &bull; ${fmtFrDate(r.date || '')}
+                </div>
+                ${r.obs ? `<div style="font-size:11.5px;color:var(--ink);margin-top:3px;">${escXml(r.obs)}</div>` : ''}
               </div>
-              ${r.obs ? `<div style="font-size:11.5px;color:var(--ink);margin-top:3px;">${escXml(r.obs)}</div>` : ''}
+              <div style="text-align:right;flex-shrink:0;">
+                <span style="display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};">
+                  ${r.ok}/${r.total} (${pct}%)
+                </span>
+              </div>
             </div>
-            <div style="text-align:right;flex-shrink:0;">
-              <span style="display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};">
-                ${r.ok}/${r.total} (${pct}%)
-              </span>
-            </div>
+            ${ecBannerHtml}
           </div>
           <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
+            ${targetEc ? `<button type="button" class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" data-jump-ec="${escXml(targetEc.id)}">${missingBonEc ? 'Ouvrir Écart / Saisir Bon' : 'Voir Écart'}</button>` : ''}
             <button type="button" class="btn btn-xs btn-outline" data-p-del="${escXml(r.id)}" style="color:#DC2626;border-color:#FECACA;">Supprimer</button>
           </div>
         </div>
@@ -8077,14 +8260,25 @@
   });
 
   document.getElementById('btn-save-palans').addEventListener('click', () => {
+    const recDate = document.getElementById('p-date').value || TODAY;
+    const recMonth = recDate.slice(0, 7);
+    const alreadyDone = (db.palans || []).find(r =>
+      normMach(r.equip) === normMach(state.pEquip) &&
+      (r.date === recDate || (recMonth && (r.date || '').startsWith(recMonth)))
+    );
+    if (alreadyDone) {
+      showToast(`Déjà enregistré pour ${state.pEquip} (${fmtFrDate(alreadyDone.date)}) — choisissez un autre palan`);
+      return;
+    }
     clearPalansDraft();
     const ok = Number(document.getElementById('p-val').textContent);
     const total = Number(document.getElementById('p-max').textContent);
     const pct = total >0 ? +(ok * 100 / total).toFixed(2) : 0;
+    const savedEq = state.pEquip;
     db.palans.unshift({
       id: 'p_' + Date.now(),
-      date: document.getElementById('p-date').value || TODAY,
-      equip: state.pEquip,
+      date: recDate,
+      equip: savedEq,
       ok, total, pct,
       obs: document.getElementById('p-obs').value.trim()
     });
@@ -8093,7 +8287,20 @@
     renderPalansHistory();
     renderDashboard();
     renderHistory();
-    showToast(`Palan enregistré : ${state.pEquip} (${pct}%)`);
+
+    const nextEq = (PALANS_EQUIP || []).find(eq =>
+      !(db.palans || []).some(r => normMach(r.equip) === normMach(eq) && (r.date || '').startsWith(recMonth))
+    );
+    if (nextEq) {
+      state.pEquip = nextEq;
+      const eSel = document.getElementById('p-equip');
+      if (eSel) eSel.value = nextEq;
+      resetPalansTo1();
+      showToast(`Palan enregistré : ${savedEq} (${pct}%) → Suivant : ${nextEq}`);
+    } else {
+      resetPalansTo1();
+      showToast(`Palan enregistré : ${savedEq} (${pct}%) • Tous les palans vérifiés ce mois ✓`);
+    }
   });
 
   // --- TAB 3: RAPPORT FO-21 ---
