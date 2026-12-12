@@ -2221,9 +2221,119 @@
   #hse-ac-tabs { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   #hse-ac-tabs::-webkit-scrollbar { display: none; }
   #hse-ac-tabs button { flex: 0 0 auto !important; white-space: nowrap !important; width: auto !important; padding: 8px 12px !important; }
+
+  /* --- App Lock & Loading Overlay --- */
+  #app-lock-overlay {
+    position: fixed; inset: 0; z-index: 25000;
+    background: linear-gradient(155deg, #0f172a 0%, #1e3a8a 55%, #0369a1 100%);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    backdrop-filter: blur(10px);
+    transition: opacity 0.28s ease;
+  }
+  .app-lock-card {
+    width: 100%; max-width: 390px;
+    background: rgba(255, 255, 255, 0.98);
+    border-radius: 22px; padding: 26px 22px 22px;
+    box-shadow: 0 24px 60px rgba(2, 6, 23, 0.45);
+    color: #0f172a; text-align: center;
+  }
+  .app-lock-shield {
+    width: 58px; height: 58px; margin: 0 auto 12px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+  }
+  .app-lock-progress-track {
+    width: 100%; height: 6px; border-radius: 999px;
+    background: #e2e8f0; overflow: hidden; margin-top: 14px;
+  }
+  .app-lock-progress-bar {
+    width: 45%; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #1d4ed8, #0ea5e9);
+    animation: lockLoadSlide 1.1s ease-in-out infinite;
+  }
+  @keyframes lockLoadSlide {
+    0% { transform: translateX(-100%); width: 45%; }
+    50% { transform: translateX(65%); width: 65%; }
+    100% { transform: translateX(230%); width: 45%; }
+  }
+  @keyframes lockShake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+  }
+  .lock-shake { animation: lockShake 0.35s ease; }
+  .lock-input-wrap {
+    position: relative; margin-top: 14px;
+  }
+  .lock-input-wrap input {
+    width: 100%; box-sizing: border-box;
+    padding: 12px 44px 12px 14px;
+    border: 1.5px solid #cbd5e1; border-radius: 12px;
+    font-size: 15px; font-weight: 700; color: #0f172a; background: #f8fafc;
+    outline: none; transition: border-color 0.2s;
+  }
+  .lock-input-wrap input:focus { border-color: #2563eb; background: #fff; }
+  .lock-eye-btn {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; font-size: 16px; color: #64748b; padding: 4px;
+  }
+  .lock-shift-pill {
+    display: flex; align-items: center; gap: 9px; text-align: left;
+    margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+    background: #f1f5f9; border: 1px solid #e2e8f0; cursor: pointer;
+    font-size: 12px; font-weight: 700; color: #334155;
+  }
+  .lock-shift-pill input { width: 17px; height: 17px; accent-color: #1d4ed8; flex-shrink: 0; }
+
+
+  .shift-switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; padding: 11px 14px; border-radius: 14px;
+    background: #f5f3ff; border: 1.5px solid #ddd6fe; margin-bottom: 8px;
+    cursor: pointer; user-select: none; box-sizing: border-box;
+  }
+  .shift-toggle-track {
+    position: relative; width: 52px; height: 28px; border-radius: 999px;
+    background: #cbd5e1; transition: background 0.25s ease; flex-shrink: 0;
+  }
+  .shift-toggle-track.on { background: #10b981; }
+  .shift-toggle-thumb {
+    position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+    border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+    transition: transform 0.25s ease;
+  }
+  .shift-toggle-track.on .shift-toggle-thumb { transform: translateX(24px); }
+
 </style>
 </head>
 <body>
+<div id="app-lock-overlay" role="dialog" aria-modal="true" aria-label="Accès sécurisé IMACAB SST">
+  <div class="app-lock-card" id="app-lock-card">
+    <div class="app-lock-shield">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <div style="font-size:17px;font-weight:900;color:#0f172a;letter-spacing:0.2px;">IMACAB SST &bull; ÉNERGIE</div>
+    <div style="font-size:11.5px;font-weight:700;color:#64748b;margin-top:3px;">Accès Animateur SST &mdash; ADNAN BAAZIZ</div>
+
+    <div id="app-lock-loader" style="margin-top:14px;">
+      <div style="font-size:12px;font-weight:700;color:#1d4ed8;">Chargement de l'espace SST...</div>
+      <div class="app-lock-progress-track"><div class="app-lock-progress-bar"></div></div>
+    </div>
+
+    <form id="app-lock-form" style="display:none;" autocomplete="off">
+      <div id="lock-reason-badge" style="display:none;margin-top:10px;padding:6px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:800;"></div>
+      <div class="lock-input-wrap">
+        <input type="password" id="lock-pin-input" placeholder="Mot de passe..." autocomplete="current-password" required>
+        <button type="button" class="lock-eye-btn" id="btn-toggle-lock-eye" title="Afficher / Masquer">👁</button>
+      </div>
+      <div id="lock-error-msg" style="min-height:18px;margin-top:8px;font-size:12px;font-weight:800;color:#dc2626;"></div>
+      <button type="submit" class="btn btn-primary" id="btn-unlock-app" style="width:100%;margin-top:6px;padding:12px;font-size:14px;font-weight:800;border-radius:12px;">Accéder à l'application</button>
+      <div style="margin-top:10px;font-size:10.5px;color:#64748b;font-weight:600;">Verrouillage automatique après 5 min d'inactivité (hors Mode Shift 8h)</div>
+    </form>
+  </div>
+</div>
 <div class="app-shell">
   <header class="topbar">
     <div class="brand">
@@ -2238,6 +2348,7 @@
     <div class="topbar-actions">
       <button type="button" class="top-icon-btn" id="btnBackStep" style="display:none;background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.38);" title="Revenir à la page précédente">&larr; Retour</button>
       <button type="button" class="top-icon-btn" id="btnBackHome" style="display:none;background:#fff;color:#1E3A8A;">Accueil</button>
+      <button type="button" class="top-icon-btn" id="btnLockApp" title="Verrouiller / Mode Shift 8h" aria-label="Verrouiller" style="background:rgba(255,255,255,0.16);border-color:rgba(255,255,255,0.32);">🔒</button>
       <button type="button" class="top-icon-btn" id="btnThemeToggle" title="Mode Sombre / Clair" aria-label="Mode Sombre / Clair">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
@@ -4144,6 +4255,39 @@
   </div>
 </div>
 
+
+
+<div id="shift-pin-modal" class="modal-backdrop" style="display:none;z-index:22500;">
+  <div class="modal-card" style="max-width:360px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:15px;color:var(--navy);">🌙 Activer Pause Verrouillage 8h</strong>
+      <button type="button" id="btn-close-shift-pin" class="btn btn-xs btn-outline">✕</button>
+    </div>
+    <div style="font-size:12px;color:#475569;margin-bottom:10px;">Entrez votre mot de passe pour désactiver le verrouillage automatique pendant 8 heures :</div>
+    <form id="shift-pin-form" autocomplete="off" style="display:flex;flex-direction:column;gap:10px;">
+      <input type="password" id="shift-pin-inp" placeholder="Mot de passe..." style="padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;">
+      <div id="shift-pin-err" style="font-size:12px;font-weight:800;color:#dc2626;min-height:16px;"></div>
+      <button type="submit" id="btn-confirm-shift-pin" class="btn btn-primary" style="width:100%;">Confirmer (ON 8h)</button>
+    </form>
+  </div>
+</div>
+
+<div id="change-pin-modal" class="modal-backdrop" style="display:none;z-index:22000;">
+  <div class="modal-card" style="max-width:380px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:15px;color:var(--navy);">🔑 Changer le mot de passe</strong>
+      <button type="button" id="btn-close-pin-modal" class="btn btn-xs btn-outline">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <input type="password" id="pin-old-inp" placeholder="Mot de passe actuel" style="padding:10px;border:1px solid #cbd5e1;border-radius:10px;">
+      <input type="password" id="pin-new-inp" placeholder="Nouveau mot de passe (min. 4 car.)" style="padding:10px;border:1px solid #cbd5e1;border-radius:10px;">
+      <input type="password" id="pin-conf-inp" placeholder="Confirmer le nouveau mot de passe" style="padding:10px;border:1px solid #cbd5e1;border-radius:10px;">
+      <div id="pin-change-err" style="font-size:12px;font-weight:700;color:#dc2626;min-height:16px;"></div>
+      <button type="button" id="btn-save-new-pin" class="btn btn-primary" style="width:100%;">Enregistrer le mot de passe</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 <div id="plus-backdrop" class="plus-backdrop"></div>
 <div id="plus-drawer" class="plus-drawer">
@@ -4153,6 +4297,18 @@
   </div>
   <div id="plus-menu-list">
     <button type="button" class="plus-item" data-fab-action="soins" style="background:#e0f2fe;border-color:#7dd3fc;"><span class="plus-item-left" style="color:#0369a1;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/><rect x="4" y="4" width="16" height="16" rx="4"/></svg>🩹 Soins sur place (WhatsApp)</span></button>
+    <div class="shift-switch-row" id="btn-plus-shift8h" role="switch" aria-checked="false" tabindex="0">
+      <div>
+        <div style="font-size:13px;font-weight:800;color:#5b21b6;">🌙 Verrouillage 8h (Pause Shift)</div>
+        <div id="shift-8h-sub" style="font-size:11px;font-weight:700;color:#64748b;">OFF — Auto-verrouillage 5 min actif</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span id="shift-8h-state-lbl" style="font-size:11px;font-weight:900;color:#64748b;">OFF</span>
+        <div class="shift-toggle-track" id="shift-8h-track"><div class="shift-toggle-thumb"></div></div>
+      </div>
+    </div>
+    <button type="button" class="plus-item" id="btn-plus-lock-now" style="background:#fef2f2;border-color:#fecaca;"><span class="plus-item-left" style="color:#b91c1c;">🔒 Verrouiller maintenant</span></button>
+    <button type="button" class="plus-item" id="btn-plus-change-pass" style="background:#f8fafc;border-color:#cbd5e1;"><span class="plus-item-left" style="color:#334155;">🔑 Changer le mot de passe</span></button>
     <button type="button" class="plus-item" data-fab-action="cloud-sync" style="background:#eff6ff;border-color:#bfdbfe;"><span class="plus-item-left" style="color:#1e40af;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>Synchroniser Google Drive</span></button>
     <button type="button" class="plus-item" data-fab-action="plans-prev" style="background:#f0fdf4;border-color:#bbf7d0;"><span class="plus-item-left" style="color:#166534;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>Plans de prévention</span></button>
     <button type="button" class="plus-item" data-fab-action="permis-travail" style="background:#eef2ff;border-color:#c7d2fe;"><span class="plus-item-left" style="color:#3730a3;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>Permis de travail</span></button>
@@ -18785,5 +18941,331 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 })();
 </script>
 
+
+<script>
+(function() {
+  const DEFAULT_PIN_HASH = '1c099fc97329c3c8a4e014e1629a7775e0033682b759f51efc414b7ab3bc302e'; // imacab+2026
+  const SHIFT_KEY = 'imacab_shift_unlock_until';
+  const PIN_HASH_KEY = 'imacab_app_pin_hash';
+  const INACTIVITY_MS = 5 * 60 * 1000; // 5 minutes
+  const SHIFT_MS = 8 * 60 * 60 * 1000; // 8 heures
+
+  function sha256Hex(ascii) {
+    function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+    const mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = 'length';
+    let i, j, result = '';
+    const words = [], asciiBitLength = ascii[lengthProperty] * 8;
+    let hash = sha256Hex.h = sha256Hex.h || [], k = sha256Hex.k = sha256Hex.k || [], primeCounter = k[lengthProperty];
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii += '\x80';
+    while (ascii[lengthProperty] % 64 - 56) ascii += '\x00';
+    for (i = 0; i < ascii[lengthProperty]; i++) {
+      j = ascii.charCodeAt(i);
+      if (j >> 8) return '';
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
+    words[words[lengthProperty]] = (asciiBitLength);
+    for (j = 0; j < words[lengthProperty];) {
+      const w = words.slice(j, j += 16), oldHash = hash;
+      hash = hash.slice(0, 8);
+      for (i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] +
+          (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+        const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (i = 0; i < 8; i++) {
+      for (j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += ((b < 16) ? 0 : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  function utf8Bytes(str) {
+    return unescape(encodeURIComponent(str));
+  }
+
+  function hashPin(str) {
+    return sha256Hex(utf8Bytes(String(str || '').trim().toLowerCase()));
+  }
+
+  function getActivePinHash() {
+    try {
+      const dbRef = typeof window.IMACAB_DB_REF === 'function' ? window.IMACAB_DB_REF() : null;
+      if (dbRef && dbRef.appPinHash) return dbRef.appPinHash;
+      const stored = localStorage.getItem(PIN_HASH_KEY);
+      if (stored) return stored;
+    } catch (e) {}
+    return DEFAULT_PIN_HASH;
+  }
+
+  function getShiftUntil() {
+    try { return Number(localStorage.getItem(SHIFT_KEY) || 0); } catch (e) { return 0; }
+  }
+  function isShiftActive() { return getShiftUntil() > Date.now(); }
+
+  let isUnlocked = false;
+  let lastActivity = Date.now();
+  let failCount = 0;
+  let lockoutUntil = 0;
+
+  const overlay = document.getElementById('app-lock-overlay');
+  const card = document.getElementById('app-lock-card');
+  const loader = document.getElementById('app-lock-loader');
+  const form = document.getElementById('app-lock-form');
+  const pinInp = document.getElementById('lock-pin-input');
+  const errEl = document.getElementById('lock-error-msg');
+  const reasonEl = document.getElementById('lock-reason-badge');
+  const topBtn = document.getElementById('btnLockApp');
+  const plusShiftBtn = document.getElementById('btn-plus-shift8h');
+
+  function updateLockUI() {
+    const active = isShiftActive();
+    if (topBtn) {
+      if (active) {
+        const remMin = Math.max(1, Math.ceil((getShiftUntil() - Date.now()) / 60000));
+        const remH = Math.floor(remMin / 60), remM = remMin % 60;
+        topBtn.textContent = '🌙 ' + (remH > 0 ? remH + 'h' : remM + 'm');
+        topBtn.style.background = 'rgba(16,185,129,0.28)';
+        topBtn.style.borderColor = 'rgba(110,231,183,0.6)';
+        topBtn.title = 'Mode Shift 8h actif (' + remH + 'h ' + remM + 'm restantes) — Cliquer pour verrouiller';
+      } else {
+        topBtn.textContent = '🔒';
+        topBtn.style.background = 'rgba(255,255,255,0.16)';
+        topBtn.style.borderColor = 'rgba(255,255,255,0.32)';
+        topBtn.title = 'Verrouiller maintenant (Auto-verrouillage 5 min actif)';
+      }
+    }
+    if (plusShiftBtn) {
+      plusShiftBtn.setAttribute('aria-checked', active ? 'true' : 'false');
+      const track = document.getElementById('shift-8h-track');
+      const lbl = document.getElementById('shift-8h-state-lbl');
+      const sub = document.getElementById('shift-8h-sub');
+      if (track) track.classList.toggle('on', active);
+      if (lbl) { lbl.textContent = active ? 'ON' : 'OFF'; lbl.style.color = active ? '#059669' : '#64748b'; }
+      if (sub) {
+        if (active) {
+          const untilStr = new Date(getShiftUntil()).toTimeString().slice(0, 5);
+          sub.textContent = 'ON — Pause jusqu\'à ' + untilStr;
+          sub.style.color = '#059669';
+        } else {
+          sub.textContent = 'OFF — Auto-verrouillage 5 min actif';
+          sub.style.color = '#64748b';
+        }
+      }
+    }
+  }
+
+  function unlockApp() {
+    isUnlocked = true;
+    lastActivity = Date.now();
+    if (overlay) {
+      overlay.style.opacity = '0';
+      setTimeout(() => { if (isUnlocked) overlay.style.display = 'none'; }, 260);
+    }
+    if (pinInp) pinInp.value = '';
+    if (errEl) errEl.textContent = '';
+    updateLockUI();
+  }
+
+  function lockApp(reason) {
+    isUnlocked = false;
+    if (overlay) {
+      overlay.style.display = 'flex';
+      overlay.style.opacity = '1';
+    }
+    if (loader) loader.style.display = 'none';
+    if (form) form.style.display = 'block';
+    if (reasonEl) {
+      if (reason) {
+        reasonEl.textContent = reason;
+        reasonEl.style.display = 'inline-block';
+      } else {
+        reasonEl.style.display = 'none';
+      }
+    }
+    if (errEl) errEl.textContent = '';
+    if (pinInp) { pinInp.value = ''; setTimeout(() => pinInp.focus(), 80); }
+    updateLockUI();
+  }
+
+  window.imacabLockApp = lockApp;
+  window.imacabIsUnlocked = () => isUnlocked;
+
+  // Startup sequence: 450ms loading bar, then unlock if Shift 8h active else show password
+  setTimeout(() => {
+    if (isShiftActive()) {
+      unlockApp();
+    } else {
+      if (loader) loader.style.display = 'none';
+      if (form) form.style.display = 'block';
+      updateLockUI();
+      if (pinInp) setTimeout(() => pinInp.focus(), 60);
+    }
+  }, 450);
+
+  document.getElementById('btn-toggle-lock-eye')?.addEventListener('click', () => {
+    if (!pinInp) return;
+    pinInp.type = pinInp.type === 'password' ? 'text' : 'password';
+  });
+
+  form?.addEventListener('submit', e => {
+    e.preventDefault();
+    if (Date.now() < lockoutUntil) {
+      const sec = Math.ceil((lockoutUntil - Date.now()) / 1000);
+      if (errEl) errEl.textContent = 'Trop d\'essais. Réessayez dans ' + sec + 's.';
+      return;
+    }
+    const val = (pinInp ? pinInp.value : '').trim();
+    if (hashPin(val) === getActivePinHash()) {
+      failCount = 0;
+      try { localStorage.removeItem(SHIFT_KEY); } catch (ex) {}
+      unlockApp();
+    } else {
+      failCount++;
+      if (card) {
+        card.classList.remove('lock-shake');
+        void card.offsetWidth;
+        card.classList.add('lock-shake');
+      }
+      if (failCount >= 5) {
+        lockoutUntil = Date.now() + 30000;
+        if (errEl) errEl.textContent = '5 essais incorrects — patientez 30 secondes.';
+      } else {
+        if (errEl) errEl.textContent = 'Mot de passe incorrect (' + failCount + '/5)';
+      }
+      if (pinInp) { pinInp.value = ''; pinInp.focus(); }
+    }
+  });
+
+  // Activity tracking for 5-min auto-lock
+  function markActivity() { lastActivity = Date.now(); }
+  ['pointerdown', 'keydown', 'touchstart', 'scroll', 'input', 'click'].forEach(ev => {
+    document.addEventListener(ev, markActivity, { passive: true });
+  });
+
+  function checkAutoLock() {
+    updateLockUI();
+    if (!isUnlocked) return;
+    if (isShiftActive()) return;
+    if (Date.now() - lastActivity >= INACTIVITY_MS) {
+      lockApp('🔒 Verrouillage auto (5 min d\'inactivité)');
+    }
+  }
+  setInterval(checkAutoLock, 10000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkAutoLock();
+  });
+
+  function closePlusDrawerSafe() {
+    document.getElementById('plus-backdrop')?.classList.remove('show');
+    document.getElementById('plus-drawer')?.classList.remove('show');
+  }
+
+  topBtn?.addEventListener('click', () => {
+    try { localStorage.removeItem(SHIFT_KEY); } catch (ex) {}
+    lockApp('🔒 Application verrouillée');
+  });
+
+  document.getElementById('btn-plus-lock-now')?.addEventListener('click', () => {
+    closePlusDrawerSafe();
+    try { localStorage.removeItem(SHIFT_KEY); } catch (ex) {}
+    lockApp('🔒 Application verrouillée');
+  });
+
+  const shiftPinModal = document.getElementById('shift-pin-modal');
+  const shiftPinInp = document.getElementById('shift-pin-inp');
+  const shiftPinErr = document.getElementById('shift-pin-err');
+
+  plusShiftBtn?.addEventListener('click', () => {
+    if (isShiftActive()) {
+      // Turn OFF immediately without PIN
+      try { localStorage.removeItem(SHIFT_KEY); } catch (ex) {}
+      updateLockUI();
+      if (typeof showToast === 'function') showToast('Verrouillage 8h OFF — auto-verrouillage 5 min actif');
+    } else {
+      // Turning ON requires PIN
+      closePlusDrawerSafe();
+      if (shiftPinModal) shiftPinModal.style.display = 'flex';
+      if (shiftPinErr) shiftPinErr.textContent = '';
+      if (shiftPinInp) { shiftPinInp.value = ''; setTimeout(() => shiftPinInp.focus(), 60); }
+    }
+  });
+
+  document.getElementById('btn-close-shift-pin')?.addEventListener('click', () => {
+    if (shiftPinModal) shiftPinModal.style.display = 'none';
+  });
+
+  document.getElementById('shift-pin-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const val = (shiftPinInp ? shiftPinInp.value : '').trim();
+    if (hashPin(val) !== getActivePinHash()) {
+      if (shiftPinErr) shiftPinErr.textContent = 'Mot de passe incorrect.';
+      if (shiftPinInp) { shiftPinInp.value = ''; shiftPinInp.focus(); }
+      return;
+    }
+    try { localStorage.setItem(SHIFT_KEY, String(Date.now() + SHIFT_MS)); } catch (ex) {}
+    if (shiftPinModal) shiftPinModal.style.display = 'none';
+    updateLockUI();
+    if (typeof showToast === 'function') showToast('🌙 Verrouillage 8h ON — pas de verrouillage pendant 8h');
+  });
+
+  // Change Password modal
+  const pinModal = document.getElementById('change-pin-modal');
+  document.getElementById('btn-plus-change-pass')?.addEventListener('click', () => {
+    closePlusDrawerSafe();
+    if (pinModal) pinModal.style.display = 'flex';
+    document.getElementById('pin-change-err').textContent = '';
+    document.getElementById('pin-old-inp').value = '';
+    document.getElementById('pin-new-inp').value = '';
+    document.getElementById('pin-conf-inp').value = '';
+  });
+  document.getElementById('btn-close-pin-modal')?.addEventListener('click', () => {
+    if (pinModal) pinModal.style.display = 'none';
+  });
+  document.getElementById('btn-save-new-pin')?.addEventListener('click', () => {
+    const oldV = (document.getElementById('pin-old-inp')?.value || '').trim();
+    const newV = (document.getElementById('pin-new-inp')?.value || '').trim();
+    const confV = (document.getElementById('pin-conf-inp')?.value || '').trim();
+    const msgEl = document.getElementById('pin-change-err');
+    if (hashPin(oldV) !== getActivePinHash()) {
+      msgEl.textContent = 'Mot de passe actuel incorrect.';
+      return;
+    }
+    if (newV.length < 4) {
+      msgEl.textContent = 'Minimum 4 caractères.';
+      return;
+    }
+    if (newV !== confV) {
+      msgEl.textContent = 'Les mots de passe ne correspondent pas.';
+      return;
+    }
+    const newHash = hashPin(newV);
+    try { localStorage.setItem(PIN_HASH_KEY, newHash); } catch (ex) {}
+    const dbRef = typeof window.IMACAB_DB_REF === 'function' ? window.IMACAB_DB_REF() : null;
+    if (dbRef) {
+      dbRef.appPinHash = newHash;
+      if (typeof saveDB === 'function') saveDB();
+    }
+    if (pinModal) pinModal.style.display = 'none';
+    if (typeof showToast === 'function') showToast('🔑 Mot de passe mis à jour');
+  });
+})();
+</script>
 </body>
 </html>
