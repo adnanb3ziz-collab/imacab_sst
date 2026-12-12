@@ -7953,6 +7953,7 @@
           </div>
           <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
             ${targetEc ? `<button type="button" class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" data-jump-ec="${escXml(targetEc.id)}">${missingBonEc ? 'Ouvrir Écart / Saisir Bon' : 'Voir Écart'}</button>` : ''}
+            <button type="button" class="btn btn-xs btn-outline" data-o-edit="${escXml(r.id)}">Modifier</button>
             <button type="button" class="btn btn-xs btn-outline" data-goto-xl="${escXml(r.machine || '')}">Tableau</button>
             <button type="button" class="btn btn-xs btn-outline" data-o-del="${escXml(r.id)}" style="color:#DC2626;border-color:#FECACA;">Supprimer</button>
           </div>
@@ -7976,13 +7977,57 @@
     });
     renderOrganesHistory();
   });
+  function loadOrganesIntoForm(rec) {
+    if (!rec) return;
+    const z = ORGANES_ZONES.find(x => x.name === rec.zone || x.code === rec.code) || ORGANES_ZONES[0];
+    if (z) {
+      state.oZoneId = z.id;
+      const zSel = document.getElementById('o-zone');
+      if (zSel) zSel.value = z.id;
+      const mSel = document.getElementById('o-machine');
+      if (mSel) {
+        mSel.innerHTML = z.machines.map(m => `<option value="${escXml(m)}">${escXml(m)}</option>`).join('');
+        mSel.value = rec.machine;
+      }
+      state.oMachine = rec.machine;
+    }
+    const dEl = document.getElementById('o-date');
+    if (dEl) dEl.value = rec.date || TODAY;
+    const bEl = document.getElementById('o-bon');
+    if (bEl) bEl.value = rec.bon || '';
+    const obsEl = document.getElementById('o-obs');
+    if (obsEl) obsEl.value = rec.obs || '';
+    state.oScores = {};
+    z.items.forEach((_, i) => {
+      if (rec.scores && rec.scores[i] !== undefined) state.oScores[i] = rec.scores[i];
+      else state.oScores[i] = 1;
+    });
+    state.editingOrganesId = rec.id;
+    const saveBtn = document.getElementById('btn-save-organes');
+    if (saveBtn) saveBtn.textContent = 'Mettre à jour Vérification Organes';
+    renderOrganesList();
+    document.getElementById('panel-organes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast(`Vérification ${rec.machine} (${fmtFrDate(rec.date)}) chargée pour modification`);
+  }
+
   document.getElementById('o-history-list')?.addEventListener('click', e => {
+    const editBtn = e.target.closest('[data-o-edit]');
+    if (editBtn) {
+      const rec = (db.organes || []).find(x => x.id === editBtn.dataset.oEdit);
+      if (rec) loadOrganesIntoForm(rec);
+      return;
+    }
     const delBtn = e.target.closest('[data-o-del]');
     if (!delBtn) return;
     const rec = (db.organes || []).find(x => x.id === delBtn.dataset.oDel);
     if (!rec) return;
     appConfirm(`Supprimer cette vérification (${rec.machine} • ${fmtFrDate(rec.date)}) ?`, () => {
       db.organes = (db.organes || []).filter(x => x.id !== rec.id);
+      if (state.editingOrganesId === rec.id) {
+        state.editingOrganesId = null;
+        const sb = document.getElementById('btn-save-organes');
+        if (sb) sb.textContent = 'Enregistrer Vérification Organes';
+      }
       saveDB();
       renderOrganesHistory();
       renderDashboard();
@@ -7995,7 +8040,9 @@
     const z = ORGANES_ZONES.find(x =>x.id === state.oZoneId);
     const recDate = document.getElementById('o-date').value || TODAY;
     const recMonth = recDate.slice(0, 7);
+    const isEditing = !!state.editingOrganesId;
     const alreadyDone = (db.organes || []).find(r =>
+      r.id !== state.editingOrganesId &&
       normMach(r.machine) === normMach(state.oMachine) &&
       (r.date === recDate || (recMonth && (r.date || '').startsWith(recMonth)))
     );
@@ -8008,14 +8055,25 @@
     const total = Number(document.getElementById('o-max').textContent);
     const pct = total >0 ? +(ok * 100 / total).toFixed(2) : 0;
     const savedMach = state.oMachine;
-    db.organes.unshift({
-      id: 'o_' + Date.now(),
+    const newRec = {
+      id: state.editingOrganesId || ('o_' + Date.now()),
       date: recDate,
       zone: z.name, code: z.code, machine: savedMach,
       ok, total, pct,
+      scores: { ...state.oScores },
       bon: document.getElementById('o-bon').value.trim(),
       obs: document.getElementById('o-obs').value.trim()
-    });
+    };
+    if (isEditing) {
+      const idx = (db.organes || []).findIndex(r => r.id === state.editingOrganesId);
+      if (idx >= 0) db.organes[idx] = newRec;
+      else db.organes.unshift(newRec);
+    } else {
+      db.organes.unshift(newRec);
+    }
+    state.editingOrganesId = null;
+    const saveBtn = document.getElementById('btn-save-organes');
+    if (saveBtn) saveBtn.textContent = 'Enregistrer Vérification Organes';
     saveDB();
     document.getElementById('o-bon').value = '';
     document.getElementById('o-obs').value = '';
@@ -8251,6 +8309,7 @@
           </div>
           <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
             ${targetEc ? `<button type="button" class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" data-jump-ec="${escXml(targetEc.id)}">${missingBonEc ? 'Ouvrir Écart / Saisir Bon' : 'Voir Écart'}</button>` : ''}
+            <button type="button" class="btn btn-xs btn-outline" data-p-edit="${escXml(r.id)}">Modifier</button>
             <button type="button" class="btn btn-xs btn-outline" data-p-del="${escXml(r.id)}" style="color:#DC2626;border-color:#FECACA;">Supprimer</button>
           </div>
         </div>
@@ -8268,13 +8327,46 @@
     });
     renderPalansHistory();
   });
+  function loadPalansIntoForm(rec) {
+    if (!rec) return;
+    state.pEquip = rec.equip;
+    const eSel = document.getElementById('p-equip');
+    if (eSel) eSel.value = rec.equip;
+    const dEl = document.getElementById('p-date');
+    if (dEl) dEl.value = rec.date || TODAY;
+    const obsEl = document.getElementById('p-obs');
+    if (obsEl) obsEl.value = rec.obs || '';
+    state.pScores = {};
+    PALANS_CRITERIA.forEach((_, i) => {
+      if (rec.scores && rec.scores[i] !== undefined) state.pScores[i] = rec.scores[i];
+      else state.pScores[i] = 1;
+    });
+    state.editingPalansId = rec.id;
+    const saveBtn = document.getElementById('btn-save-palans');
+    if (saveBtn) saveBtn.textContent = 'Mettre à jour Vérification Palan';
+    renderPalansList();
+    document.getElementById('panel-palans')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast(`Palan ${rec.equip} (${fmtFrDate(rec.date)}) chargé pour modification`);
+  }
+
   document.getElementById('p-history-list')?.addEventListener('click', e => {
+    const editBtn = e.target.closest('[data-p-edit]');
+    if (editBtn) {
+      const rec = (db.palans || []).find(x => x.id === editBtn.dataset.pEdit);
+      if (rec) loadPalansIntoForm(rec);
+      return;
+    }
     const delBtn = e.target.closest('[data-p-del]');
     if (!delBtn) return;
     const rec = (db.palans || []).find(x => x.id === delBtn.dataset.pDel);
     if (!rec) return;
     appConfirm(`Supprimer cette vérification (${rec.equip} • ${fmtFrDate(rec.date)}) ?`, () => {
       db.palans = (db.palans || []).filter(x => x.id !== rec.id);
+      if (state.editingPalansId === rec.id) {
+        state.editingPalansId = null;
+        const sb = document.getElementById('btn-save-palans');
+        if (sb) sb.textContent = 'Enregistrer Vérification Palan';
+      }
       saveDB();
       renderPalansHistory();
       renderDashboard();
@@ -8286,7 +8378,9 @@
   document.getElementById('btn-save-palans').addEventListener('click', () => {
     const recDate = document.getElementById('p-date').value || TODAY;
     const recMonth = recDate.slice(0, 7);
+    const isEditing = !!state.editingPalansId;
     const alreadyDone = (db.palans || []).find(r =>
+      r.id !== state.editingPalansId &&
       normMach(r.equip) === normMach(state.pEquip) &&
       (r.date === recDate || (recMonth && (r.date || '').startsWith(recMonth)))
     );
@@ -8299,13 +8393,24 @@
     const total = Number(document.getElementById('p-max').textContent);
     const pct = total >0 ? +(ok * 100 / total).toFixed(2) : 0;
     const savedEq = state.pEquip;
-    db.palans.unshift({
-      id: 'p_' + Date.now(),
+    const newRec = {
+      id: state.editingPalansId || ('p_' + Date.now()),
       date: recDate,
       equip: savedEq,
       ok, total, pct,
+      scores: { ...state.pScores },
       obs: document.getElementById('p-obs').value.trim()
-    });
+    };
+    if (isEditing) {
+      const idx = (db.palans || []).findIndex(r => r.id === state.editingPalansId);
+      if (idx >= 0) db.palans[idx] = newRec;
+      else db.palans.unshift(newRec);
+    } else {
+      db.palans.unshift(newRec);
+    }
+    state.editingPalansId = null;
+    const saveBtn = document.getElementById('btn-save-palans');
+    if (saveBtn) saveBtn.textContent = 'Enregistrer Vérification Palan';
     saveDB();
     document.getElementById('p-obs').value = '';
     renderPalansHistory();
