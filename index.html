@@ -2618,6 +2618,39 @@
           <button type="button" class="btn btn-primary btn-block" id="btn-save-organes" style="margin-top:12px;">
             Enregistrer Vérification Organes
           </button>
+
+          <div style="margin-top:18px;padding-top:14px;border-top:1.5px solid var(--border);">
+            <div class="card-header" style="margin-bottom:8px;">
+              <h3 class="card-title" style="font-size:14px;">Vérifications Organes Enregistrées</h3>
+              <span class="card-code" id="o-hist-count">0 relevé(s)</span>
+            </div>
+            <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;">
+                <label for="o-hist-f-date" style="font-size:10px;">Date exacte</label>
+                <input type="date" id="o-hist-f-date" class="input" style="padding:7px 9px;font-size:12px;">
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="o-hist-f-month" style="font-size:10px;">Mois</label>
+                <input type="month" id="o-hist-f-month" class="input" style="padding:7px 9px;font-size:12px;">
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="o-hist-f-zone" style="font-size:10px;">Zone</label>
+                <select id="o-hist-f-zone" style="padding:7px 9px;font-size:12px;">
+                  <option value="">Toutes les zones</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="o-hist-f-machine" style="font-size:10px;">Machine</label>
+                <select id="o-hist-f-machine" style="padding:7px 9px;font-size:12px;">
+                  <option value="">Toutes les machines</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+              <button type="button" class="btn btn-xs btn-outline" id="btn-o-hist-reset">✕ Réinitialiser filtres</button>
+            </div>
+            <div id="o-history-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
         </div>
 
         <!-- Sub-panel Palans -->
@@ -2647,6 +2680,33 @@
           <button type="button" class="btn btn-primary btn-block" id="btn-save-palans" style="margin-top:12px;">
             Enregistrer Vérification Palan
           </button>
+
+          <div style="margin-top:18px;padding-top:14px;border-top:1.5px solid var(--border);">
+            <div class="card-header" style="margin-bottom:8px;">
+              <h3 class="card-title" style="font-size:14px;">Vérifications Palans Enregistrées</h3>
+              <span class="card-code" id="p-hist-count">0 relevé(s)</span>
+            </div>
+            <div class="grid-3" style="gap:8px;margin-bottom:8px;">
+              <div class="field" style="margin:0;">
+                <label for="p-hist-f-date" style="font-size:10px;">Date exacte</label>
+                <input type="date" id="p-hist-f-date" class="input" style="padding:7px 9px;font-size:12px;">
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="p-hist-f-month" style="font-size:10px;">Mois</label>
+                <input type="month" id="p-hist-f-month" class="input" style="padding:7px 9px;font-size:12px;">
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="p-hist-f-equip" style="font-size:10px;">Palan / Pont Roulant</label>
+                <select id="p-hist-f-equip" style="padding:7px 9px;font-size:12px;">
+                  <option value="">Tous les palans</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+              <button type="button" class="btn btn-xs btn-outline" id="btn-p-hist-reset">✕ Réinitialiser filtres</button>
+            </div>
+            <div id="p-history-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -5657,7 +5717,7 @@
     if (tab === 'ecarts') renderEcarts();
     if (tab === 'realises') renderRealises();
     if (tab === 'dashboard') renderDashboard();
-    if (tab === 'mensuels') { renderOrganesList(); renderPalansList(); }
+    if (tab === 'mensuels') { renderOrganesList(); renderOrganesHistory(); renderPalansList(); renderPalansHistory(); }
     if (tab === 'tournee') {
       renderTourneeCriteria();
       renderTourneeHistory();
@@ -6112,13 +6172,38 @@
     return 'MIN';
   }
 
+  const PALAN_TO_MACHINES = {
+    '5T — RL 1600': ['RL 1600'],
+    '5T — ARMURE': ['ARMEUSE 1', 'ARMEUSE 2', 'ARMEUSE 3', 'ARMEUSE 4', 'ARMEUSE 5', 'RUBANEUSE WTM'],
+    '5T — DRUM TWISTER': ['DRUM 1', 'DRUM 2'],
+    '0.5T — ARMEUSE 1/2': ['ARMEUSE 1', 'ARMEUSE 2'],
+    '0.5T — ARMEUSE 3': ['ARMEUSE 3'],
+    '0.5T — ARMEUSE 4': ['ARMEUSE 4'],
+    '0.5T — ARMEUSE 5': ['ARMEUSE 5'],
+    '0.5T — NICOLETTI 1': ['NICOLETTI 1', 'NICOLLITI 1']
+  };
+
+  function machinesMatchCross(a, b, critCat) {
+    const na = normMach(a), nb = normMach(b);
+    if (!na || !nb) return false;
+    if (na === nb) return true;
+    if (critCat === 'Palan / Levage') {
+      for (const [pal, machs] of Object.entries(PALAN_TO_MACHINES)) {
+        const np = normMach(pal);
+        const nmList = machs.map(normMach);
+        if (na === np && nmList.includes(nb)) return true;
+        if (nb === np && nmList.includes(na)) return true;
+      }
+    }
+    return false;
+  }
+
   function getOpenEcarts(machine, critCat) {
-    const nm = normMach(machine);
     return (db.ecarts || []).filter(e =>
       e.statut !== 'Réalisé' &&
       inferActionNature(e) !== 'Amélioration' &&
-      normMach(e.machine) === nm &&
-      (!critCat || e.critCat === critCat)
+      (!critCat || e.critCat === critCat) &&
+      machinesMatchCross(e.machine, machine, critCat || e.critCat)
     );
   }
 
@@ -7476,6 +7561,8 @@
     document.getElementById('p-equip').innerHTML = PALANS_EQUIP.map(p => `<option value="${p}">${p}</option>`).join('');
     selectOrganesZone('ASSEMBLAGE');
     resetPalansTo1();
+    renderOrganesHistory();
+    renderPalansHistory();
   }
 
   document.getElementById('btn-m-organes').addEventListener('click', () => {
@@ -7650,6 +7737,113 @@
     renderOrganesList();
   });
 
+  function syncOrganesHistoryFilterOptions() {
+    const zSel = document.getElementById('o-hist-f-zone');
+    const mSel = document.getElementById('o-hist-f-machine');
+    if (!zSel || !mSel) return;
+    const curZ = zSel.value;
+    const curM = mSel.value;
+    const zoneNames = [...new Set([
+      ...ORGANES_ZONES.map(z => z.name),
+      ...(db.organes || []).map(r => r.zone).filter(Boolean)
+    ])];
+    zSel.innerHTML = '<option value="">Toutes les zones</option>' +
+      zoneNames.map(zn => `<option value="${escXml(zn)}">${escXml(zn)}</option>`).join('');
+    if (zoneNames.includes(curZ)) zSel.value = curZ;
+
+    const selZone = zSel.value;
+    const machSet = new Set();
+    ORGANES_ZONES.forEach(z => {
+      if (!selZone || z.name === selZone) (z.machines || []).forEach(m => machSet.add(m));
+    });
+    (db.organes || []).forEach(r => {
+      if (!selZone || r.zone === selZone) if (r.machine) machSet.add(r.machine);
+    });
+    const machNames = [...machSet];
+    mSel.innerHTML = '<option value="">Toutes les machines</option>' +
+      machNames.map(mn => `<option value="${escXml(mn)}">${escXml(mn)}</option>`).join('');
+    if (machNames.includes(curM)) mSel.value = curM;
+  }
+
+  function renderOrganesHistory() {
+    const listEl = document.getElementById('o-history-list');
+    if (!listEl) return;
+    syncOrganesHistoryFilterOptions();
+    const fDate = document.getElementById('o-hist-f-date')?.value || '';
+    const fMonth = document.getElementById('o-hist-f-month')?.value || '';
+    const fZone = (document.getElementById('o-hist-f-zone')?.value || '').toLowerCase();
+    const fMach = (document.getElementById('o-hist-f-machine')?.value || '').toLowerCase();
+    const all = (db.organes || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const rows = all.filter(r => {
+      if (fDate && r.date !== fDate) return false;
+      if (fMonth && !(r.date || '').startsWith(fMonth)) return false;
+      if (fZone && (r.zone || '').toLowerCase() !== fZone) return false;
+      if (fMach && (r.machine || '').toLowerCase() !== fMach) return false;
+      return true;
+    });
+    const cntEl = document.getElementById('o-hist-count');
+    if (cntEl) cntEl.textContent = rows.length + ' relevé(s)';
+
+    listEl.innerHTML = rows.length ? rows.map(r => {
+      const pct = Number(r.pct || 0);
+      const col = pct >= 100 ? '#059669' : (pct >= 80 ? '#D97706' : '#DC2626');
+      const bg = pct >= 100 ? '#ECFDF5' : (pct >= 80 ? '#FFFBEB' : '#FEF2F2');
+      const bd = pct >= 100 ? '#A7F3D0' : (pct >= 80 ? '#FDE68A' : '#FECACA');
+      return `
+        <div class="hist-item" style="border-left:4px solid ${col};padding:10px 12px;border-radius:10px;background:#fff;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <strong style="color:var(--navy);font-size:13.5px;">${escXml(r.machine || 'Machine')}</strong>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+                ${escXml(r.zone || '')} (${escXml(r.code || '')}) &bull; ${fmtFrDate(r.date || '')}
+              </div>
+              ${r.bon ? `<div style="font-size:11.5px;color:#B45309;margin-top:3px;"><strong>N° Bon :</strong> ${escXml(r.bon)}</div>` : ''}
+              ${r.obs ? `<div style="font-size:11.5px;color:var(--ink);margin-top:2px;">${escXml(r.obs)}</div>` : ''}
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <span style="display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};">
+                ${r.ok}/${r.total} (${pct}%)
+              </span>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
+            <button type="button" class="btn btn-xs btn-outline" data-o-del="${escXml(r.id)}" style="color:#DC2626;border-color:#FECACA;">Supprimer</button>
+          </div>
+        </div>
+      `;
+    }).join('') : '<div style="text-align:center;color:var(--muted);padding:14px;">Aucune vérification d\'organes enregistrée.</div>';
+  }
+
+  document.getElementById('o-hist-f-date')?.addEventListener('change', renderOrganesHistory);
+  document.getElementById('o-hist-f-month')?.addEventListener('change', renderOrganesHistory);
+  document.getElementById('o-hist-f-zone')?.addEventListener('change', () => {
+    const mSel = document.getElementById('o-hist-f-machine');
+    if (mSel) mSel.value = '';
+    renderOrganesHistory();
+  });
+  document.getElementById('o-hist-f-machine')?.addEventListener('change', renderOrganesHistory);
+  document.getElementById('btn-o-hist-reset')?.addEventListener('click', () => {
+    ['o-hist-f-date', 'o-hist-f-month', 'o-hist-f-zone', 'o-hist-f-machine'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    renderOrganesHistory();
+  });
+  document.getElementById('o-history-list')?.addEventListener('click', e => {
+    const delBtn = e.target.closest('[data-o-del]');
+    if (!delBtn) return;
+    const rec = (db.organes || []).find(x => x.id === delBtn.dataset.oDel);
+    if (!rec) return;
+    appConfirm(`Supprimer cette vérification (${rec.machine} • ${fmtFrDate(rec.date)}) ?`, () => {
+      db.organes = (db.organes || []).filter(x => x.id !== rec.id);
+      saveDB();
+      renderOrganesHistory();
+      renderDashboard();
+      renderHistory();
+      showToast('Vérification supprimée');
+    }, { title: 'Supprimer', okText: 'Supprimer', danger: true });
+  });
+
   document.getElementById('btn-save-organes').addEventListener('click', () => {
     clearOrganesDraft();
     const z = ORGANES_ZONES.find(x =>x.id === state.oZoneId);
@@ -7667,6 +7861,9 @@
     saveDB();
     document.getElementById('o-bon').value = '';
     document.getElementById('o-obs').value = '';
+    renderOrganesHistory();
+    renderDashboard();
+    renderHistory();
     showToast(`Organes enregistrés : ${state.oMachine} (${pct}%)`);
   });
 
@@ -7795,6 +7992,90 @@
     renderPalansList();
   });
 
+  function syncPalansHistoryFilterOptions() {
+    const eSel = document.getElementById('p-hist-f-equip');
+    if (!eSel) return;
+    const curE = eSel.value;
+    const eqNames = [...new Set([
+      ...(PALANS_EQUIP || []),
+      ...(db.palans || []).map(r => r.equip).filter(Boolean)
+    ])];
+    eSel.innerHTML = '<option value="">Tous les palans</option>' +
+      eqNames.map(en => `<option value="${escXml(en)}">${escXml(en)}</option>`).join('');
+    if (eqNames.includes(curE)) eSel.value = curE;
+  }
+
+  function renderPalansHistory() {
+    const listEl = document.getElementById('p-history-list');
+    if (!listEl) return;
+    syncPalansHistoryFilterOptions();
+    const fDate = document.getElementById('p-hist-f-date')?.value || '';
+    const fMonth = document.getElementById('p-hist-f-month')?.value || '';
+    const fEquip = (document.getElementById('p-hist-f-equip')?.value || '').toLowerCase();
+    const all = (db.palans || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const rows = all.filter(r => {
+      if (fDate && r.date !== fDate) return false;
+      if (fMonth && !(r.date || '').startsWith(fMonth)) return false;
+      if (fEquip && (r.equip || '').toLowerCase() !== fEquip) return false;
+      return true;
+    });
+    const cntEl = document.getElementById('p-hist-count');
+    if (cntEl) cntEl.textContent = rows.length + ' relevé(s)';
+
+    listEl.innerHTML = rows.length ? rows.map(r => {
+      const pct = Number(r.pct || 0);
+      const col = pct >= 100 ? '#059669' : (pct >= 80 ? '#D97706' : '#DC2626');
+      const bg = pct >= 100 ? '#ECFDF5' : (pct >= 80 ? '#FFFBEB' : '#FEF2F2');
+      const bd = pct >= 100 ? '#A7F3D0' : (pct >= 80 ? '#FDE68A' : '#FECACA');
+      return `
+        <div class="hist-item" style="border-left:4px solid ${col};padding:10px 12px;border-radius:10px;background:#fff;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <strong style="color:var(--navy);font-size:13.5px;">${escXml(r.equip || 'Palan')}</strong>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+                PS-01/FC-70 &bull; ${fmtFrDate(r.date || '')}
+              </div>
+              ${r.obs ? `<div style="font-size:11.5px;color:var(--ink);margin-top:3px;">${escXml(r.obs)}</div>` : ''}
+            </div>
+            <div style="text-align:right;flex-shrink:0;">
+              <span style="display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:700;color:${col};background:${bg};border:1px solid ${bd};">
+                ${r.ok}/${r.total} (${pct}%)
+              </span>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
+            <button type="button" class="btn btn-xs btn-outline" data-p-del="${escXml(r.id)}" style="color:#DC2626;border-color:#FECACA;">Supprimer</button>
+          </div>
+        </div>
+      `;
+    }).join('') : '<div style="text-align:center;color:var(--muted);padding:14px;">Aucune vérification de palan enregistrée.</div>';
+  }
+
+  document.getElementById('p-hist-f-date')?.addEventListener('change', renderPalansHistory);
+  document.getElementById('p-hist-f-month')?.addEventListener('change', renderPalansHistory);
+  document.getElementById('p-hist-f-equip')?.addEventListener('change', renderPalansHistory);
+  document.getElementById('btn-p-hist-reset')?.addEventListener('click', () => {
+    ['p-hist-f-date', 'p-hist-f-month', 'p-hist-f-equip'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    renderPalansHistory();
+  });
+  document.getElementById('p-history-list')?.addEventListener('click', e => {
+    const delBtn = e.target.closest('[data-p-del]');
+    if (!delBtn) return;
+    const rec = (db.palans || []).find(x => x.id === delBtn.dataset.pDel);
+    if (!rec) return;
+    appConfirm(`Supprimer cette vérification (${rec.equip} • ${fmtFrDate(rec.date)}) ?`, () => {
+      db.palans = (db.palans || []).filter(x => x.id !== rec.id);
+      saveDB();
+      renderPalansHistory();
+      renderDashboard();
+      renderHistory();
+      showToast('Vérification palan supprimée');
+    }, { title: 'Supprimer', okText: 'Supprimer', danger: true });
+  });
+
   document.getElementById('btn-save-palans').addEventListener('click', () => {
     clearPalansDraft();
     const ok = Number(document.getElementById('p-val').textContent);
@@ -7809,6 +8090,9 @@
     });
     saveDB();
     document.getElementById('p-obs').value = '';
+    renderPalansHistory();
+    renderDashboard();
+    renderHistory();
     showToast(`Palan enregistré : ${state.pEquip} (${pct}%)`);
   });
 
