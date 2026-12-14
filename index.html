@@ -331,6 +331,10 @@
       padding: 0 !important;
       background: #fff !important;
     }
+    html, body {
+      width: 100% !important;
+      max-width: none !important;
+    }
     #print-root .fo02-paper {
       width: 100% !important;
       max-width: 100% !important;
@@ -341,6 +345,34 @@
       color: #0f172a !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
+    }
+    #print-root .fo02-paper:not(.fo21-paper):not(.flash-paper):not(.pp-multi-paper) {
+      min-height: 274mm !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    #print-root .fo02-paper.pp-multi-paper {
+      border: none !important;
+      padding: 0 !important;
+    }
+    #print-root .pp-page {
+      min-height: 274mm !important;
+      display: flex !important;
+      flex-direction: column !important;
+      border: 1.5px solid #0f172a !important;
+      padding: 10px 12px !important;
+      box-sizing: border-box !important;
+      background: #fff !important;
+    }
+    #print-root .fo21-paper {
+      min-height: 188mm !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+    }
+    #print-root .fo02-sign-bottom {
+      margin-top: auto !important;
+      padding-top: 16px !important;
     }
     #print-root .flash-paper {
       border: none !important;
@@ -2730,7 +2762,28 @@
           <h2 class="card-title">Suivi &amp; Historique Rapports FO-21</h2>
           <span class="card-code" id="rap-hist-count">0 rapport(s)</span>
         </div>
-        <input type="text" id="rap-search" class="input" placeholder="Rechercher par date, machine, action, N° Bon..." style="margin-bottom:10px;">
+        <div class="grid-2" style="gap:8px;margin-bottom:8px;">
+          <div class="field" style="margin:0;">
+            <label for="rap-hist-f-date" style="font-size:10px;">Date exacte</label>
+            <input type="date" id="rap-hist-f-date" class="input">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="rap-hist-f-month" style="font-size:10px;">Mois</label>
+            <input type="month" id="rap-hist-f-month" class="input">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="rap-hist-f-zone" style="font-size:10px;">Zone / Filière</label>
+            <select id="rap-hist-f-zone"><option value="">Toutes les zones</option></select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="rap-hist-f-machine" style="font-size:10px;">Machine</label>
+            <select id="rap-hist-f-machine"><option value="">Toutes les machines</option></select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+          <input type="text" id="rap-search" class="input" placeholder="Rechercher par date, machine, action, N° Bon..." style="flex:1;min-width:170px;">
+          <button type="button" class="btn btn-xs btn-outline" id="btn-rap-hist-reset">✕ Réinitialiser filtres</button>
+        </div>
         <div id="rap-history-list" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
     </section>
@@ -3182,9 +3235,12 @@
           <button type="button" class="chip" data-ecfilter="OUVERTS">Ouverts (Tech / 5S)</button>
           <button type="button" class="chip" data-ecfilter="AMELIO">Améliorations</button>
         </div>
-        <div class="view-switch-bar" id="ec-view-switch">
-          <button type="button" class="chip active" data-ecview="cards">Cartes Terrain</button>
-          <button type="button" class="chip" data-ecview="table">Tableau Suivi IDER &amp; Incidents</button>
+        <div class="view-switch-bar" id="ec-view-switch" style="justify-content:space-between;align-items:center;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="chip active" data-ecview="cards">Cartes Terrain</button>
+            <button type="button" class="chip" data-ecview="table">Tableau Suivi IDER &amp; Incidents</button>
+          </div>
+          <button type="button" class="btn btn-xs btn-green" id="btn-export-ider-xlsx">📊 Exporter IDER (.xlsx)</button>
         </div>
         <div id="ec-list" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;"></div>
         <div id="ec-table-wrap" style="display:none;margin-top:10px;"></div>
@@ -9853,8 +9909,30 @@
         <div class="kpi-box"><div class="kpi-val" style="color:var(--indigo);">${filteredTournees.length}</div><div class="kpi-lbl">Relevés Check-lists</div></div>
       `;
     }
+    syncRapportFilterOptions();
+    const rfDate = document.getElementById('rap-hist-f-date')?.value || '';
+    const rfMonth = document.getElementById('rap-hist-f-month')?.value || '';
+    const rfZone = (document.getElementById('rap-hist-f-zone')?.value || '').trim().toLowerCase();
+    const rfMach = (document.getElementById('rap-hist-f-machine')?.value || '').trim().toLowerCase();
     const q = (document.getElementById('rap-search')?.value || '').trim().toLowerCase();
-    const filtered = raps.filter(r => !q || [r.date, r.horaire, r.scores, r.action, r.bon, r.resp, r.permis].join(' ').toLowerCase().includes(q));
+    const selZoneObj = rfZone ? ZONES_TOURNEE.find(z => z.name.toLowerCase() === rfZone) : null;
+    const filtered = raps.filter(r => {
+      if (rfDate && r.date !== rfDate) return false;
+      if (rfMonth && !(r.date || '').startsWith(rfMonth)) return false;
+      const dayT = (db.tournees || []).filter(t => t.date === r.date);
+      const hay = [r.date, r.horaire, r.scores, r.action, r.bon, r.resp, r.permis].join(' ').toLowerCase();
+      if (rfZone) {
+        const zMatchTournee = dayT.some(t => (t.zone || '').toLowerCase() === rfZone);
+        const zMatchText = hay.includes(rfZone) || (selZoneObj && selZoneObj.machines.some(m => hay.includes(m.toLowerCase())));
+        if (!zMatchTournee && !zMatchText) return false;
+      }
+      if (rfMach) {
+        const mMatchTournee = dayT.some(t => (t.machine || '').toLowerCase() === rfMach);
+        if (!mMatchTournee && !hay.includes(rfMach)) return false;
+      }
+      if (q && !hay.includes(q)) return false;
+      return true;
+    });
     const cntEl = document.getElementById('rap-hist-count');
     if (cntEl) cntEl.textContent = filtered.length + ' rapport(s)';
     const listEl = document.getElementById('rap-history-list');
@@ -9880,6 +9958,47 @@
         </div>
       </div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:16px;">Aucun rapport FO-21 trouvé.</div>';
   }
+
+  function syncRapportFilterOptions() {
+    const zSel = document.getElementById('rap-hist-f-zone');
+    const mSel = document.getElementById('rap-hist-f-machine');
+    if (!zSel || !mSel) return;
+    const curZ = zSel.value;
+    const curM = mSel.value;
+    const zoneNames = [...new Set([
+      ...ZONES_TOURNEE.map(z => z.name),
+      ...(db.tournees || []).map(r => r.zone).filter(Boolean)
+    ])];
+    zSel.innerHTML = '<option value="">Toutes les zones</option>' +
+      zoneNames.map(zn => `<option value="${escXml(zn)}">${escXml(zn)}</option>`).join('');
+    if (zoneNames.includes(curZ)) zSel.value = curZ;
+
+    const selZoneObj = ZONES_TOURNEE.find(z => z.name.toLowerCase() === (zSel.value || '').toLowerCase());
+    const machNames = selZoneObj
+      ? selZoneObj.machines
+      : [...new Set([
+          ...ZONES_TOURNEE.flatMap(z => z.machines),
+          ...(db.tournees || []).map(r => r.machine).filter(Boolean)
+        ])];
+    mSel.innerHTML = '<option value="">Toutes les machines</option>' +
+      machNames.map(mn => `<option value="${escXml(mn)}">${escXml(mn)}</option>`).join('');
+    if (machNames.includes(curM)) mSel.value = curM;
+  }
+  document.getElementById('rap-hist-f-date')?.addEventListener('change', renderRapportView);
+  document.getElementById('rap-hist-f-month')?.addEventListener('change', renderRapportView);
+  document.getElementById('rap-hist-f-zone')?.addEventListener('change', () => {
+    const mSel = document.getElementById('rap-hist-f-machine');
+    if (mSel) mSel.value = '';
+    renderRapportView();
+  });
+  document.getElementById('rap-hist-f-machine')?.addEventListener('change', renderRapportView);
+  document.getElementById('btn-rap-hist-reset')?.addEventListener('click', () => {
+    ['rap-hist-f-date', 'rap-hist-f-month', 'rap-hist-f-zone', 'rap-hist-f-machine', 'rap-search'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    renderRapportView();
+  });
 
   function getFo21MajActionsForReport(r) {
     const d = (r && r.date) || TODAY;
@@ -12511,6 +12630,10 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           ['N°', 'Date', 'Filière', 'Zone', 'Machine', 'Source', 'Critère Lié', 'Emplacement', 'MAJ/MIN', 'Description / Risque', 'Cause', 'Action Corrective', 'Destinataire', 'Responsable', 'N° Bon', 'Statut', 'Date Réalisation', 'Date FO-02'],
           ...(db.ecarts || []).map((x, idx) => [idx + 1, x.date, 'Énergie', x.zone, x.machine, x.fo02Date ? 'Fiche FO-02' : 'Tournée SST', x.critCat, x.emplacement || '—', x.gravite || inferGravite(x.critCat, x.organe), x.risque || x.desc, x.cause || x.desc, x.action, x.canal, x.resp, x.bon, x.statut, x.dateReal, x.fo02Date])
         ]
+      },
+      {
+        name: 'IDER_FO10',
+        rows: getIderMatrixRows()
       }
     ];
     const ctSheets = sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
@@ -12528,6 +12651,55 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const blob = buildZip(files);
     return { blob, filename: `IMACAB_SST_Terrain_${TODAY}.xlsx` };
   }
+
+  function getIderMatrixRows() {
+    const hdr = [
+      'N°', 'Date', 'Zone / Filière', 'Machine / Poste', 'Emplacement', 'Type Événement',
+      'Situation Dangereuse / Description', 'Danger / Risque', 'Cause',
+      'Gravité (G)', 'Fréquence (F)', 'Maîtrise (M)', 'Risque Brut (RB = G×F)', 'Risque Net (RN = RB/M)',
+      'Priorité IDER', 'Exigence Légale', 'Moyen de Maîtrise / Action Corrective',
+      'Responsable', 'N° Bon', 'Délai', 'Statut', 'Date Réalisation', 'Date FO-02'
+    ];
+    const rows = (db.ecarts || []).map((ec, idx) => {
+      const g = Number(ec.iderG || ((ec.gravite || inferGravite(ec.critCat, ec.organe)) === 'MAJ' ? 4 : 2));
+      const f = Number(ec.iderF || 3);
+      const m = Number(ec.iderM || 2);
+      const rb = Number(ec.iderRB || (g * f));
+      const rn = ec.iderRN != null ? Number(ec.iderRN) : Math.round((rb / m) * 10) / 10;
+      const prio = ec.iderPrio || (ec.legal || rn >= 12 ? 1 : (rn >= 8 ? 2 : 3));
+      return [
+        idx + 1, ec.date || '', ec.zone || '', ec.machine || '', ec.emplacement || '—',
+        ec.evType || 'NC', ec.desc || '', ec.risque || ec.desc || '', ec.cause || '—',
+        g, f, m, rb, rn, 'P' + prio, ec.legal ? 'Oui' : 'Non',
+        ec.action || '', ec.resp || '', ec.bon || '', ec.datePrevue || '',
+        ec.statut || 'En attente', ec.dateReal || '', ec.fo02Date || ''
+      ];
+    });
+    return [hdr, ...rows];
+  }
+
+  function buildIderXlsxBlob() {
+    const sheets = [{ name: 'IDER_PS01_FO10', rows: getIderMatrixRows() }];
+    const ctSheets = sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+    const wbSheets = sheets.map((s, i) => `<sheet name="${escXml(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('');
+    const relSheets = sheets.map((_, i) => `<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('');
+    const files = [
+      { name: '[Content_Types].xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${ctSheets}</Types>` },
+      { name: '_rels/.rels', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+      { name: 'xl/workbook.xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${wbSheets}</sheets></workbook>` },
+      { name: 'xl/_rels/workbook.xml.rels', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relSheets}<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+      { name: 'xl/styles.xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E1B4B"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>` },
+      { name: 'xl/worksheets/sheet1.xml', content: buildSheetXml(sheets[0].rows) }
+    ];
+    return { blob: buildZip(files), filename: `IMACAB_IDER_PS01_FO10_${TODAY}.xlsx` };
+  }
+
+  function exportIderXlsx() {
+    const { blob, filename } = buildIderXlsxBlob();
+    triggerDownload(blob, filename);
+    showToast('Tableau IDER Excel (.xlsx) téléchargé');
+  }
+  document.getElementById('btn-export-ider-xlsx')?.addEventListener('click', exportIderXlsx);
 
   function exportXLSX() {
     markBackupDone();
@@ -13270,10 +13442,14 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       partRows.push(`<tr><td>${p.nom ? escXml(p.nom) : '&nbsp;'}</td><td>${p.qualite ? escXml(p.qualite) : '&nbsp;'}</td><td>&nbsp;</td></tr>`);
     }
     const acts = f.actions || [];
-    const actRows = (acts.length ? acts : [{ action: '', resp: '', datePrevue: '', dateReal: '' }])
-      .map(a => `<tr><td>${a.action ? escXml(a.action) : '&nbsp;'}</td><td style="text-align:center;">${escXml(a.resp)}</td><td style="text-align:center;">${escXml(fmtFrDate(a.datePrevue) || a.datePrevue)}</td><td style="text-align:center;">${escXml(fmtFrDate(a.dateReal) || a.dateReal)}</td></tr>`).join('');
+    const actList = [];
+    for (let i = 0; i < Math.max(5, acts.length); i++) {
+      const a = acts[i] || {};
+      actList.push(`<tr><td style="height:22px;">${a.action ? escXml(a.action) : '&nbsp;'}</td><td style="text-align:center;">${escXml(a.resp || '')}</td><td style="text-align:center;">${escXml(fmtFrDate(a.datePrevue) || a.datePrevue || '')}</td><td style="text-align:center;">${escXml(fmtFrDate(a.dateReal) || a.dateReal || '')}</td></tr>`);
+    }
+    const actRows = actList.join('');
     document.getElementById('fo02-print-area').innerHTML = `
-      <div class="fo02-paper">
+      <div class="fo02-paper fo02-enq-paper">
         <div class="fo02-head">
           <div style="display:flex;align-items:center;justify-content:center;">${(() => { const ls = document.querySelector('.oss-logo-pill img')?.src || ''; return ls ? `<img src="${ls}" alt="imacab" style="max-height:36px;max-width:105px;object-fit:contain;">` : '<strong style="font-size:16px;font-style:italic;letter-spacing:1px;">imacab</strong>'; })()}</div>
           <div style="text-align:center;">
@@ -13282,24 +13458,24 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           </div>
           <div style="font-size:10px;line-height:1.35;"><strong>PS-01/FO-02</strong><br>Version : 07<br>Date màj : 01/06/2021<br>Page : 1/1</div>
         </div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
           <span><strong>Date :</strong> ${escXml(fmtFrDate(f.date))}</span>
           <span><strong>Émetteur :</strong> ${escXml(f.emetteur)}</span>
         </div>
-        <div style="margin-bottom:6px;"><strong>Service / Zone / Machine :</strong> ${escXml(f.zone)}</div>
-        <div style="margin-bottom:10px;"><strong>Description :</strong> ${escXml(f.desc)}</div>
+        <div style="margin-bottom:8px;"><strong>Service / Zone / Machine :</strong> ${escXml(f.zone)}</div>
+        <div style="margin-bottom:12px;min-height:46px;"><strong>Description :</strong> ${escXml(f.desc)}</div>
         <div style="font-weight:700;text-decoration:underline;margin-bottom:4px;">Réunion d'information</div>
         <table class="fo02-tbl">
           <thead><tr><th>Nom</th><th>Qualité</th><th>Signature</th></tr></thead>
           <tbody>${partRows.join('')}</tbody>
         </table>
-        <div style="font-weight:700;text-decoration:underline;margin:10px 0 4px;">Analyse des causes :</div>
-        <div style="white-space:pre-line;margin-bottom:10px;padding-left:8px;">${escXml(f.causes || '—')}</div>
+        <div style="font-weight:700;text-decoration:underline;margin:12px 0 4px;">Analyse des causes :</div>
+        <div style="white-space:pre-line;margin-bottom:12px;padding:6px 8px;min-height:85px;border:1px solid #cbd5e1;">${escXml(f.causes || '—')}</div>
         <table class="fo02-tbl">
           <thead><tr><th style="width:52%;">Les actions correctives et/ou préventives engagées</th><th>Responsable</th><th>Date prévue</th><th>Date de réalisation</th></tr></thead>
           <tbody>${actRows}</tbody>
         </table>
-        <div style="display:flex;justify-content:space-between;margin-top:18px;font-weight:700;text-decoration:underline;">
+        <div class="fo02-sign-bottom" style="display:flex;justify-content:space-between;margin-top:24px;padding:8px 14px 28px;font-weight:700;text-decoration:underline;">
           <span>Animateur sécurité de la filière</span>
           <span>Responsable Sécurité</span>
         </div>
@@ -16377,9 +16553,9 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         '{{EQ2}}': eqList[1] || '',
         '{{EQ3}}': eqList[2] || '',
         '{{EQ4}}': eqList[3] || '',
-        '{{H_MAT}}': (ex.materiels || []).join(', ') || '—',
-        '{{H_RISQUES}}': 'Chute de hauteur, Chute d\'objet',
-        '{{H_PREV}}': (ex.prevention || []).join(', ') || 'Harnais vérifié, Balisage',
+        '{{H_MAT}}': [['simple','Échelle simple'],['double','Échelle double'],['coulisse','Échelle coulisse'],['Echafaudage','Échafaudage'],['Nacelle','Nacelle']].map(([k,l]) => (Array.isArray(ex.materiels) && ex.materiels.some(x => x.toLowerCase().includes(k.toLowerCase())) ? '☑ ' : '☐ ') + l).join('  '),
+        '{{H_RISQUES}}': [['Chute de hauteur','Chute de hauteur'],["Chute d'objet","Chute d'objet"],['co-activité','Travail en co-activité'],['électrique','Risque électrique']].map(([k,l]) => ((Array.isArray(ex.risques) ? ex.risques : ['Chute de hauteur',"Chute d'objet"]).some(x => x.toLowerCase().includes(k.toLowerCase())) ? '☑ ' : '☐ ') + l).join('  '),
+        '{{H_PREV}}': [['harnais','Fiche vérification harnais'],['Balisage','Balisage'],['EPI','Port des EPI'],['Consignation','Consignation électrique'],['Surveillant','Surveillant']].map(([k,l]) => ((Array.isArray(ex.prevention) ? ex.prevention : ['Fiche vérification harnais','Balisage']).some(x => x.toLowerCase().includes(k.toLowerCase())) ? '☑ ' : '☐ ') + l).join('  '),
         '{{F_CHAL}}': hasTrav('chalumeau') ? '☑' : '☐',
         '{{F_MEUL}}': hasTrav('meulage') ? '☑' : '☐',
         '{{F_ARC}}': hasTrav('arc') ? '☑' : '☐',
@@ -16403,7 +16579,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         '{{N_DANG}}': ex.dangers || 'Consignation / arrêt machine vérifié avant nettoyage.',
         '{{CON_CHARGE}}': ex.chargeCons || pm.charge || '',
         '{{CON_EQUIP}}': ex.equipement || '—',
-        '{{CON_CHECKS}}': (ex.checks || []).join(', ') || 'Séparation, Condamnation, VAT',
+        '{{CON_CHECKS}}': [['Séparation','Séparation'],['Condamnation','Condamnation + Balisage'],['VAT','VAT'],['pneumatique','Coupure pneumatique/hydraulique'],['terre','MALT']].map(([k,l]) => ((Array.isArray(ex.checks) ? ex.checks : ['Séparation','Condamnation','VAT']).some(x => x.toLowerCase().includes(k.toLowerCase())) ? '☑ ' : '☐ ') + l).join('  '),
         '{{PM_EQ}}': eqList.join(', ') || pm.demandeur || '',
         '{{HAR_NUM}}': ex.numHarnais || 'N° —',
         '{{C_HAR_OK}}': (ex.conclusion || 'Conforme') === 'Conforme' ? 'X' : '',
@@ -16775,9 +16951,9 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <div style="margin:5px 0;"><strong><u>Personne à contacter en cas d'urgence :</u></strong> Nom : ${escXml(pp.contactUrgence || '')} &nbsp;&nbsp; Tél : ${escXml(pp.telUrgence || '')}</div>
         <table class="fo02-tbl"><thead><tr><th>Autorisation de conduite (Nom / Engin / N° permis)</th><th>Autorisation d'habilitation</th><th>Conformité des équipements</th></tr></thead>
           <tbody><tr><td>${escXml(pp.conduite || '—')}</td><td>${escXml(pp.habilitation || '—')}</td><td>${escXml(pp.conformite || '—')}</td></tr></tbody></table>
-        <table class="fo02-tbl" style="margin-top:8px;">
+        <table class="fo02-tbl fo02-sign-bottom" style="margin-top:8px;">
           <thead><tr><th>Visa chargé d'opération</th><th>Visa représentant de sous-traitant</th><th>Visa du Responsable sécurité</th></tr></thead>
-          <tbody><tr><td style="height:44px;">&nbsp;</td><td style="height:44px;">&nbsp;</td><td style="height:44px;">&nbsp;</td></tr></tbody>
+          <tbody><tr><td style="height:56px;">&nbsp;</td><td style="height:56px;">&nbsp;</td><td style="height:56px;">&nbsp;</td></tr></tbody>
         </table>
       </div>`;
     }
@@ -16790,7 +16966,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       </tr>`);
     }
     return `
-      <div class="fo02-paper" style="font-size:10px;">
+      <div class="fo02-paper pp-multi-paper" style="font-size:10px;">
+        <div class="pp-page">
         <div class="fo02-head">
           <div style="display:flex;align-items:center;justify-content:center;"><img src="${logoSrc}" style="height:32px;object-fit:contain;"></div>
           <div style="text-align:center;font-weight:800;font-size:14px;">PV des travaux :<br>Plan de prévention HSE des travaux</div>
@@ -16824,7 +17001,9 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           <div style="display:flex;justify-content:space-between;margin-top:3px;"><strong>Responsable sécurité : 8085 / 654 (06-60-11-58-49)</strong><strong>Infirmier : 8101 / 670</strong></div>
           <div style="color:#dc2626;margin-top:3px;"><strong>Personne à contacter en cas d'urgences :</strong> ${escXml(pp.contactUrgence)} &nbsp;&nbsp; <strong>Tél :</strong> ${escXml(pp.telUrgence)}</div>
         </div>
+        </div>
         <div class="pp-page-break"></div>
+        <div class="pp-page">
         <div class="fo02-head">
           <div style="display:flex;align-items:center;justify-content:center;"><img src="${logoSrc}" style="height:32px;object-fit:contain;"></div>
           <div style="text-align:center;font-weight:800;font-size:14px;">PV des travaux :<br>Plan de prévention HSE des travaux</div>
@@ -16848,7 +17027,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <div style="margin-top:6px;font-size:9.5px;line-height:1.35;">
           <strong>Je soussigné Monsieur</strong> ${escXml(pp.representant)} <strong>Représentant de l'entreprise</strong> ${escXml(pp.entreprise)}<br>
           Je m'engage à : Respecter les règles SST conformément au Code du travail marocain ; Appliquer les exigences du standard HSE d'IMACAB ; Mettre en œuvre les modalités convenues dans le présent plan de prévention.
-          <div style="display:flex;justify-content:space-between;margin-top:12px;"><strong>Date : ${fmtFrDate(pp.date)}</strong><strong>Visa et cachet</strong></div>
+          <div class="fo02-sign-bottom" style="display:flex;justify-content:space-between;margin-top:12px;padding-bottom:20px;"><strong>Date : ${fmtFrDate(pp.date)}</strong><strong>Visa et cachet</strong></div>
+        </div>
         </div>
       </div>`;
   }
@@ -17023,6 +17203,25 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   }
 
   // --- PERMIS DE TRAVAIL ---
+  const PERMIS_SVG = {
+    fire: '<svg viewBox="0 0 40 40" width="32" height="32"><polygon points="20,3 37,35 3,35" fill="#fef08a" stroke="#dc2626" stroke-width="2.5"/><path d="M20 13c2 4 6 6 5 12a5 5 0 0 1-10 0c0-3 2-5 3-7 0 2 1 3 2 3-1-3 0-6 0-8z" fill="#dc2626"/></svg>',
+    extinguisher: '<svg viewBox="0 0 40 40" width="32" height="32"><rect x="3" y="3" width="34" height="34" rx="5" fill="#dc2626"/><rect x="14" y="13" width="10" height="19" rx="3" fill="#fff"/><rect x="17" y="9" width="4" height="4" fill="#fff"/><path d="M19 10h8l3 4" stroke="#fff" stroke-width="2.2" fill="none"/><text x="19" y="26" font-size="6.5" font-weight="900" text-anchor="middle" fill="#dc2626">CO2</text></svg>',
+    welding: '<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="20" r="17" fill="#1d4ed8"/><rect x="11" y="10" width="18" height="20" rx="4" fill="#0f172a" stroke="#fff" stroke-width="1.8"/><rect x="14" y="14" width="12" height="6" rx="1.5" fill="#93c5fd"/></svg>',
+    helmet: '<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="20" r="17" fill="#1d4ed8"/><path d="M10 23c0-7 4-11 10-11s10 4 10 11H10z" fill="#fff"/><rect x="8" y="23" width="24" height="3.5" rx="1.5" fill="#fff"/><rect x="18" y="10" width="4" height="6" rx="1" fill="#93c5fd"/></svg>',
+    harness: '<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="20" r="17" fill="#1d4ed8"/><circle cx="20" cy="11" r="3.2" fill="#fff"/><path d="M15 16h10l-1 14h-3v-6h-2v6h-3z" fill="#fff"/><path d="M15 17l10 6M25 17l-10 6" stroke="#1d4ed8" stroke-width="1.6"/></svg>',
+    gloves: '<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="20" r="17" fill="#1d4ed8"/><path d="M14 29v-9l-2-4 2-1 2 4v-7h2v7h2v-8h2v8h2v-6h2v15z" fill="#fff"/></svg>',
+    glasses: '<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="20" r="17" fill="#1d4ed8"/><rect x="9" y="16" width="9" height="7" rx="2" fill="#fff"/><rect x="22" y="16" width="9" height="7" rx="2" fill="#fff"/><line x1="18" y1="19" x2="22" y2="19" stroke="#fff" stroke-width="2.2"/></svg>',
+    shoes: '<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="20" r="17" fill="#1d4ed8"/><path d="M11 14h7v8l8 2v4H11z" fill="#fff"/><rect x="11" y="28" width="15" height="2.5" fill="#93c5fd"/></svg>',
+    lockout: '<svg viewBox="0 0 40 40" width="32" height="32"><polygon points="20,3 37,35 3,35" fill="#facc15" stroke="#0f172a" stroke-width="2.2"/><path d="M21 13l-5 9h5l-2 8 6-10h-5z" fill="#0f172a"/></svg>',
+    padlock: '<svg viewBox="0 0 40 40" width="32" height="32"><circle cx="20" cy="20" r="17" fill="#dc2626"/><path d="M15 18v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#fff" stroke-width="2.5"/><rect x="12" y="18" width="16" height="11" rx="2" fill="#fff"/><circle cx="20" cy="23.5" r="2" fill="#dc2626"/></svg>'
+  };
+
+  function renderPermisPictosBar(items) {
+    return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;border:1px solid #0f172a;padding:4px 6px;margin:4px 0;background:#f8fafc;">
+      ${items.map(([k, lbl]) => `<div style="display:flex;flex-direction:column;align-items:center;font-size:8px;font-weight:700;min-width:52px;text-align:center;">${PERMIS_SVG[k] || ''}<span>${escXml(lbl)}</span></div>`).join('')}
+    </div>`;
+  }
+
   function renderPermisSpecificFields() {
     const wrap = document.getElementById('pm-specific-fields');
     if (!wrap) return;
@@ -17032,17 +17231,26 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           <div class="chk-grid" id="pm-h-mat">
             <label class="chk-pill"><input type="checkbox" value="Échelle simple"> Échelle simple</label>
             <label class="chk-pill"><input type="checkbox" value="Échelle double"> Échelle double</label>
+            <label class="chk-pill"><input type="checkbox" value="Échelle coulisse"> Échelle coulisse</label>
             <label class="chk-pill"><input type="checkbox" value="Échafaudage"> Échafaudage</label>
             <label class="chk-pill"><input type="checkbox" value="Nacelle" checked> Nacelle</label>
           </div>
         </div>
-        <div class="field" style="margin-top:8px;"><label>Risques identifiés &amp; Moyens de prévention</label>
-          <div class="chk-grid" id="pm-h-prev">
+        <div class="field" style="margin-top:8px;"><label>Risques identifiés</label>
+          <div class="chk-grid" id="pm-h-risq">
             <label class="chk-pill"><input type="checkbox" value="Chute de hauteur" checked> Chute de hauteur</label>
             <label class="chk-pill"><input type="checkbox" value="Chute d'objet" checked> Chute d'objet</label>
-            <label class="chk-pill"><input type="checkbox" value="Vérification harnais" checked> Fiche vérification harnais</label>
+            <label class="chk-pill"><input type="checkbox" value="Travail en co-activité"> Travail en co-activité</label>
+            <label class="chk-pill"><input type="checkbox" value="Risque électrique"> Risque électrique</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Moyens de prévention et/ou de protection</label>
+          <div class="chk-grid" id="pm-h-prev">
+            <label class="chk-pill"><input type="checkbox" value="Fiche vérification harnais" checked> Fiche vérification harnais/longe/absorbeur</label>
             <label class="chk-pill"><input type="checkbox" value="Balisage" checked> Balisage zone de travail</label>
+            <label class="chk-pill"><input type="checkbox" value="Port des EPI" checked> Port des EPI obligatoires</label>
             <label class="chk-pill"><input type="checkbox" value="Consignation électrique"> Consignation électrique</label>
+            <label class="chk-pill"><input type="checkbox" value="Surveillant"> Présence d'un surveillant</label>
           </div>
         </div>
         <div class="field" style="margin-top:8px;"><label>EPI : Harnais + Absorbeur + Longe + Casque + Chaussures</label>
@@ -17057,18 +17265,35 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
             <label class="chk-pill"><input type="checkbox" value="Arc électrique" checked> Arc électrique</label>
           </div>
         </div>
-        <div class="field" style="margin-top:8px;"><label>Moyens de prévention</label>
+        <div class="field" style="margin-top:8px;"><label>Risques identifiés</label>
+          <div class="chk-grid" id="pm-f-risq">
+            <label class="chk-pill"><input type="checkbox" value="Produits inflammables à proximité" checked> Produits inflammables à proximité</label>
+            <label class="chk-pill"><input type="checkbox" value="Machine en marche"> Machine en marche</label>
+            <label class="chk-pill"><input type="checkbox" value="Travail en hauteur"> Travail en hauteur</label>
+            <label class="chk-pill"><input type="checkbox" value="Travail en co-activité"> Travail en co-activité</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Risques et/ou dommages potentiels</label>
+          <div class="chk-grid" id="pm-f-dom">
+            <label class="chk-pill"><input type="checkbox" value="Explosion" checked> Explosion</label>
+            <label class="chk-pill"><input type="checkbox" value="Incendie" checked> Incendie</label>
+            <label class="chk-pill"><input type="checkbox" value="Projection des étincelles" checked> Projection des étincelles</label>
+            <label class="chk-pill"><input type="checkbox" value="Brûlures" checked> Brûlures</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Moyens de prévention et/ou de protection</label>
           <div class="chk-grid" id="pm-f-prev">
+            <label class="chk-pill"><input type="checkbox" value="Consignation équipement"> Consignation de l'équipement</label>
             <label class="chk-pill"><input type="checkbox" value="Déplacement produits inflammables"> Déplacement produits inflammables</label>
             <label class="chk-pill"><input type="checkbox" value="Couverture anti-feu"> Couverture anti-feu</label>
             <label class="chk-pill"><input type="checkbox" value="Balisage" checked> Balisage</label>
-            <label class="chk-pill"><input type="checkbox" value="Vérification tronçonneuse" checked> Vérification tronçonneuse</label>
-            <label class="chk-pill"><input type="checkbox" value="Consignation équipement"> Consignation de l'équipement</label>
+            <label class="chk-pill"><input type="checkbox" value="Vérification tronçonneuse" checked> Vérification tronçonneuse / poste</label>
+            <label class="chk-pill"><input type="checkbox" value="Nettoyage zone"> Nettoyage de la zone</label>
           </div>
         </div>
         <div class="grid-2" style="margin-top:8px;">
           <div class="field"><label>Extincteur (Type et nombre)</label><input type="text" id="pm-f-ext" class="input" value="Type CO2 (5 KG)"></div>
-          <div class="field"><label>EPI utilisés</label><input type="text" id="pm-ext-epi" class="input" value="Masque de soudure, Lunettes, Gants, Chaussures de protection"></div>
+          <div class="field"><label>EPI utilisés</label><input type="text" id="pm-ext-epi" class="input" value="Masque de soudure, Lunettes, Gants, Manchette, Chaussures de protection"></div>
         </div>`;
     } else if (pmCurrentTab === 'HARNAIS') {
       const hItems = [
@@ -17095,47 +17320,80 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <div class="field" style="margin-top:8px;"><label>Absorbeur d'énergie — Points conformes (décocher si Non conforme)</label>${mkBox(aItems, 'pm-har-achk')}</div>`;
     } else if (pmCurrentTab === 'CONSIGNATION') {
       wrap.innerHTML = `
-        <div class="grid-2">
+        <div class="field"><label>Type de consignation</label>
+          <div class="chk-grid" id="pm-con-types">
+            <label class="chk-pill"><input type="checkbox" value="Consignation électrique" checked> Consignation électrique</label>
+            <label class="chk-pill"><input type="checkbox" value="Consignation mécanique"> Consignation mécanique</label>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
           <div class="field"><label>Chargé(s) de consignation</label><input type="text" id="pm-con-charge" class="input" placeholder="Nom et Fonction"></div>
           <div class="field"><label>Équipement à consigner</label><input type="text" id="pm-con-equip" class="input" placeholder="Ex: Armoire / Moteur / Ligne"></div>
         </div>
-        <div class="chk-grid" style="margin-top:8px;" id="pm-con-chks">
-          <label class="chk-pill"><input type="checkbox" value="Séparation électrique" checked> Séparation sources tension électrique</label>
-          <label class="chk-pill"><input type="checkbox" value="Condamnation ouverture" checked> Condamnation par cadenas + Balisage</label>
-          <label class="chk-pill"><input type="checkbox" value="VAT" checked> Vérification Absence de Tension (VAT)</label>
-          <label class="chk-pill"><input type="checkbox" value="Coupure pneumatique/hydraulique"> Coupure pneumatique / hydraulique</label>
+        <div class="field" style="margin-top:8px;"><label>Vérifications effectuées</label>
+          <div class="chk-grid" id="pm-con-chks">
+            <label class="chk-pill"><input type="checkbox" value="Séparation électrique" checked> Séparation sources tension électrique</label>
+            <label class="chk-pill"><input type="checkbox" value="Condamnation ouverture" checked> Condamnation par cadenas + Balisage</label>
+            <label class="chk-pill"><input type="checkbox" value="VAT" checked> Vérification Absence de Tension (VAT)</label>
+            <label class="chk-pill"><input type="checkbox" value="Coupure pneumatique/hydraulique"> Coupure pneumatique / hydraulique</label>
+            <label class="chk-pill"><input type="checkbox" value="Mise à la terre"> Mise à la terre et en court-circuit (MALT)</label>
+          </div>
         </div>
         <div class="grid-2" style="margin-top:8px;">
           <div class="field"><label>Date &amp; Heure Déconsignation</label><input type="text" id="pm-decon-dt" class="input" placeholder="Ex: 12/06/2026 à 10h15 (à remplir en fin de travaux)"></div>
-          <div class="field"><label>EPI diélectriques</label><input type="text" id="pm-ext-epi" class="input" value="Gants diélectriques, Chaussures diélectriques, Masque facial"></div>
+          <div class="field"><label>EPI diélectriques</label><input type="text" id="pm-ext-epi" class="input" value="Gants diélectriques, Chaussures diélectriques, Masque facial, Lunettes"></div>
         </div>`;
     } else if (pmCurrentTab === 'CHIMIQUE') {
+      const ghsFormList = [
+        ['toxique', 'Toxique'], ['irritant', 'Irritant'], ['inflammable', 'Inflammable'], ['comburant', 'Comburant'],
+        ['explosif', 'Explosif'], ['environnement', 'Env.'], ['corrosif', 'Corrosif'], ['pression', 'Pression']
+      ];
       wrap.innerHTML = `
         <div class="grid-2">
           <div class="field"><label>Nom du produit chimique</label><input type="text" id="pm-ch-nom" class="input" placeholder="Ex: Solvant / Acide / Résine"></div>
           <div class="field"><label>Quantité demandée (L)</label><input type="number" step="0.1" id="pm-ch-qte" class="input" placeholder="Ex: 20"></div>
         </div>
-        <div class="field" style="margin-top:8px;"><label>Pictogrammes de danger (cliquer pour sélectionner)</label>
+        <div class="field" style="margin-top:8px;"><label>Pictogrammes de danger SGH (cliquer pour sélectionner)</label>
           <div class="ghs-grid" id="pm-ghs-grid">
-            <label class="ghs-card"><input type="checkbox" value="Toxique"><span class="ghs-diamond"><span>☠</span></span> Toxique</label>
-            <label class="ghs-card"><input type="checkbox" value="Irritant"><span class="ghs-diamond"><span>!</span></span> Irritant</label>
-            <label class="ghs-card"><input type="checkbox" value="Inflammable"><span class="ghs-diamond"><span></span></span> Inflammable</label>
-            <label class="ghs-card"><input type="checkbox" value="Comburant"><span class="ghs-diamond"><span>O</span></span> Comburant</label>
-            <label class="ghs-card"><input type="checkbox" value="Explosif"><span class="ghs-diamond"><span>*</span></span> Explosif</label>
-            <label class="ghs-card"><input type="checkbox" value="Environnement"><span class="ghs-diamond"><span>🌿</span></span> Env.</label>
-            <label class="ghs-card"><input type="checkbox" value="Corrosif"><span class="ghs-diamond"><span>⚗</span></span> Corrosif</label>
-            <label class="ghs-card"><input type="checkbox" value="Sous pression"><span class="ghs-diamond"><span>⏣</span></span> Pression</label>
+            ${ghsFormList.map(([k, lbl]) => `<label class="ghs-card"><input type="checkbox" value="${escXml(k)}"><img src="data:image/png;base64,${OFFICIAL_MEDIA_B64[k]}" alt="${escXml(lbl)}" style="width:36px;height:36px;object-fit:contain;display:block;margin:2px auto;"> ${escXml(lbl)}</label>`).join('')}
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Risques identifiés</label>
+          <div class="chk-grid" id="pm-ch-risq">
+            <label class="chk-pill"><input type="checkbox" value="ATEX"> Produit classé ATEX</label>
+            <label class="chk-pill"><input type="checkbox" value="compatibles"> Produits non compatibles</label>
+            <label class="chk-pill"><input type="checkbox" value="feu"> Sources de feu</label>
+            <label class="chk-pill"><input type="checkbox" value="électrique"> Risque électrique</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Moyens de prévention et/ou de protection</label>
+          <div class="chk-grid" id="pm-ch-prev">
+            <label class="chk-pill"><input type="checkbox" value="Consignation" checked> Consignation</label>
+            <label class="chk-pill"><input type="checkbox" value="Arrêt machine" checked> Arrêt machine</label>
+            <label class="chk-pill"><input type="checkbox" value="Balisage" checked> Balisage</label>
+            <label class="chk-pill"><input type="checkbox" value="Suivi animateur SST" checked> Suivi animateur SST</label>
+            <label class="chk-pill"><input type="checkbox" value="Ventilation"> Ventilation / Aspiration</label>
           </div>
         </div>
         <div class="grid-2" style="margin-top:8px;">
           <div class="field"><label>Quantité restante (L) &amp; Nature</label><input type="text" id="pm-ch-rest" class="input" placeholder="Ex: 5 L (Matière première / Déchet)"></div>
           <div class="field"><label>Zone de stockage</label><input type="text" id="pm-ch-stock" class="input" placeholder="Ex: Magasin produits chimiques"></div>
-        </div>`;
+        </div>
+        <div class="field" style="margin-top:8px;"><label>EPI à utilisés</label><input type="text" id="pm-ext-epi" class="input" value="Masque facial, Lunettes de protection, Gants de protection, Chaussures de protection"></div>`;
     } else if (pmCurrentTab === 'NETTOYAGE') {
       wrap.innerHTML = `
         <div class="grid-2">
           <div class="field"><label>Équipement(s) à nettoyer</label><input type="text" id="pm-net-eq" class="input" placeholder="Ex: Bac de rétention / Tête d'extrusion"></div>
           <div class="field"><label>Matériels et produits utilisés</label><input type="text" id="pm-net-prod" class="input" placeholder="Ex: Chiffons, dégraissant, aspirateur"></div>
+        </div>
+        <div class="field" style="margin-top:8px;"><label>Vérifications &amp; Mesures préventives</label>
+          <div class="chk-grid" id="pm-net-prev">
+            <label class="chk-pill"><input type="checkbox" value="Consignation machine" checked> Consignation machine</label>
+            <label class="chk-pill"><input type="checkbox" value="Arrêt d'urgence" checked> Arrêt d'urgence vérifié</label>
+            <label class="chk-pill"><input type="checkbox" value="Balisage zone"> Balisage de la zone</label>
+            <label class="chk-pill"><input type="checkbox" value="Refroidissement"> Refroidissement équipement</label>
+            <label class="chk-pill"><input type="checkbox" value="Port des EPI" checked> Port des EPI obligatoires</label>
+          </div>
         </div>
         <div class="field" style="margin-top:8px;"><label>Identification et analyse des dangers</label><textarea id="pm-net-dang" class="textarea" rows="2" placeholder="Ex: Risque de démarrage intempestif, coupure, glissade..."></textarea></div>
         <div class="field" style="margin-top:8px;"><label>Actions préventives &amp; EPI à utiliser</label><input type="text" id="pm-ext-epi" class="input" value="Consignation machine, Gants de protection, Lunettes, Chaussures de sécurité"></div>`;
@@ -17147,6 +17405,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const ex = pm.extra || {};
     const logoSrc = 'data:image/png;base64,' + OFFICIAL_MEDIA_B64.logo;
     const chk = (arr, val) => (Array.isArray(arr) && arr.some(x => String(x).toLowerCase().includes(String(val).toLowerCase()))) ? '&#9745;' : '&#9744;';
+    const renderChkList = (arr, opts) => opts.map(([key, lbl]) => `${chk(arr, key)} ${escXml(lbl)}`).join(' &nbsp;&nbsp; ');
     const eqList = String(pm.equipe || '').split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
     const hdr = `
       <div class="fo02-head">
@@ -17172,6 +17431,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           <div><strong>${escXml(lbl)}</strong></div>
           <div style="font-size:12px;">${chk(ex.ghs, k)}</div>
         </div>`).join('');
+      const chPrevArr = Array.isArray(ex.prevention) ? ex.prevention : ['Consignation', 'Arrêt machine', 'Balisage', 'Suivi animateur SST'];
       return `
       <div class="fo02-paper" style="font-size:10px;">
         ${hdr}
@@ -17189,26 +17449,32 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
             <tr><td><strong>Date début :</strong> ${fmtFrDate(pm.dateDebut)}</td><td><strong>Heure début :</strong> ${escXml(pm.heureDebut)}</td></tr>
           </tbody>
         </table>
-        <div style="border:1px solid #0f172a;padding:5px;margin-top:5px;">
+        <div style="border:1px solid #0f172a;padding:6px;margin-top:5px;">
           <div style="text-align:center;font-weight:700;border-bottom:1px solid #0f172a;padding-bottom:3px;">Service sécurité — Identification des pictogrammes de danger</div>
           <div class="ghs-grid-8">${ghsCells}</div>
-          <div style="color:#dc2626;font-weight:700;margin-top:4px;">Risques identifiés :</div>
-          <div>${chk(ex.risques,'ATEX')} Produit classé ATEX &nbsp; ${chk(ex.risques,'compatibles')} Produits non compatibles &nbsp; ${chk(ex.risques,'feu')} Sources de feu &nbsp; ${chk(ex.risques,'électrique')} Risque électrique</div>
-          <div style="color:#15803d;font-weight:700;margin-top:4px;">Moyens de prévention et/ou de protection :</div>
-          <div>&#9745; Consignation &nbsp; &#9745; Arrêt machine &nbsp; &#9745; Balisage &nbsp; &#9745; Suivi animateur SST</div>
-          <div style="color:#15803d;font-weight:700;margin-top:4px;">EPI à utilisés :</div>
+          <div style="color:#dc2626;font-weight:700;margin-top:5px;">Risques identifiés :</div>
+          <div>${renderChkList(ex.risques, [['ATEX','Produit classé ATEX'],['compatibles','Produits non compatibles'],['feu','Sources de feu'],['électrique','Risque électrique']])}</div>
+          <div style="color:#15803d;font-weight:700;margin-top:5px;">Moyens de prévention et/ou de protection :</div>
+          <div>${renderChkList(chPrevArr, [['Consignation','Consignation'],['Arrêt machine','Arrêt machine'],['Balisage','Balisage'],['Suivi animateur SST','Suivi animateur SST'],['Ventilation','Ventilation / Aspiration']])}</div>
+          <div style="color:#15803d;font-weight:700;margin-top:5px;">EPI à utilisés :</div>
           <div>${escXml(ex.epi || 'Masque facial, Lunettes de protection, Gants de protection, Chaussures de protection')}</div>
+          ${renderPermisPictosBar([['glasses','Lunettes'],['gloves','Gants chim.'],['shoes','Chaussures'],['lockout','Consignation']])}
           <div style="display:flex;justify-content:space-between;margin-top:5px;border-top:1px solid #cbd5e1;padding-top:4px;">
             <span><strong>Date fin :</strong> ${fmtFrDate(pm.dateFin)}</span><span><strong>Heure fin :</strong> ${escXml(pm.heureFin)}</span>
             <span><strong>Qté restante :</strong> ${escXml(ex.restant || '—')} L</span><span><strong>Zone stockage :</strong> ${escXml(ex.stockage || '—')}</span>
           </div>
         </div>
-        <div style="text-align:center;color:#dc2626;font-weight:700;margin:5px 0;text-decoration:underline;">N.B : Le permis ne sera opérationnel qu'après la validation du service SST</div>
-        <table class="fo02-tbl"><thead><tr><th>Visa demandeur des travaux</th><th>Visa service sécurité</th></tr></thead><tbody><tr><td style="height:40px;">&nbsp;</td><td style="height:40px;">Nom/Prénom :</td></tr></tbody></table>
+        <div class="fo02-sign-bottom">
+          <div style="text-align:center;color:#dc2626;font-weight:700;margin:6px 0;text-decoration:underline;">N.B : Le permis ne sera opérationnel qu'après la validation du service SST</div>
+          <table class="fo02-tbl"><thead><tr><th>Visa demandeur des travaux</th><th>Visa service sécurité</th></tr></thead><tbody><tr><td style="height:48px;">&nbsp;</td><td style="height:48px;">Nom/Prénom :</td></tr></tbody></table>
+        </div>
       </div>`;
     }
 
     if (pm.type === 'FEU') {
+      const fRisq = Array.isArray(ex.risques) ? ex.risques : ['Produits inflammables à proximité'];
+      const fDom = Array.isArray(ex.dommages) ? ex.dommages : ['Explosion', 'Incendie', 'Projection des étincelles', 'Brûlures'];
+      const fPrev = Array.isArray(ex.prevention) ? ex.prevention : ['Balisage', 'Vérification tronçonneuse'];
       return `
       <div class="fo02-paper" style="font-size:10px;">
         ${hdr}
@@ -17216,28 +17482,33 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <div><strong>Ordre de travail donné par :</strong> Mr : ${escXml(pm.demandeur)} &nbsp;&nbsp; <strong>Service :</strong> ${escXml(pm.service)}</div>
         <div><strong>Lieu d'intervention :</strong> ${escXml(pm.lieu)} &nbsp;&nbsp;|&nbsp;&nbsp; <strong>Nature de travail :</strong> ${escXml(pm.nature)}</div>
         <div style="color:#1d4ed8;font-weight:700;text-decoration:underline;margin:6px 0 3px;">EXECUTION DES TRAVAUX</div>
-        <div><strong>Travaux exécutés par :</strong> ${chk(ex.travaux,'Chalumeau')} Chalumeau &nbsp; ${chk(ex.travaux,'Meulage')} Meulage, Tronçonnage &nbsp; ${chk(ex.travaux,'Arc')} Arc électrique &nbsp; (${escXml((ex.travaux||[]).join(', '))})</div>
+        <div><strong>Travaux exécutés par :</strong> ${renderChkList(ex.travaux, [['Chalumeau','Chalumeau'],['Meulage','Meulage, Tronçonnage'],['Arc','Arc électrique']])}</div>
         <div><strong>Date et heure début :</strong> ${fmtFrDate(pm.dateDebut)} à ${escXml(pm.heureDebut)} &nbsp;&nbsp; <strong>Date et heure fin :</strong> ${fmtFrDate(pm.dateFin)} à ${escXml(pm.heureFin)}</div>
         <div><strong>Équipe d'intervention :</strong> ${escXml(eqList.join(' | ') || '—')}</div>
         <div style="color:#1d4ed8;font-weight:700;text-decoration:underline;margin:6px 0 3px;">SERVICE SECURITE</div>
-        <div style="border:1px solid #0f172a;padding:5px;">
+        <div style="border:1px solid #0f172a;padding:6px;">
           <div style="color:#dc2626;font-weight:700;">Risques identifiés :</div>
-          <div>&#9745; Produits inflammables à proximité &nbsp; &#9744; Machine en marche &nbsp; &#9744; Travail en hauteur &nbsp; &#9744; Travail en co-activité</div>
-          <div style="color:#dc2626;font-weight:700;margin-top:4px;">Risques et/ou dommages potentiels :</div>
-          <div>&#9745; Explosion &nbsp; &#9745; Incendie &nbsp; &#9745; Projection des étincelles &nbsp; &#9745; Brûlures</div>
-          <div style="color:#15803d;font-weight:700;margin-top:4px;">Moyens de prévention et/ou de protection :</div>
-          <div>${escXml((ex.prevention||[]).join(' • ') || 'Consignation, Déplacement produits inflammables, Balisage, Nettoyage zone')}</div>
-          <div style="color:#15803d;font-weight:700;margin-top:4px;">EPI à utilisés :</div>
+          <div>${renderChkList(fRisq, [['inflammables','Produits inflammables à proximité'],['Machine','Machine en marche'],['hauteur','Travail en hauteur'],['co-activité','Travail en co-activité']])}</div>
+          <div style="color:#dc2626;font-weight:700;margin-top:5px;">Risques et/ou dommages potentiels :</div>
+          <div>${renderChkList(fDom, [['Explosion','Explosion'],['Incendie','Incendie'],['étincelles','Projection des étincelles'],['Brûlures','Brûlures']])}</div>
+          <div style="color:#15803d;font-weight:700;margin-top:5px;">Moyens de prévention et/ou de protection :</div>
+          <div>${renderChkList(fPrev, [['Consignation','Consignation équipement'],['Déplacement','Déplacement produits inflammables'],['Couverture','Couverture anti-feu'],['Balisage','Balisage'],['Vérification','Vérification tronçonneuse / poste'],['Nettoyage','Nettoyage zone']])}</div>
+          <div style="color:#15803d;font-weight:700;margin-top:5px;">EPI à utilisés :</div>
           <div>${escXml(ex.epi || 'Masque de soudure, Lunettes, Gants, Manchette, Chaussures de protection')}</div>
-          <div style="color:#15803d;font-weight:700;margin-top:4px;">Moyens de première intervention en cas d'incendie :</div>
+          <div style="color:#15803d;font-weight:700;margin-top:5px;">Moyens de première intervention en cas d'incendie :</div>
           <div>Type(s) et nombre(s) d'extincteur(s) : <strong>${escXml(ex.extincteur || 'Type CO2 (5 KG)')}</strong></div>
+          ${renderPermisPictosBar([['fire','Risque Incendie'],['extinguisher','Extincteur CO2'],['welding','Masque Soudure'],['gloves','Gants Soudure'],['shoes','Chaussures']])}
         </div>
-        <div style="text-align:center;color:#dc2626;font-weight:700;margin:5px 0;text-decoration:underline;">N.B : Le permis de feu ne sera opérationnel qu'après la validation du service SST</div>
-        <table class="fo02-tbl"><thead><tr><th>Visa demandeur des travaux</th><th>Visa du Chargé de l'opération</th><th>Visa service sécurité</th></tr></thead><tbody><tr><td style="height:40px;">&nbsp;</td><td>&nbsp;</td><td>Nom/Prénom :</td></tr></tbody></table>
+        <div class="fo02-sign-bottom">
+          <div style="text-align:center;color:#dc2626;font-weight:700;margin:6px 0;text-decoration:underline;">N.B : Le permis de feu ne sera opérationnel qu'après la validation du service SST</div>
+          <table class="fo02-tbl"><thead><tr><th>Visa demandeur des travaux</th><th>Visa du Chargé de l'opération</th><th>Visa service sécurité</th></tr></thead><tbody><tr><td style="height:48px;">&nbsp;</td><td>&nbsp;</td><td>Nom/Prénom :</td></tr></tbody></table>
+        </div>
       </div>`;
     }
 
     if (pm.type === 'HAUTEUR') {
+      const hRisq = Array.isArray(ex.risques) ? ex.risques : ['Chute de hauteur', "Chute d'objet"];
+      const hPrev = Array.isArray(ex.prevention) ? ex.prevention : ['Fiche vérification harnais', 'Balisage', 'Port des EPI'];
       return `
       <div class="fo02-paper" style="font-size:10px;">
         ${hdr}
@@ -17257,23 +17528,27 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
             <tr><td><strong>Date d'exécution :</strong> ${fmtFrDate(pm.dateDebut)}</td><td><strong>Heure début :</strong> ${escXml(pm.heureDebut)}</td><td><strong>Heure fin :</strong> ${escXml(pm.heureFin)}</td></tr>
             <tr><td colspan="3"><strong>Équipe d'intervention :</strong> ${escXml(eqList.join(' | ') || '—')}</td></tr>
             <tr><td colspan="3"><strong>Chargé d'opération :</strong> ${escXml(pm.charge)}</td></tr>
-            <tr><td colspan="3"><strong>Matériels utilisés :</strong> ${chk(ex.materiels,'simple')} Échelle simple &nbsp; ${chk(ex.materiels,'double')} Échelle double &nbsp; ${chk(ex.materiels,'coulisse')} Échelle coulisse &nbsp; ${chk(ex.materiels,'Echafaudage')} Échafaudage &nbsp; ${chk(ex.materiels,'Nacelle')} Nacelle</td></tr>
+            <tr><td colspan="3"><strong>Matériels utilisés :</strong> ${renderChkList(ex.materiels, [['simple','Échelle simple'],['double','Échelle double'],['coulisse','Échelle coulisse'],['Echafaudage','Échafaudage'],['Nacelle','Nacelle']])}</td></tr>
           </tbody>
         </table>
         <table class="fo02-tbl" style="margin-top:5px;">
           <thead><tr><th style="text-align:center;">Service sécurité</th></tr></thead>
           <tbody>
-            <tr><td><strong style="color:#dc2626;">Risques identifiés :</strong> &#9745; Chute de hauteur &nbsp; &#9745; Chute d'objet &nbsp; &#9744; Travail en co-activité &nbsp; &#9744; Risque électrique</td></tr>
-            <tr><td><strong style="color:#15803d;">Moyens de prévention et/ou de protection :</strong> ${escXml((ex.prevention||[]).join(' • ') || 'Fiche vérification harnais/longe/absorbeur, Balisage, Port EPI')}</td></tr>
-            <tr><td><strong style="color:#15803d;">EPI à utilisés :</strong> ${escXml(ex.epi || 'Harnais, Absorbeur d\'énergie, Longe avec mousquetons, Casque, Chaussures')}</td></tr>
+            <tr><td><strong style="color:#dc2626;">Risques identifiés :</strong> ${renderChkList(hRisq, [['Chute de hauteur','Chute de hauteur'],["Chute d'objet","Chute d'objet"],['co-activité','Travail en co-activité'],['électrique','Risque électrique']])}</td></tr>
+            <tr><td><strong style="color:#15803d;">Moyens de prévention et/ou de protection :</strong> ${renderChkList(hPrev, [['harnais','Fiche vérification harnais/longe/absorbeur'],['Balisage','Balisage zone de travail'],['EPI','Port des EPI obligatoires'],['Consignation','Consignation électrique'],['Surveillant',"Présence d'un surveillant"]])}</td></tr>
+            <tr><td><strong style="color:#15803d;">EPI à utilisés :</strong> ${escXml(ex.epi || "Harnais, Absorbeur d'énergie, Longe avec mousquetons, Casque, Gants, Chaussures")}</td></tr>
           </tbody>
         </table>
-        <table class="fo02-tbl" style="margin-top:6px;"><thead><tr><th>Visa demandeur des travaux</th><th>Visa du Chargé de l'opération</th><th>Visa service sécurité</th></tr></thead><tbody><tr><td style="height:38px;">&nbsp;</td><td>&nbsp;</td><td>Nom/Prénom :</td></tr></tbody></table>
-        <div style="font-size:9px;margin-top:4px;"><strong style="color:#dc2626;text-decoration:underline;">En cas d'urgence :</strong> Responsable sécurité : 8085 / 4025 &nbsp; Infirmier : 8104 / 4030 &nbsp; Pompiers : 8029 &nbsp; Ambulance : 8018 (06-60-11-58-49)</div>
+        ${renderPermisPictosBar([['helmet','Casque jugulaire'],['harness','Harnais + Longe'],['gloves','Gants'],['shoes','Chaussures']])}
+        <div class="fo02-sign-bottom">
+          <table class="fo02-tbl" style="margin-top:6px;"><thead><tr><th>Visa demandeur des travaux</th><th>Visa du Chargé de l'opération</th><th>Visa service sécurité</th></tr></thead><tbody><tr><td style="height:48px;">&nbsp;</td><td>&nbsp;</td><td>Nom/Prénom :</td></tr></tbody></table>
+          <div style="font-size:9px;margin-top:6px;"><strong style="color:#dc2626;text-decoration:underline;">En cas d'urgence :</strong> Responsable sécurité : 8085 / 4025 &nbsp; Infirmier : 8104 / 4030 &nbsp; Pompiers : 8029 &nbsp; Ambulance : 8018 (06-60-11-58-49)</div>
+        </div>
       </div>`;
     }
 
     if (pm.type === 'NETTOYAGE') {
+      const nPrev = Array.isArray(ex.prevention) ? ex.prevention : ['Consignation machine', "Arrêt d'urgence", 'Port des EPI'];
       return `
       <div class="fo02-paper" style="font-size:10px;">
         ${hdr}
@@ -17293,20 +17568,29 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <table class="fo02-tbl" style="margin-top:5px;">
           <thead><tr><th colspan="3" style="text-align:center;">Service sécurité — Identification et analyse des dangers</th></tr></thead>
           <tbody>
-            <tr><td colspan="3" style="min-height:40px;">${escXml(ex.dangers || 'Consignation / arrêt machine vérifié avant nettoyage.')}</td></tr>
+            <tr><td colspan="3"><strong>Mesures préventives :</strong> ${renderChkList(nPrev, [['Consignation','Consignation machine'],["Arrêt d'urgence","Arrêt d'urgence vérifié"],['Balisage','Balisage zone'],['Refroidissement','Refroidissement équipement'],['EPI','Port des EPI obligatoires']])}</td></tr>
+            <tr><td colspan="3" style="min-height:46px;"><strong>Dangers identifiés :</strong> ${escXml(ex.dangers || 'Consignation / arrêt machine vérifié avant nettoyage.')}</td></tr>
             <tr><td colspan="2"><strong>EPI à utiliser :</strong> ${escXml(ex.epi || 'Gants, Lunettes, Chaussures de sécurité')}</td><td><strong>Date/Heure fin :</strong> ${fmtFrDate(pm.dateFin)} ${escXml(pm.heureFin)}</td></tr>
           </tbody>
         </table>
-        <div style="text-align:center;font-weight:700;margin:5px 0;text-decoration:underline;">N.B : Le permis de nettoyage des machines ne sera opérationnel qu'après la validation du service sécurité</div>
-        <table class="fo02-tbl"><thead><tr><th>Visa du demandeur</th><th>Visa de l'animateur sécurité</th><th>Visa du responsable sécurité</th></tr></thead><tbody><tr><td style="height:40px;">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table>
+        ${renderPermisPictosBar([['padlock','Consignation'],['gloves','Gants'],['glasses','Lunettes'],['shoes','Chaussures']])}
+        <div class="fo02-sign-bottom">
+          <div style="text-align:center;font-weight:700;margin:6px 0;text-decoration:underline;">N.B : Le permis de nettoyage des machines ne sera opérationnel qu'après la validation du service sécurité</div>
+          <table class="fo02-tbl"><thead><tr><th>Visa du demandeur</th><th>Visa de l'animateur sécurité</th><th>Visa du responsable sécurité</th></tr></thead><tbody><tr><td style="height:48px;">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table>
+        </div>
       </div>`;
     }
 
     if (pm.type === 'CONSIGNATION') {
+      const cTypes = Array.isArray(ex.types) ? ex.types : ['Consignation électrique'];
+      const cChks = Array.isArray(ex.checks) ? ex.checks : ['Séparation électrique', 'Condamnation ouverture', 'VAT'];
       return `
       <div class="fo02-paper" style="font-size:10px;">
         ${hdr}
-        <div style="display:flex;justify-content:space-around;font-weight:700;margin:4px 0;"><span>Consignation électrique</span><span>Consignation mécanique</span></div>
+        <div style="display:flex;justify-content:space-around;font-weight:700;margin:5px 0;">
+          <span>${chk(cTypes, 'électrique')} Consignation électrique</span>
+          <span>${chk(cTypes, 'mécanique')} Consignation mécanique</span>
+        </div>
         <table class="fo02-tbl">
           <thead><tr><th colspan="3" style="text-align:center;">1- Consignation — Chargé(s) de consignation</th></tr></thead>
           <tbody>
@@ -17314,7 +17598,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
             <tr><td><strong>Date consignation :</strong> ${fmtFrDate(pm.dateDebut)}</td><td><strong>Heure :</strong> ${escXml(pm.heureDebut)}</td><td><strong>Zone d'intervention :</strong> ${escXml(pm.lieu)}</td></tr>
             <tr><td colspan="3"><strong>Nature de travaux :</strong> ${escXml(pm.nature)}</td></tr>
             <tr><td colspan="3"><strong>Matériel(s) ou équipement(s) à consigner :</strong> ${escXml(ex.equipement || '—')}</td></tr>
-            <tr><td colspan="3"><strong>Vérifications effectuées :</strong> ${escXml((ex.checks||[]).join(' • ') || 'Séparation, Condamnation, Identification/Balisage, VAT')}</td></tr>
+            <tr><td colspan="3"><strong>Vérifications effectuées :</strong> ${renderChkList(cChks, [['Séparation','Séparation sources tension électrique'],['Condamnation','Condamnation par cadenas + Balisage'],['VAT','Vérification Absence de Tension (VAT)'],['pneumatique','Coupure pneumatique / hydraulique'],['terre','Mise à la terre (MALT)']])}</td></tr>
           </tbody>
         </table>
         <table class="fo02-tbl" style="margin-top:5px;">
@@ -17325,9 +17609,12 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
             <tr><td colspan="2"><strong>EPI à utilisés :</strong> ${escXml(ex.epi || 'Gants diélectriques, Chaussures diélectriques, Masque facial, Lunettes')}</td></tr>
           </tbody>
         </table>
-        <div style="border:1px solid #0f172a;padding:5px;margin-top:5px;"><strong>2- Déconsignation :</strong> ${escXml(ex.deconsignation || 'En attente de fin des travaux')}</div>
-        <div style="text-align:center;font-weight:700;margin:5px 0;text-decoration:underline;">N.B : Le permis de consignation / déconsignation ne sera opérationnel qu'après la validation du service SST</div>
-        <table class="fo02-tbl"><thead><tr><th>Visa consignation électrique</th><th>Visa consignation mécanique</th><th>Visa Chargé d'opération</th><th>Visa service sécurité</th></tr></thead><tbody><tr><td style="height:38px;">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>Nom/Prénom :</td></tr></tbody></table>
+        ${renderPermisPictosBar([['lockout','Risque Électrique'],['padlock','Cadenas LOTO'],['gloves','Gants Diélect.'],['shoes','Chaussures Diélect.'],['welding','Écran Facial']])}
+        <div style="border:1px solid #0f172a;padding:6px;margin-top:5px;"><strong>2- Déconsignation :</strong> ${escXml(ex.deconsignation || 'En attente de fin des travaux')}</div>
+        <div class="fo02-sign-bottom">
+          <div style="text-align:center;font-weight:700;margin:6px 0;text-decoration:underline;">N.B : Le permis de consignation / déconsignation ne sera opérationnel qu'après la validation du service SST</div>
+          <table class="fo02-tbl"><thead><tr><th>Visa consignation électrique</th><th>Visa consignation mécanique</th><th>Visa Chargé d'opération</th><th>Visa service sécurité</th></tr></thead><tbody><tr><td style="height:46px;">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>Nom/Prénom :</td></tr></tbody></table>
+        </div>
       </div>`;
     }
 
@@ -17390,7 +17677,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           <thead><tr style="background:#d9e1f2;"><th style="width:65%;">Vérification visuelle des éléments de sécurité de l'absorbeur d'énergie</th><th>Numéro : ${escXml(ex.numHarnais || '—')}</th><th>Oui</th><th>Non</th></tr></thead>
           <tbody>${aArr.map((lbl, i) => mkRow(lbl, ex.absKo, 'A' + (i + 1))).join('')}</tbody>
         </table>
-        <table class="fo02-tbl" style="margin-top:4px;">
+        <table class="fo02-tbl fo02-sign-bottom" style="margin-top:4px;">
           <thead><tr style="background:#d9e1f2;"><th>Conclusion</th><th>Conforme</th><th>Non conforme</th><th>Visa du contrôleur</th></tr></thead>
           <tbody>
             <tr><td><strong>Harnais de sécurité</strong></td><td style="text-align:center;font-weight:700;">${isConcOk ? 'X' : ''}</td><td style="text-align:center;font-weight:700;">${isConcOk ? '' : 'X'}</td><td rowspan="3" style="text-align:center;vertical-align:middle;">${escXml(pm.demandeur)}</td></tr>
@@ -17405,9 +17692,12 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const ex = { epi: document.getElementById('pm-ext-epi')?.value || '' };
     if (pmCurrentTab === 'HAUTEUR') {
       ex.materiels = Array.from(document.querySelectorAll('#pm-h-mat input:checked')).map(c => c.value);
+      ex.risques = Array.from(document.querySelectorAll('#pm-h-risq input:checked')).map(c => c.value);
       ex.prevention = Array.from(document.querySelectorAll('#pm-h-prev input:checked')).map(c => c.value);
     } else if (pmCurrentTab === 'FEU') {
       ex.travaux = Array.from(document.querySelectorAll('#pm-f-trav input:checked')).map(c => c.value);
+      ex.risques = Array.from(document.querySelectorAll('#pm-f-risq input:checked')).map(c => c.value);
+      ex.dommages = Array.from(document.querySelectorAll('#pm-f-dom input:checked')).map(c => c.value);
       ex.prevention = Array.from(document.querySelectorAll('#pm-f-prev input:checked')).map(c => c.value);
       ex.extincteur = document.getElementById('pm-f-ext')?.value || '';
     } else if (pmCurrentTab === 'HARNAIS') {
@@ -17417,6 +17707,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       ex.longeKo = Array.from(document.querySelectorAll('#pm-har-lchk input:not(:checked)')).map(c => c.value);
       ex.absKo = Array.from(document.querySelectorAll('#pm-har-achk input:not(:checked)')).map(c => c.value);
     } else if (pmCurrentTab === 'CONSIGNATION') {
+      ex.types = Array.from(document.querySelectorAll('#pm-con-types input:checked')).map(c => c.value);
       ex.chargeCons = document.getElementById('pm-con-charge')?.value || '';
       ex.equipement = document.getElementById('pm-con-equip')?.value || '';
       ex.checks = Array.from(document.querySelectorAll('#pm-con-chks input:checked')).map(c => c.value);
@@ -17425,11 +17716,14 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       ex.produit = document.getElementById('pm-ch-nom')?.value || '';
       ex.qte = document.getElementById('pm-ch-qte')?.value || '';
       ex.ghs = Array.from(document.querySelectorAll('#pm-ghs-grid input:checked')).map(c => c.value);
+      ex.risques = Array.from(document.querySelectorAll('#pm-ch-risq input:checked')).map(c => c.value);
+      ex.prevention = Array.from(document.querySelectorAll('#pm-ch-prev input:checked')).map(c => c.value);
       ex.restant = document.getElementById('pm-ch-rest')?.value || '';
       ex.stockage = document.getElementById('pm-ch-stock')?.value || '';
     } else if (pmCurrentTab === 'NETTOYAGE') {
       ex.equipements = document.getElementById('pm-net-eq')?.value || '';
       ex.produits = document.getElementById('pm-net-prod')?.value || '';
+      ex.prevention = Array.from(document.querySelectorAll('#pm-net-prev input:checked')).map(c => c.value);
       ex.dangers = document.getElementById('pm-net-dang')?.value || '';
     }
     return {
