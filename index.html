@@ -6804,6 +6804,7 @@
   }
 
   const expandedEcartIds = new Set();
+  const expandedEnqGroupIds = new Set();
   function jumpToEcart(ecId) {
     if (ecId) expandedEcartIds.add(ecId);
     state.ecFilter = 'ALL';
@@ -11442,13 +11443,13 @@
       wrap.innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px;">Aucun écart pour ce filtre.</div>';
       return;
     }
-    wrap.innerHTML = rows.map(ec => {
+    const renderSingleEcartCard = (ec, isNested) => {
       const cCls = ec.canal === 'Agent 5S' ? 'pill-5s' : 'pill-tech';
       const sCls = ec.statut === 'Réalisé' ? 'badge-ok' : (ec.statut.includes('Attente') ? 'badge-ko' : 'badge-warn');
       const isExp = expandedEcartIds.has(ec.id) || !!ec._justClosed;
       const linkedEnqCard = findLinkedEnqueteForEcart(ec);
       const grpCnt = (linkedEnqCard && Array.isArray(linkedEnqCard.ecartIds)) ? linkedEnqCard.ecartIds.length : 0;
-      return `<div class="hist-item" id="ec-card-${ec.id}" data-ec-toggle="${ec.id}" style="padding:12px 14px;cursor:pointer;">
+      return `<div class="hist-item" id="ec-card-${ec.id}" data-ec-toggle="${ec.id}" style="${isNested ? 'padding:10px 12px;cursor:pointer;background:#f8fafc;border:1px solid #cbd5e1;margin-top:8px;' : 'padding:12px 14px;cursor:pointer;'}">
         <div class="ec-card-hdr">
           <div class="hist-top" style="align-items:center;">
             <div style="display:flex;align-items:center;gap:8px;">
@@ -11508,6 +11509,58 @@
           </div>
         ` : ''}
         </div>
+      </div>`;
+
+    };
+
+    const groupedEntries = [];
+    const byEnqMap = new Map();
+    rows.forEach(ec => {
+      const enq = findLinkedEnqueteForEcart(ec);
+      if (enq && Array.isArray(enq.ecartIds) && enq.ecartIds.length > 1) {
+        if (!byEnqMap.has(enq.id)) {
+          const entry = { type: 'group', enq, items: [] };
+          byEnqMap.set(enq.id, entry);
+          groupedEntries.push(entry);
+        }
+        byEnqMap.get(enq.id).items.push(ec);
+      } else {
+        groupedEntries.push({ type: 'single', ec });
+      }
+    });
+
+    wrap.innerHTML = groupedEntries.map(entry => {
+      if (entry.type === 'single') return renderSingleEcartCard(entry.ec, false);
+      if (entry.items.length === 1) return renderSingleEcartCard(entry.items[0], false);
+      const enq = entry.enq;
+      const items = entry.items;
+      const first = items[0];
+      const isGrpExp = expandedEnqGroupIds.has(enq.id);
+      const bons = Array.from(new Set(items.map(x => String(x.bon || '').trim()).filter(Boolean)));
+      const hasAttente = items.some(x => String(x.statut || '').includes('Attente'));
+      const cCls = first.canal === 'Agent 5S' ? 'pill-5s' : 'pill-tech';
+      const empSummary = items.map(x => x.emplacement || x.organe || x.desc).filter(Boolean).join(' • ');
+      const repId = first.id;
+      return `<div class="hist-item" id="ec-grp-${enq.id}" style="padding:12px 14px;border:1.5px solid #a5b4fc;background:#ffffff;">
+        <div data-ec-grp-toggle="${enq.id}" style="cursor:pointer;">
+          <div class="hist-top" style="align-items:center;">
+            <strong>${escXml(first.machine || enq.zone || 'Machine')}${first.zone && normMach(first.zone) !== normMach(first.machine) ? ' (' + escXml(cleanZoneLabel(first.zone, first.machine)) + ')' : ''} &bull; ${fmtFrDate(enq.date || first.date)}</strong>
+            <span class="badge" style="background:#4338ca;color:#fff;font-weight:800;">FO-02 groupée &bull; ${items.length} critères</span>
+          </div>
+          <div style="font-size:12px;font-weight:800;color:#1e40af;margin-top:4px;">${escXml(empSummary)}</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;">
+            <span class="pill ${cCls}">${escXml(first.canal || 'Agent Technique')}</span>
+            ${bons.length ? `<span class="badge badge-warn">Bon(s) : ${escXml(bons.join(' / '))}</span>` : ''}
+            ${hasAttente ? `<span class="badge badge-ko">Attente Bon</span>` : ''}
+            <span class="badge" style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;">${isGrpExp ? '▴ Masquer les critères' : '▾ Voir les ' + items.length + ' critères'}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn btn-xs btn-outline" data-ec-fo02="${repId}">Ouvrir FO-02</button>
+          <button type="button" class="btn btn-xs btn-primary" data-ec-pdf="${repId}">Télécharger PDF</button>
+          <button type="button" class="btn btn-xs btn-outline" style="color:#15803d;border-color:#86efac;" data-ec-wa="${repId}">WhatsApp</button>
+        </div>
+        ${isGrpExp ? `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #c7d2fe;">${items.map(it => renderSingleEcartCard(it, true)).join('')}</div>` : ''}
       </div>`;
     }).join('');
   }
@@ -12081,11 +12134,20 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     }
     if (e.target.closest('button, input, select, textarea, a, label')) return;
     if (window.getSelection && window.getSelection().toString().trim()) return;
+    const grpTog = e.target.closest('[data-ec-grp-toggle]');
+    if (grpTog) {
+      const gid = grpTog.dataset.ecGrpToggle;
+      if (expandedEnqGroupIds.has(gid)) expandedEnqGroupIds.delete(gid);
+      else expandedEnqGroupIds.add(gid);
+      renderEcarts();
+      return;
+    }
     const tglCard = e.target.closest('[data-ec-toggle]');
     if (tglCard) {
       const id = tglCard.dataset.ecToggle;
       if (expandedEcartIds.has(id)) expandedEcartIds.delete(id);
       else expandedEcartIds.add(id);
+      const _je = (db.ecarts || []).find(x => x.id === id); const _jenq = _je ? findLinkedEnqueteForEcart(_je) : null; if (_jenq) expandedEnqGroupIds.add(_jenq.id);
       renderEcarts();
     }
   });
