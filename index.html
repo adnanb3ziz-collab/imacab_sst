@@ -3038,7 +3038,7 @@
                   <option value="INTERR">Interrupteur de sécurité</option>
                 </select>
               </div>
-              <div class="field"><label for="e-org-sel">Organe &amp; Emplacement exact (FC-60..64)</label><select id="e-org-sel" class="select"></select></div>
+              <div class="field" style="display:none;"><label for="e-org-sel">Organe &amp; Emplacement exact (FC-60..64)</label><select id="e-org-sel" class="select"></select></div>
             </div>
             <div id="e-org-multi-wrap" style="margin-top:6px;">
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--muted);">
@@ -3057,10 +3057,7 @@
             <input type="text" id="e-5s-emp" class="input" placeholder="Ex: Enrouleur 2, Dérouleur 1, Passerelle...">
           </div>
         </div>
-        <div class="field" style="margin-top:10px;">
-          <label for="e-risque">Risque / Exposition de l'opérateur</label>
-          <input type="text" id="e-risque" class="input" placeholder="Ex: Exposition de l'opérateur à un risque d'écrasement / entraînement">
-        </div>
+        <input type="hidden" id="e-risque">
 
         <div class="field" style="margin-top:10px;">
           <label>Modèle rapide IMACAB (Risque &rarr; Cause &rarr; Action)</label>
@@ -4268,7 +4265,7 @@
           <span id="m-ec-org-count" class="badge" style="background:#eef2ff;color:#4338ca;font-size:10.5px;">0 sélectionné</span>
         </div>
       </div>
-      <select id="m-ec-organe" class="select" style="margin-top:5px;"></select>
+      <select id="m-ec-organe" class="select" style="display:none;"></select>
       <div id="m-ec-organes-multi" class="multi-org-box"></div>
     </div>
     <div id="m-ec-palan-wrap" style="margin-top:8px;display:none;">
@@ -4294,7 +4291,7 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
         <button type="button" class="chip active" data-mec-bonmode="SHARED">Même Bon pour tous</button>
-        <button type="button" class="chip" data-mec-bonmode="SEPARATE">Bon séparé par critère</button>
+        <button type="button" class="chip" data-mec-bonmode="SEPARATE">Bons par critère / groupe</button>
       </div>
       <div id="m-ec-perbon-list" style="display:none;flex-direction:column;gap:5px;"></div>
     </div>
@@ -4308,7 +4305,7 @@
       </div>
     </div>
     <div class="field" style="margin-top:8px;"><label for="m-ec-desc">Description (Risque)</label><input type="text" id="m-ec-desc" class="input" placeholder="Ex: Exposition de l'opérateur à un risque d'accident grave..."></div>
-    <div class="field" style="margin-top:8px;"><label for="m-ec-risque">Risque / Exposition</label><input type="text" id="m-ec-risque" class="input" placeholder="Ex: Exposition opérateur à un risque d'écrasement / entraînement"></div>
+    <input type="hidden" id="m-ec-risque">
     <div class="field" style="margin-top:8px;"><label for="m-ec-cause">Cause</label><input type="text" id="m-ec-cause" class="input" placeholder="Ex: Rupture soudure / Défaillance bouton AU"></div>
     <div class="grid-3" style="margin-top:8px;">
       <div class="field"><label for="m-ec-grav">Gravité (MAJ/MIN)</label>
@@ -5537,6 +5534,7 @@
   window.ZONES_TOURNEE = ZONES_TOURNEE;
   window.IMACAB_DB_REF = () => db;
   let db = loadDB();
+  setTimeout(() => { if (typeof window.__repairMismatchedLinkedEcarts === "function") window.__repairMismatchedLinkedEcarts(); }, 0);
   applyCustomCriteriaFromDB();
   function loadDB() {
     try {
@@ -10587,25 +10585,58 @@
   let mEcPerItemBons = {};
   let mEcExtras = [];
 
+  function extractMachinePartsFromLabels(labels) {
+    const parts = [];
+    const seen = new Set();
+    const addPart = (p) => {
+      const k = p.toLowerCase();
+      if (!seen.has(k)) { seen.add(k); parts.push(p); }
+    };
+    (labels || []).forEach(lbl => {
+      const s = String(lbl || '').toLowerCase();
+      if (s.includes('dérouleur')) addPart('le dérouleur');
+      else if (s.includes('enrouleur')) addPart("l'enrouleur");
+      else if (s.includes('chenille')) addPart('la chenille');
+      else if (s.includes('rubaneuse')) addPart('la rubaneuse');
+      else if (s.includes('sparck') || s.includes('spark')) addPart('le Sparck-tester');
+      else if (s.includes('commande machine')) addPart('la commande machine');
+      else if (s.includes('treuil')) addPart('le treuil');
+      else if (s.includes('cabestan')) addPart('le cabestan');
+      else if (s.includes('armoire')) addPart("l'armoire électrique");
+      else if (s.includes('palan')) addPart('le palan');
+    });
+    return parts;
+  }
+
+  function buildFo02DescriptionFromLabels(labels, machVal) {
+    const parts = extractMachinePartsFromLabels(labels);
+    if (!parts.length) {
+      return `Exposition de l'opérateur à un risque d'accident grave lors d'une intervention sur ${machVal || 'la machine'}.`;
+    }
+    let joined = parts[0];
+    if (parts.length === 2) joined = parts[0] + ' et ' + parts[1];
+    else if (parts.length > 2) joined = parts.slice(0, -1).join(', ') + ' et ' + parts[parts.length - 1];
+    return `Exposition de l'opérateur à un risque d'accident grave lors d'une intervention sur ${joined} de la machine.`;
+  }
+
   function getModalSelectedItems(excludeSingleInEdit) {
     const critVal = document.getElementById('m-ec-crit')?.value || 'Organes de sécurité';
     const machVal = document.getElementById('m-ec-machine')?.value || 'Machine';
     const items = [];
     if (critVal === 'Organes de sécurité') {
-      const checked = Array.from(mEcCheckedOrganes);
-      const single = excludeSingleInEdit ? '' : (document.getElementById('m-ec-organe')?.value || '');
-      const list = checked.length ? checked : (single ? [single] : []);
+      const list = Array.from(mEcCheckedOrganes);
       list.forEach(org => {
         const isInterr = org.toLowerCase().includes('interrupteur');
+        const descStr = buildFo02DescriptionFromLabels([org], machVal);
         items.push({
           key: 'org:' + org,
           critCat: 'Organes de sécurité',
           organe: isInterr ? 'Interrupteur de sécurité' : "Arrêt d'urgence",
           emplacement: org,
-          desc: org + ' défectueux (' + machVal + ')',
-          risque: "Exposition de l'opérateur à un risque d'accident grave (" + org + ").",
-          cause: "Défaillance / dégradation : " + org,
-          action: "Réparation / remise en état : " + org
+          desc: descStr,
+          risque: descStr,
+          cause: org + ' en panne.',
+          action: 'Réparer : ' + org
         });
       });
     } else if (critVal === 'Palan / Levage') {
@@ -10689,9 +10720,10 @@
         const curEc = isEdit ? (db.ecarts || []).find(x => x.id === editingEcartId) : null;
         const curRow = curEc ? [{ key: '__current__', label: (curEc.emplacement || curEc.organe || curEc.desc) + ' (Actuel)' }] : [];
         const allRows = curRow.concat(sel.map(it => ({ key: it.key, label: it.emplacement || it.desc })));
-        perBox.innerHTML = allRows.map(r => `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;padding:5px 8px;border-radius:8px;border:1px solid #c7d2fe;">
+        perBox.innerHTML = allRows.map((r, rIdx) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:#fff;padding:5px 8px;border-radius:8px;border:1px solid #c7d2fe;">
             <span style="font-size:11.5px;font-weight:700;color:#1e293b;flex:1;">${escXml(r.label)}</span>
+            ${rIdx > 0 ? `<button type="button" class="chip" data-copy-prev-bon="${rIdx}" title="Même Bon que la ligne au-dessus" style="padding:2px 6px;font-size:10px;background:#eef2ff;color:#3730a3;">= ↑</button>` : ''}
             <input type="text" class="input multi-org-bon" data-perbon-key="${escXml(r.key)}" value="${escXml(r.key === '__current__' ? (mEcPerItemBons['__current__'] ?? (bonInp?.value || '')) : (mEcPerItemBons[r.key] || ''))}" placeholder="N° Bon (ou vide)">
           </div>
         `).join('');
@@ -10707,7 +10739,7 @@
       const cEl = document.getElementById('m-ec-cause');
       const aEl = document.getElementById('m-ec-action');
       const labels = sel.map(it => it.emplacement || it.critCat).filter(Boolean);
-      if (dEl) dEl.value = `Exposition opérateur (${mach}) : ${labels.join(', ')}`;
+      if (dEl) dEl.value = buildFo02DescriptionFromLabels(labels, mach);
       if (rEl) rEl.value = `Exposition de l'opérateur à un risque d'accident grave (${labels.join(', ')}).`;
       if (cEl) cEl.value = sel.map(it => it.cause).join(' ; ');
       if (aEl) aEl.value = `Réparation / remise en état : ${labels.join(', ')}`;
@@ -10764,10 +10796,18 @@
     if (!chk) return;
     const val = chk.dataset.mecOrgchk;
     if (chk.checked) mEcCheckedOrganes.add(val); else mEcCheckedOrganes.delete(val);
-    if (mEcCheckedOrganes.size === 1) {
-      const only = Array.from(mEcCheckedOrganes)[0];
-      const oSel = document.getElementById('m-ec-organe');
-      if (oSel) { oSel.value = only; oSel.dispatchEvent(new Event('change')); }
+    if (!editingEcartId && mEcCheckedOrganes.size >= 1) {
+      const arr = Array.from(mEcCheckedOrganes);
+      const machVal = document.getElementById('m-ec-machine')?.value || 'la machine';
+      const descTxt = buildFo02DescriptionFromLabels(arr, machVal);
+      const dEl = document.getElementById('m-ec-desc');
+      const rEl = document.getElementById('m-ec-risque');
+      const cEl = document.getElementById('m-ec-cause');
+      const aEl = document.getElementById('m-ec-action');
+      if (dEl) dEl.value = descTxt;
+      if (rEl) rEl.value = descTxt;
+      if (cEl) cEl.value = arr.map(v => v + ' en panne.').join(' / ');
+      if (aEl) aEl.value = arr.map(v => 'Réparer : ' + v).join(' + ');
     }
     updateModalMultiUI();
   });
@@ -10812,6 +10852,16 @@
     mEcBonMode = bm.dataset.mecBonmode;
     document.querySelectorAll('#m-ec-multi-options button[data-mec-bonmode]').forEach(b => b.classList.toggle('active', b === bm));
     updateModalMultiUI();
+  });
+  document.getElementById('m-ec-perbon-list')?.addEventListener('click', e => {
+    const cbtn = e.target.closest('button[data-copy-prev-bon]');
+    if (!cbtn) return;
+    const inputs = Array.from(document.querySelectorAll('#m-ec-perbon-list input[data-perbon-key]'));
+    const idx = Number(cbtn.dataset.copyPrevBon);
+    if (idx > 0 && inputs[idx] && inputs[idx - 1]) {
+      inputs[idx].value = inputs[idx - 1].value;
+      mEcPerItemBons[inputs[idx].dataset.perbonKey] = inputs[idx].value;
+    }
   });
   document.getElementById('m-ec-perbon-list')?.addEventListener('input', e => {
     const inp = e.target.closest('input[data-perbon-key]');
@@ -10935,6 +10985,7 @@
     document.getElementById('m-ec-date').value = src.date || TODAY;
     document.getElementById('m-ec-poste').value = src.shift || (src.posteType === 'Nuit' ? '22h → 06h' : '06h → 14h');
     if (src.critCat) document.getElementById('m-ec-crit').value = src.critCat;
+    if (!existing && p.organe) mEcCheckedOrganes.add(p.organe);
     if (src.canal) document.getElementById('m-ec-canal').value = isTechCanal(src.canal) ? 'Agent Technique' : src.canal;
     document.getElementById('m-ec-grav').value = src.gravite || inferGravite(document.getElementById('m-ec-crit').value, '');
     populateModalZones(src.zone || '', src.machine || '');
@@ -10994,7 +11045,7 @@
     const empInput = (document.getElementById('m-ec-emplacement')?.value || '').trim();
     const dateVal = document.getElementById('m-ec-date').value || TODAY;
     const descVal = document.getElementById('m-ec-desc').value.trim() || 'Écart signalé sur terrain';
-    const risqueVal = document.getElementById('m-ec-risque').value.trim() || 'Exposition opérateur à un risque SST';
+    const risqueVal = document.getElementById('m-ec-risque').value.trim() || descVal;
     const causeVal = document.getElementById('m-ec-cause').value.trim();
     const actionVal = document.getElementById('m-ec-action').value.trim() || 'Intervention requise';
     const gravVal = document.getElementById('m-ec-grav').value || inferGravite(critVal, '');
@@ -11321,7 +11372,12 @@
     `;
   }
 
+  let _didAutoRepairEcarts = false;
   function renderEcarts() {
+    if (!_didAutoRepairEcarts && typeof window.__repairMismatchedLinkedEcarts === 'function') {
+      _didAutoRepairEcarts = true;
+      window.__repairMismatchedLinkedEcarts();
+    }
     renderEcBulkBar();
     updateEcartBadge();
     const all = db.ecarts || [];
@@ -13685,17 +13741,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   function syncEnqueteZoneHidden() {
     const z = document.getElementById('e-zone-sel').value;
     const m = document.getElementById('e-mach-sel').value;
-    const crit = document.getElementById('e-crit-cat').value;
-    let detail = '';
-    if (crit === 'Organes de sécurité') detail = document.getElementById('e-org-sel').value;
-    else if (crit === 'Palan / Levage') {
-      const pe = document.getElementById('e-palan-equip').value;
-      const pc = document.getElementById('e-palan-crit').value;
-      detail = [pe, pc].filter(Boolean).join(' — ');
-    } else if (crit === 'Parties tournantes' || crit === 'Traçage / 5S') {
-      detail = (document.getElementById('e-5s-emp')?.value || '').trim();
-    }
-    document.getElementById('e-zone').value = `${m} (${z}${detail ? ' — ' + detail : ''})`;
+    document.getElementById('e-zone').value = (m || z || 'Machine').trim();
   }
 
   const FO02_TYPE_PRESETS = {
@@ -13773,11 +13819,27 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (!checked.length) return;
     const m = document.getElementById('e-mach-sel')?.value || '';
     const canal = document.getElementById('e-canal')?.value || 'Agent Technique';
-    const resp = isTechCanal(canal) ? getAgentTechniqueForMachine(m) : 'EDDAIF';
-    document.getElementById('e-risque').value = `Exposition de l'opérateur à un risque d'accident grave (${checked.join(', ')} sur ${m}).`;
-    document.getElementById('e-desc').value = `Dysfonctionnement / dégradation sur ${m} : ${checked.join(', ')}. Exposition opérateur à un risque d'accident grave.`;
-    document.getElementById('e-causes').value = checked.map(v => `- Défaillance / dégradation : ${v} (${m}).`).join('\n');
-    state.eActions = checked.map(v => ({ action: `Réparation : ${v}`, resp, bon: '', datePrevue: document.getElementById('e-date')?.value || TODAY, dateReal: '' }));
+    const resp = isTechCanal(canal) ? '' : 'EDDAIF';
+    const descTxt = buildFo02DescriptionFromLabels(checked, m);
+    document.getElementById('e-risque').value = descTxt;
+    document.getElementById('e-desc').value = descTxt;
+    document.getElementById('e-causes').value = checked.map(v => `- ${v} en panne.`).join('\n');
+    const curEnq = editingEnqueteId ? (db.enquetes || []).find(x => x.id === editingEnqueteId) : null;
+    state.eActions = checked.map(v => {
+      const vn = normEmp(v);
+      const matchEc = (db.ecarts || []).find(x =>
+        (curEnq && (x.enqueteId === curEnq.id || (curEnq.ecartIds || []).includes(x.id)) && normEmp(x.emplacement) === vn)
+        || (normMach(x.machine) === normMach(m) && normEmp(x.emplacement) === vn)
+      );
+      return {
+        ecartId: matchEc ? matchEc.id : undefined,
+        action: `Réparer : ${v}`,
+        resp: matchEc && matchEc.resp ? matchEc.resp : resp,
+        bon: matchEc ? (matchEc.bon || '') : '',
+        datePrevue: matchEc ? (matchEc.datePrevue || '') : '',
+        dateReal: matchEc ? (matchEc.dateReal || '') : ''
+      };
+    });
     renderEnqueteActions();
     syncEnqueteZoneHidden();
   });
@@ -14620,7 +14682,12 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           const g = ec.gravite || inferGravite(ec.critCat, ec.organe);
           const zClean = shortZone(ec.zone, ec.machine);
           const titleTxt = zClean ? `${ec.machine} (${zClean})` : (ec.machine || ec.zone || 'Écart');
-          const subTxt = shortDesc(ec.organe || ec.emplacement || ec.desc || 'Écart signalé sur terrain');
+          const linkedEnq = typeof findLinkedEnqueteForEcart === 'function' ? findLinkedEnqueteForEcart(ec) : null;
+          const grpCnt = linkedEnq && Array.isArray(linkedEnq.ecartIds) ? linkedEnq.ecartIds.length : 1;
+          const foBadge = linkedEnq
+            ? (grpCnt > 1 ? ` • <span style="color:#4338ca;font-weight:800;">FO-02 groupée (${grpCnt})</span>` : ` • <span style="color:#059669;font-weight:700;">FO-02</span>`)
+            : '';
+          const subTxt = shortDesc(ec.emplacement || ec.organe || ec.desc || 'Écart signalé sur terrain');
           return `<div class="prio-item" data-jump-ec="${ec.id}" style="gap:10px;align-items:center;">
             <div style="flex:1;min-width:0;">
               <div style="font-weight:800;font-size:14px;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escXml(titleTxt)}</div>
@@ -15381,20 +15448,20 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       date: dt,
       type: 'NC SST',
       emetteur: 'BAAZIZ Adnan',
-      zone: formatEcartTitle({ machine: first.machine || 'Machine', zone: first.zone || 'Énergie' }),
+      zone: (first.machine || first.zone || 'Machine').trim(),
       canal: hasTech ? formatCanalTech(first.machine) : 'Agent 5S',
       shift: o.shift || first.shift || '06h → 14h',
       ecartId: first.id,
       ecartIds: list.map(x => x.id),
-      desc: o.desc || `Exposition de l'opérateur à un risque d'accident grave sur ${first.machine || 'Machine'} : ${empLabels.join(', ')}.`,
+      desc: o.desc || buildFo02DescriptionFromLabels(empLabels, first.machine || 'la machine'),
       participants: parts,
-      causes: list.map(x => '- ' + (x.cause || x.desc || x.emplacement || '')).join('\n'),
+      causes: list.map(x => '- ' + (x.cause || (x.emplacement ? x.emplacement + ' en panne.' : (x.desc || '')))).join('\n'),
       actions: list.map(x => ({
         ecartId: x.id,
-        action: x.action || ('Réparation : ' + (x.emplacement || x.organe || x.critCat)),
-        resp: x.resp && !String(x.resp).includes('À affecter') ? x.resp : (isTechCanal(x.canal) ? agTech : 'EDDAIF'),
+        action: x.action || ('Réparer : ' + (x.emplacement || x.organe || x.critCat)),
+        resp: (x.resp && !String(x.resp).includes('À affecter') && x.resp !== agTech) ? x.resp : (isTechCanal(x.canal) ? '' : 'EDDAIF'),
         bon: x.bon || '',
-        datePrevue: x.datePrevue || x.date || dt,
+        datePrevue: x.datePrevue || '',
         dateReal: x.dateReal || ''
       })),
       bon: ''
@@ -15418,31 +15485,33 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       return enq;
     }
     if (!ec) return null;
-    const ag = isTechCanal(ec.canal) ? (ec.resp || getAgentTechniqueForMachine(ec.machine)) : (ec.resp || 'EDDAIF');
+    const agTech = getAgentTechniqueForMachine(ec.machine);
+    const partNom = isTechCanal(ec.canal) ? agTech : 'EDDAIF';
+    const actResp = (ec.resp && !String(ec.resp).includes('À affecter') && ec.resp !== agTech) ? ec.resp : (isTechCanal(ec.canal) ? '' : 'EDDAIF');
     const parts = [
       { nom: 'Marouane Rhazi', qualite: 'Responsable SST' },
       { nom: 'Adnan Baaziz', qualite: 'Animateur SST' },
-      { nom: ag, qualite: isTechCanal(ec.canal) ? 'Agent Technique' : 'Resp. Chaudronnerie / 5S' }
+      { nom: partNom, qualite: isTechCanal(ec.canal) ? 'Agent Technique' : 'Resp. Chaudronnerie / 5S' }
     ];
     enq = {
       id: 'e_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       date: ec.fo02Date || ec.date || TODAY,
       type: 'NC SST',
       emetteur: 'BAAZIZ Adnan',
-      zone: formatEcartTitle({ machine: ec.machine || 'Machine', zone: ec.zone || 'Énergie' }),
+      zone: (ec.machine || ec.zone || 'Machine').trim(),
       canal: ec.canal || 'Agent Technique',
       bon: ec.bon || '',
       ecartId: ec.id,
       ecartIds: [ec.id],
-      desc: ec.desc || `${ec.organe || ec.critCat || 'Écart'} — ${ec.machine || ''}`,
+      desc: ec.desc || buildFo02DescriptionFromLabels([ec.emplacement || ec.organe].filter(Boolean), ec.machine || 'la machine'),
       participants: parts,
-      causes: ec.cause ? `- ${ec.cause}` : (ec.risque ? `- ${ec.risque}` : ''),
+      causes: ec.cause ? (ec.cause.startsWith('-') ? ec.cause : `- ${ec.cause}`) : (ec.emplacement ? `- ${ec.emplacement} en panne.` : ''),
       actions: [{
         ecartId: ec.id,
-        action: ec.action || 'Remise en conformité',
-        resp: ag,
+        action: ec.action || ('Réparer : ' + (ec.emplacement || ec.organe || 'Remise en conformité')),
+        resp: actResp,
         bon: ec.bon || '',
-        datePrevue: ec.date || TODAY,
+        datePrevue: ec.datePrevue || '',
         dateReal: ec.dateReal || ''
       }]
     };
@@ -15498,7 +15567,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       if (!Array.isArray(enq.actions)) enq.actions = [];
       let row = enq.actions.find(a => a.ecartId === ec.id);
       if (!row) {
-        row = { ecartId: ec.id, action: ec.action || '', resp: ec.resp || '', bon: ec.bon || '', datePrevue: ec.datePrevue || ec.date || '', dateReal: '' };
+        row = { ecartId: ec.id, action: ec.action || '', resp: ec.resp || '', bon: ec.bon || '', datePrevue: ec.datePrevue || '', dateReal: '' };
         enq.actions.push(row);
       }
       if (ec.action) row.action = ec.action;
@@ -15509,7 +15578,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       enq.bon = collectEnqueteBons(enq);
     } else {
       enq.date = ec.fo02Date || ec.date || enq.date;
-      enq.zone = formatEcartTitle(ec);
+      enq.zone = (ec.machine || ec.zone || 'Machine').trim();
       enq.emplacement = ec.emplacement || enq.emplacement || '';
       enq.canal = ec.canal || enq.canal;
       enq.critCat = ec.critCat || enq.critCat;
@@ -15535,6 +15604,42 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     return enq;
   }
 
+  
+  function repairMismatchedLinkedEcarts() {
+    let changed = false;
+    (db.ecarts || []).forEach(ec => {
+      const emp = String(ec.emplacement || '').trim();
+      const act = String(ec.action || '').trim();
+      if (!emp || !act) return;
+      const isRep = /^r[eé]par(er|ation)\s*:/i.test(act);
+      if (!isRep) return;
+      const empN = normEmp(emp);
+      const actBodyN = normEmp(act.replace(/^r[eé]par(er|ation)\s*:/i, ''));
+      if (empN && actBodyN && !actBodyN.includes(empN) && !empN.includes(actBodyN)) {
+        ec.action = 'Réparer : ' + emp;
+        changed = true;
+      }
+    });
+    (db.enquetes || []).forEach(enq => {
+      const linked = findLinkedEcartsForEnquete(enq);
+      if (linked.length > 1 && Array.isArray(enq.actions)) {
+        linked.forEach(ec => {
+          const empN = normEmp(ec.emplacement || '');
+          if (!empN) return;
+          const byEmp = enq.actions.find(a => normEmp(a.action).includes(empN));
+          if (byEmp && byEmp.ecartId !== ec.id) {
+            byEmp.ecartId = ec.id;
+            changed = true;
+          }
+        });
+      }
+    });
+    if (changed) { saveDB(); if (typeof renderEcarts === "function") renderEcarts(); }
+  }
+  window.__repairMismatchedLinkedEcarts = repairMismatchedLinkedEcarts;
+  repairMismatchedLinkedEcarts();
+  document.addEventListener("DOMContentLoaded", () => setTimeout(repairMismatchedLinkedEcarts, 50));
+
   function syncLinkedEcartFromEnquete(enq) {
     if (!enq) return null;
     const linkedList = findLinkedEcartsForEnquete(enq);
@@ -15544,7 +15649,16 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         ec.enqueteId = enq.id;
         ec.date = enq.date || ec.date;
         ec.fo02Date = enq.date || ec.fo02Date;
-        const a = (enq.actions || []).find(x => x.ecartId === ec.id) || (enq.actions || [])[idx];
+        const empN = normEmp(ec.emplacement || ec.organe || '');
+        let a = (enq.actions || []).find(x => x.ecartId === ec.id);
+        if (!a && empN) {
+          a = (enq.actions || []).find(x => !x.ecartId && normEmp(x.action).includes(empN));
+        }
+        if (!a) {
+          const cand = (enq.actions || [])[idx];
+          if (cand && (!cand.ecartId || cand.ecartId === ec.id)) a = cand;
+        }
+        if (a && !a.ecartId) a.ecartId = ec.id;
         if (a) {
           if (a.action) ec.action = a.action;
           if (a.resp) ec.resp = a.resp;
