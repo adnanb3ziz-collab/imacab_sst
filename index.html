@@ -2390,6 +2390,38 @@
     .flash-paper { width: 190mm !important; max-width: 190mm !important; page-break-inside: avoid; }
   }
 
+
+  /* Multi-critère / Groupage FO-02 & Bons */
+  .multi-org-box {
+    max-height: 175px; overflow-y: auto; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    background: #f8fafc; padding: 6px; display: flex; flex-direction: column; gap: 4px; margin-top: 6px;
+  }
+  .multi-org-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 5px 8px; border-radius: 8px; background: #fff; border: 1px solid #e2e8f0;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .multi-org-item:has(input:checked) {
+    background: #eef2ff; border-color: #818cf8; color: #1e1b4b;
+  }
+  .multi-org-item label { display: flex; align-items: center; gap: 7px; cursor: pointer; flex: 1; margin: 0; font-size: 12px; font-weight: 600; text-transform: none; color: inherit; }
+  .multi-org-bon { width: 115px !important; padding: 4px 7px !important; font-size: 11.5px !important; min-height: 28px !important; }
+  .multi-options-box {
+    margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+    background: #eef2ff; border: 1.5px solid #a5b4fc;
+  }
+  .ec-bulk-bar, .bulk-act-bar {
+    padding: 10px 12px; border-radius: 12px; background: #eff6ff; border: 1.5px solid #93c5fd;
+    display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
+  }
+  .ec-sel-chk { width: 17px; height: 17px; accent-color: #4f46e5; cursor: pointer; flex-shrink: 0; }
+  .extra-crit-row {
+    display: grid; grid-template-columns: 1fr 1.2fr auto; gap: 6px; align-items: center;
+    padding: 6px 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 9px; margin-top: 6px;
+  }
+  @media (max-width: 560px) {
+    .extra-crit-row { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -2997,15 +3029,24 @@
           <div class="chips-scroll" id="e-non-nc-chips"></div>
         </div>
         <div id="e-nc-only-wrap">
-          <div class="grid-2" id="e-org-wrap" style="margin-top:10px;">
-            <div class="field"><label for="e-org-type">Type d'organe</label>
-              <select id="e-org-type" class="select">
-                <option value="ALL">Tous (Arrêts d'urgence + Interrupteurs)</option>
-                <option value="AU">Arrêt d'urgence</option>
-                <option value="INTERR">Interrupteur de sécurité</option>
-              </select>
+          <div id="e-org-wrap" style="margin-top:10px;">
+            <div class="grid-2">
+              <div class="field"><label for="e-org-type">Type d'organe</label>
+                <select id="e-org-type" class="select">
+                  <option value="ALL">Tous (Arrêts d'urgence + Interrupteurs)</option>
+                  <option value="AU">Arrêt d'urgence</option>
+                  <option value="INTERR">Interrupteur de sécurité</option>
+                </select>
+              </div>
+              <div class="field"><label for="e-org-sel">Organe &amp; Emplacement exact (FC-60..64)</label><select id="e-org-sel" class="select"></select></div>
             </div>
-            <div class="field"><label for="e-org-sel">Organe &amp; Emplacement exact (FC-60..64)</label><select id="e-org-sel" class="select"></select></div>
+            <div id="e-org-multi-wrap" style="margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:var(--muted);">
+                <span>Sélection multiple sur la même machine (cochez pour regrouper dans cette FO-02) :</span>
+                <span id="e-org-multi-cnt">0 coché(s)</span>
+              </div>
+              <div id="e-org-multi" class="multi-org-box"></div>
+            </div>
           </div>
           <div class="grid-2" id="e-palan-wrap" style="margin-top:10px;display:none;">
             <div class="field"><label for="e-palan-equip">Palan / Pont concerné</label><select id="e-palan-equip" class="select"></select></div>
@@ -3242,6 +3283,7 @@
           </div>
           <button type="button" class="btn btn-xs btn-green" id="btn-export-ider-xlsx">📊 Exporter IDER (.xlsx)</button>
         </div>
+        <div id="ec-bulk-bar" class="ec-bulk-bar" style="display:none;margin-top:10px;"></div>
         <div id="ec-list" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;"></div>
         <div id="ec-table-wrap" style="display:none;margin-top:10px;"></div>
       </div>
@@ -4217,12 +4259,44 @@
       </datalist>
     </div>
     <div class="field" id="m-ec-organe-wrap" style="margin-top:8px;">
-      <label for="m-ec-organe">Organe &amp; Emplacement précis (FC-60 à FC-64)</label>
-      <select id="m-ec-organe" class="select"></select>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <label for="m-ec-organe" style="margin:0;">Organe &amp; Emplacement précis (FC-60 à FC-64)</label>
+        <div id="m-ec-org-tools" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="chip active" data-mec-orgf="ALL" style="padding:2px 7px;font-size:10px;">Tous</button>
+          <button type="button" class="chip" data-mec-orgf="AU" style="padding:2px 7px;font-size:10px;">Arrêt d'urgence</button>
+          <button type="button" class="chip" data-mec-orgf="INTERR" style="padding:2px 7px;font-size:10px;">Interrupteur</button>
+          <span id="m-ec-org-count" class="badge" style="background:#eef2ff;color:#4338ca;font-size:10.5px;">0 sélectionné</span>
+        </div>
+      </div>
+      <select id="m-ec-organe" class="select" style="margin-top:5px;"></select>
+      <div id="m-ec-organes-multi" class="multi-org-box"></div>
     </div>
-    <div class="grid-2" id="m-ec-palan-wrap" style="margin-top:8px;display:none;">
-      <div class="field"><label for="m-ec-palan-equip">Palan concerné</label><select id="m-ec-palan-equip" class="select"></select></div>
-      <div class="field"><label for="m-ec-palan-crit">Élément défectueux (FC-70)</label><select id="m-ec-palan-crit" class="select"></select></div>
+    <div id="m-ec-palan-wrap" style="margin-top:8px;display:none;">
+      <div class="grid-2">
+        <div class="field"><label for="m-ec-palan-equip">Palan concerné</label><select id="m-ec-palan-equip" class="select"></select></div>
+        <div class="field"><label for="m-ec-palan-crit">Élément défectueux (FC-70)</label><select id="m-ec-palan-crit" class="select"></select></div>
+      </div>
+      <div id="m-ec-palan-multi" class="multi-org-box"></div>
+    </div>
+    <div id="m-ec-extra-wrap" style="margin-top:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:11.5px;font-weight:700;color:var(--muted);">Autres critères / organes sur la même machine</span>
+        <button type="button" class="btn btn-xs btn-outline" id="btn-m-ec-add-extra">+ Ajouter autre critère / organe</button>
+      </div>
+      <div id="m-ec-extra-list"></div>
+    </div>
+    <div id="m-ec-multi-options" class="multi-options-box" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <strong id="m-ec-multi-summary" style="font-size:12.5px;color:#312e81;">0 critères sélectionnés</strong>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#1e1b4b;cursor:pointer;margin:0;text-transform:none;">
+          <input type="checkbox" id="m-ec-group-fo02" checked> Regrouper dans 1 seule Fiche FO-02
+        </label>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <button type="button" class="chip active" data-mec-bonmode="SHARED">Même Bon pour tous</button>
+        <button type="button" class="chip" data-mec-bonmode="SEPARATE">Bon séparé par critère</button>
+      </div>
+      <div id="m-ec-perbon-list" style="display:none;flex-direction:column;gap:5px;"></div>
     </div>
     <div class="field" style="margin-top:8px;">
       <label>Modèle rapide (Risque &rarr; Cause &rarr; Action)</label>
@@ -7141,7 +7215,7 @@
       if (ne && ee) {
         if (ee === ne || (ee.length > 6 && ne.length > 6 && (ee.includes(ne) || ne.includes(ee)))) return true;
       }
-      if (nc && normEmp(e.critCat || '') === nc && ne && ee && (ee.slice(0, 12) === ne.slice(0, 12))) return true;
+      // Exact or containment match already checked above; avoid false-positive prefix collisions (e.g. côté gauche vs côté droit)
       return false;
     }) || null;
   }
@@ -7391,7 +7465,15 @@
         ${inlineOrgHtml}
       </div>`;
     });
-    wrap.innerHTML = html;
+    const defCrits = z.criteria.filter(c => !isCritNA(c) && (state.tScores[c.id] ?? c.max) < c.max);
+    const tBulkHtml = defCrits.length >= 2 ? `
+      <div class="bulk-act-bar" id="t-bulk-bar">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:12.5px;color:#1e3a8a;">⚡ ${defCrits.length} critères non conformes sur ${escXml(state.tMachine)}</strong>
+          <button type="button" class="btn btn-xs btn-primary" id="btn-t-group-modal">Signaler / Grouper en 1 FO-02 &rarr;</button>
+        </div>
+      </div>` : '';
+    wrap.innerHTML = tBulkHtml + html;
     updateTourneeScore();
   }
 
@@ -7418,6 +7500,28 @@
   });
 
   document.getElementById('t-criteria-container').addEventListener('click', e => {
+    const tGrpBtn = e.target.closest('#btn-t-group-modal');
+    if (tGrpBtn) {
+      const z = ZONES_TOURNEE.find(x =>x.id === state.tZoneId);
+      const defCrits = z.criteria.filter(c => !isCritNA(c) && (state.tScores[c.id] ?? c.max) < c.max);
+      const extras = defCrits.map(c => ({
+        critCat: matchCritCat(c.label),
+        emplacement: c.label,
+        desc: c.label + ' non conforme (' + state.tMachine + ')',
+        cause: 'Écart détecté lors de la tournée SST : ' + c.label,
+        action: 'Remise en conformité : ' + c.label,
+        bon: ''
+      }));
+      openEcartModal({
+        date: document.getElementById('t-date')?.value || TODAY,
+        shift: document.getElementById('t-poste')?.value || '06h → 14h',
+        zone: z.name,
+        machine: state.tMachine,
+        critCat: extras[0]?.critCat || 'Organes de sécurité',
+        prefillExtras: extras
+      });
+      return;
+    }
     const gotoXl = e.target.closest('button[data-goto-xl]');
     if (gotoXl) {
       const m = gotoXl.dataset.gotoXl;
@@ -8847,7 +8951,30 @@
         ${boxHtml}
       </div>`;
     }).join('');
-    document.getElementById('o-list').innerHTML = html;
+    const defIndices = z.items.map((rawIt, idx) => {
+      const lbl = critItemLabel(rawIt);
+      const maxPts = critItemMax(rawIt);
+      const v = state.oScores[idx];
+      const isDef = (typeof v === 'number' && v < maxPts);
+      const dup = isDef ? findDuplicateEcart(state.oMachine, lbl) : null;
+      return (isDef && !dup) ? idx : -1;
+    }).filter(i => i >= 0);
+    const bulkOrgBar = defIndices.length >= 2 ? `
+      <div class="bulk-act-bar" id="o-bulk-bar">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:12.5px;color:#1e3a8a;">⚡ ${defIndices.length} organes défectueux sur ${escXml(state.oMachine)}</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;cursor:pointer;margin:0;text-transform:none;"><input type="radio" name="o-bon-mode" value="SHARED" checked> Même Bon</label>
+            <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;cursor:pointer;margin:0;text-transform:none;"><input type="radio" name="o-bon-mode" value="SEPARATE"> Bons séparés (ci-dessous)</label>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <input type="text" class="input" id="o-bulk-bon" placeholder="N° Bon commun (si Même Bon)" style="width:190px;padding:6px 8px;font-size:12px;">
+          <button type="button" class="btn btn-xs btn-green" data-o-bulk-save="0">Enregistrer tout (${defIndices.length})</button>
+          <button type="button" class="btn btn-xs btn-primary" data-o-bulk-save="1">Enregistrer + 1 FO-02 groupée</button>
+        </div>
+      </div>` : '';
+    document.getElementById('o-list').innerHTML = bulkOrgBar + html;
     const pct = tot >0 ? +(ok * 100 / tot).toFixed(2) : 0;
     document.getElementById('o-val').textContent = ok;
     document.getElementById('o-max').textContent = tot;
@@ -8867,6 +8994,52 @@
     }
     const dis = e.target.closest('button[data-o-dismiss]');
     if (dis) { state.dismissedOrgIdx = Number(dis.dataset.oDismiss); renderOrganesList(); return; }
+    const bulkSaveB = e.target.closest('button[data-o-bulk-save]');
+    if (bulkSaveB) {
+      const openFo = bulkSaveB.dataset.oBulkSave === '1';
+      const z = ORGANES_ZONES.find(x =>x.id === state.oZoneId);
+      const dt = document.getElementById('o-date').value || TODAY;
+      const mode = document.querySelector('input[name="o-bon-mode"]:checked')?.value || 'SHARED';
+      const sharedBon = (document.getElementById('o-bulk-bon')?.value || '').trim();
+      const created = [];
+      z.items.forEach((rawIt, idx) => {
+        const lbl = critItemLabel(rawIt) || 'Organe de sécurité';
+        const maxPts = critItemMax(rawIt);
+        const v = state.oScores[idx];
+        if (!(typeof v === 'number' && v < maxPts)) return;
+        if (findDuplicateEcart(state.oMachine, lbl)) return;
+        const desc = (document.getElementById('o-ec-desc-' + idx)?.value || '').trim() || (lbl + ' en panne');
+        const act = (document.getElementById('o-ec-act-' + idx)?.value || '').trim() || ('Réparation : ' + lbl);
+        const rowBon = (document.getElementById('o-ec-bon-' + idx)?.value || '').trim();
+        const bon = mode === 'SHARED' ? sharedBon : rowBon;
+        const stat = document.getElementById('o-ec-stat-' + idx)?.value || (bon ? 'Bon en cours' : 'Planifié');
+        const isInterr = lbl.toLowerCase().includes('interrupteur');
+        const rec = {
+          id: 'ec_' + Date.now() + '_' + idx,
+          date: dt, shift: '06h → 14h', posteType: 'Jour',
+          zone: z.name, machine: state.oMachine, critCat: 'Organes de sécurité',
+          organe: isInterr ? 'Interrupteur de sécurité' : "Arrêt d'urgence",
+          emplacement: lbl, canal: formatCanalTech(state.oMachine),
+          desc, risque: "Exposition de l'opérateur à un risque d'accident grave (" + lbl + ').',
+          cause: 'Défaillance / dégradation : ' + lbl, action: act, resp: getAgentTechniqueForMachine(state.oMachine),
+          bon, statut: bon ? 'Bon en cours' : stat, dateReal: stat === 'Réalisé' ? TODAY : '',
+          fo02Date: openFo ? dt : ''
+        };
+        db.ecarts.unshift(rec);
+        created.push(rec);
+      });
+      if (!created.length) { showToast('Aucun nouvel organe défectueux à enregistrer'); return; }
+      let enq = null;
+      if (openFo) enq = ensureGroupedEnqueteForEcarts(created, { date: dt, shift: '06h → 14h' });
+      saveDB(); updateEcartBadge(); renderEcarts(); renderDashboard(); renderHistory(); renderDossierFo02(); renderHome();
+      renderOrganesList();
+      showToast(`${created.length} organes enregistrés` + (enq ? ' + 1 Fiche FO-02 groupée' : ''));
+      if (enq) {
+        const numMap = getFo02NumberMap();
+        openFo02PreviewModal(enq, numMap[enq.id] || '');
+      }
+      return;
+    }
     const saveB = e.target.closest('button[data-o-save-ec]');
     const fo02B = e.target.closest('button[data-o-fo02]');
     if (saveB || fo02B) {
@@ -8883,7 +9056,7 @@
       const rec = {
         id: 'ec_' + Date.now(), date: dt, shift: '06h → 14h', posteType: 'Jour',
         zone: z.name, machine: state.oMachine, critCat: 'Organes de sécurité',
-        organe: orgName, emplacement: lbl, canal: formatCanalTech(rec.machine),
+        organe: orgName, emplacement: lbl, canal: formatCanalTech(state.oMachine),
         desc, risque: "Exposition de l'opérateur à un risque d'accident grave (" + lbl + ').',
         cause: 'Défaillance / dégradation : ' + lbl, action: act, resp: 'À affecter (Maintenance)',
         bon, statut: bon ? 'Bon en cours' : stat, dateReal: stat === 'Réalisé' ? TODAY : '',
@@ -10407,6 +10580,140 @@
     populateModalOrganes();
   }
 
+  let mEcOrgFilter = 'ALL';
+  let mEcBonMode = 'SHARED';
+  let mEcCheckedOrganes = new Set();
+  let mEcCheckedPalans = new Set();
+  let mEcPerItemBons = {};
+  let mEcExtras = [];
+
+  function getModalSelectedItems(excludeSingleInEdit) {
+    const critVal = document.getElementById('m-ec-crit')?.value || 'Organes de sécurité';
+    const machVal = document.getElementById('m-ec-machine')?.value || 'Machine';
+    const items = [];
+    if (critVal === 'Organes de sécurité') {
+      const checked = Array.from(mEcCheckedOrganes);
+      const single = excludeSingleInEdit ? '' : (document.getElementById('m-ec-organe')?.value || '');
+      const list = checked.length ? checked : (single ? [single] : []);
+      list.forEach(org => {
+        const isInterr = org.toLowerCase().includes('interrupteur');
+        items.push({
+          key: 'org:' + org,
+          critCat: 'Organes de sécurité',
+          organe: isInterr ? 'Interrupteur de sécurité' : "Arrêt d'urgence",
+          emplacement: org,
+          desc: org + ' défectueux (' + machVal + ')',
+          risque: "Exposition de l'opérateur à un risque d'accident grave (" + org + ").",
+          cause: "Défaillance / dégradation : " + org,
+          action: "Réparation / remise en état : " + org
+        });
+      });
+    } else if (critVal === 'Palan / Levage') {
+      const pe = document.getElementById('m-ec-palan-equip')?.value || 'Palan';
+      const checked = Array.from(mEcCheckedPalans);
+      const single = excludeSingleInEdit ? '' : (document.getElementById('m-ec-palan-crit')?.value || '');
+      const list = checked.length ? checked : (single ? [single] : []);
+      list.forEach(pc => {
+        items.push({
+          key: 'pal:' + pc,
+          critCat: 'Palan / Levage',
+          organe: 'Palan (' + pe + ')',
+          emplacement: pc,
+          desc: pc + ' (' + pe + ')',
+          risque: 'Risque de chute de charge / accident grave (' + pe + ').',
+          cause: 'Défaillance Palan ' + pe + ' : ' + pc,
+          action: 'Réparation / remise en état (' + pe + ') : ' + pc
+        });
+      });
+    }
+    mEcExtras.forEach((ex, idx) => {
+      if (!ex.emplacement && !ex.desc) return;
+      items.push({
+        key: 'ext:' + idx,
+        critCat: ex.critCat || critVal,
+        organe: ex.organe || ex.critCat || critVal,
+        emplacement: ex.emplacement || '',
+        desc: ex.desc || ((ex.emplacement || ex.critCat) + ' (' + machVal + ')'),
+        risque: ex.risque || "Exposition opérateur à un risque SST (" + (ex.emplacement || ex.critCat) + ").",
+        cause: ex.cause || ('Anomalie : ' + (ex.emplacement || ex.critCat)),
+        action: ex.action || ('Remise en conformité : ' + (ex.emplacement || ex.critCat))
+      });
+    });
+    return items;
+  }
+
+  function renderModalExtras() {
+    const box = document.getElementById('m-ec-extra-list');
+    if (!box) return;
+    if (!mEcExtras.length) { box.innerHTML = ''; return; }
+    const cats = ['Organes de sécurité', 'Palan / Levage', 'Parties tournantes', 'Armoires électriques', 'Fuites / Propreté', 'Traçage / 5S', 'Incendie', 'EPI'];
+    box.innerHTML = mEcExtras.map((ex, i) => `
+      <div class="extra-crit-row">
+        <select class="select" data-ext-cat="${i}" style="padding:5px 7px;font-size:11.5px;">
+          ${cats.map(c => `<option value="${escXml(c)}" ${ex.critCat === c ? 'selected' : ''}>${escXml(c)}</option>`).join('')}
+        </select>
+        <input type="text" class="input" data-ext-emp="${i}" value="${escXml(ex.emplacement || '')}" placeholder="Organe / Emplacement / Détail..." style="padding:5px 7px;font-size:11.5px;">
+        <button type="button" class="btn btn-xs btn-outline" style="color:#dc2626;border-color:#fecaca;" data-ext-del="${i}">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function updateModalMultiUI() {
+    const isEdit = Boolean(editingEcartId);
+    const orgMulti = document.getElementById('m-ec-organes-multi');
+    const orgTools = document.getElementById('m-ec-org-tools');
+    const palMulti = document.getElementById('m-ec-palan-multi');
+    const extraWrap = document.getElementById('m-ec-extra-wrap');
+    const multiOpts = document.getElementById('m-ec-multi-options');
+    const cntEl = document.getElementById('m-ec-org-count');
+    if (orgMulti) orgMulti.style.display = 'flex';
+    if (orgTools) orgTools.style.display = 'flex';
+    if (palMulti) palMulti.style.display = 'flex';
+    if (extraWrap) extraWrap.style.display = 'block';
+    if (cntEl) cntEl.textContent = mEcCheckedOrganes.size + ' sélectionné' + (mEcCheckedOrganes.size > 1 ? 's' : '');
+    const sel = getModalSelectedItems(isEdit);
+    const showMulti = isEdit ? sel.length >= 1 : sel.length >= 2;
+    const mach = document.getElementById('m-ec-machine')?.value || 'Machine';
+    if (multiOpts) multiOpts.style.display = showMulti ? 'block' : 'none';
+    const sumEl = document.getElementById('m-ec-multi-summary');
+    if (sumEl) {
+      sumEl.textContent = isEdit
+        ? `Écart actuel + ${sel.length} critère(s) ajouté(s) sur ${mach}`
+        : `${sel.length} critères / organes sélectionnés sur ${mach}`;
+    }
+    const perBox = document.getElementById('m-ec-perbon-list');
+    const bonInp = document.getElementById('m-ec-bon');
+    if (perBox) {
+      perBox.style.display = (showMulti && mEcBonMode === 'SEPARATE') ? 'flex' : 'none';
+      if (showMulti && mEcBonMode === 'SEPARATE') {
+        const curEc = isEdit ? (db.ecarts || []).find(x => x.id === editingEcartId) : null;
+        const curRow = curEc ? [{ key: '__current__', label: (curEc.emplacement || curEc.organe || curEc.desc) + ' (Actuel)' }] : [];
+        const allRows = curRow.concat(sel.map(it => ({ key: it.key, label: it.emplacement || it.desc })));
+        perBox.innerHTML = allRows.map(r => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;padding:5px 8px;border-radius:8px;border:1px solid #c7d2fe;">
+            <span style="font-size:11.5px;font-weight:700;color:#1e293b;flex:1;">${escXml(r.label)}</span>
+            <input type="text" class="input multi-org-bon" data-perbon-key="${escXml(r.key)}" value="${escXml(r.key === '__current__' ? (mEcPerItemBons['__current__'] ?? (bonInp?.value || '')) : (mEcPerItemBons[r.key] || ''))}" placeholder="N° Bon (ou vide)">
+          </div>
+        `).join('');
+      }
+    }
+    if (bonInp) {
+      bonInp.disabled = (showMulti && mEcBonMode === 'SEPARATE');
+      bonInp.placeholder = bonInp.disabled ? 'Saisi par critère ci-dessous' : 'Ex: 1039350';
+    }
+    if (!isEdit && sel.length >= 2) {
+      const dEl = document.getElementById('m-ec-desc');
+      const rEl = document.getElementById('m-ec-risque');
+      const cEl = document.getElementById('m-ec-cause');
+      const aEl = document.getElementById('m-ec-action');
+      const labels = sel.map(it => it.emplacement || it.critCat).filter(Boolean);
+      if (dEl) dEl.value = `Exposition opérateur (${mach}) : ${labels.join(', ')}`;
+      if (rEl) rEl.value = `Exposition de l'opérateur à un risque d'accident grave (${labels.join(', ')}).`;
+      if (cEl) cEl.value = sel.map(it => it.cause).join(' ; ');
+      if (aEl) aEl.value = `Réparation / remise en état : ${labels.join(', ')}`;
+    }
+  }
+
   function populateModalOrganes() {
     const zName = document.getElementById('m-ec-zone').value;
     const mach = document.getElementById('m-ec-machine').value;
@@ -10415,17 +10722,101 @@
     const palWrap = document.getElementById('m-ec-palan-wrap');
     const oSel = document.getElementById('m-ec-organe');
     const items = getOrganesItemsForMachine(zName, mach, 'ALL');
+    const filtered = getOrganesItemsForMachine(zName, mach, mEcOrgFilter);
     oSel.innerHTML = `<option value="">-- Choisir l'organe / emplacement (${escXml(mach)}) --</option>` +
       items.map(it => `<option value="${escXml(it)}">${escXml(it)}</option>`).join('');
     wrap.style.display = (crit === 'Organes de sécurité') ? 'block' : 'none';
+    const oMulti = document.getElementById('m-ec-organes-multi');
+    if (oMulti) {
+      oMulti.innerHTML = filtered.map(it => `
+        <div class="multi-org-item">
+          <label><input type="checkbox" data-mec-orgchk="${escXml(it)}" ${mEcCheckedOrganes.has(it) ? 'checked' : ''}> <span>${escXml(it)}</span></label>
+        </div>
+      `).join('') || '<div style="font-size:11.5px;color:var(--muted);padding:6px;">Aucun organe pour ce filtre.</div>';
+    }
     if (palWrap) {
-      palWrap.style.display = (crit === 'Palan / Levage') ? 'grid' : 'none';
+      palWrap.style.display = (crit === 'Palan / Levage') ? 'block' : 'none';
       const peSel = document.getElementById('m-ec-palan-equip');
       const pcSel = document.getElementById('m-ec-palan-crit');
       if (peSel && !peSel.options.length) peSel.innerHTML = PALANS_EQUIP.map(p => `<option value="${escXml(p)}">${escXml(p)}</option>`).join('');
       if (pcSel && !pcSel.options.length) pcSel.innerHTML = `<option value="">-- Défaut Palan (FC-70) --</option>` + PALANS_EMPLACEMENTS.map(c => `<option value="${escXml(c)}">${escXml(c)}</option>`).join('');
+      const pMulti = document.getElementById('m-ec-palan-multi');
+      if (pMulti) {
+        pMulti.innerHTML = PALANS_EMPLACEMENTS.map(pc => `
+          <div class="multi-org-item">
+            <label><input type="checkbox" data-mec-palchk="${escXml(pc)}" ${mEcCheckedPalans.has(pc) ? 'checked' : ''}> <span>${escXml(pc)}</span></label>
+          </div>
+        `).join('');
+      }
     }
+    updateModalMultiUI();
   }
+
+  document.getElementById('m-ec-org-tools')?.addEventListener('click', e => {
+    const fBtn = e.target.closest('button[data-mec-orgf]');
+    if (!fBtn) return;
+    mEcOrgFilter = fBtn.dataset.mecOrgf;
+    document.querySelectorAll('#m-ec-org-tools button[data-mec-orgf]').forEach(b => b.classList.toggle('active', b === fBtn));
+    populateModalOrganes();
+  });
+  document.getElementById('m-ec-organes-multi')?.addEventListener('change', e => {
+    const chk = e.target.closest('input[data-mec-orgchk]');
+    if (!chk) return;
+    const val = chk.dataset.mecOrgchk;
+    if (chk.checked) mEcCheckedOrganes.add(val); else mEcCheckedOrganes.delete(val);
+    if (mEcCheckedOrganes.size === 1) {
+      const only = Array.from(mEcCheckedOrganes)[0];
+      const oSel = document.getElementById('m-ec-organe');
+      if (oSel) { oSel.value = only; oSel.dispatchEvent(new Event('change')); }
+    }
+    updateModalMultiUI();
+  });
+  document.getElementById('m-ec-palan-multi')?.addEventListener('change', e => {
+    const chk = e.target.closest('input[data-mec-palchk]');
+    if (!chk) return;
+    const val = chk.dataset.mecPalchk;
+    if (chk.checked) mEcCheckedPalans.add(val); else mEcCheckedPalans.delete(val);
+    updateModalMultiUI();
+  });
+  document.getElementById('btn-m-ec-add-extra')?.addEventListener('click', () => {
+    mEcExtras.push({ critCat: document.getElementById('m-ec-crit')?.value || 'Organes de sécurité', emplacement: '' });
+    renderModalExtras();
+    updateModalMultiUI();
+  });
+  document.getElementById('m-ec-extra-list')?.addEventListener('input', e => {
+    const emp = e.target.closest('[data-ext-emp]');
+    if (emp) {
+      const i = Number(emp.dataset.extEmp);
+      if (mEcExtras[i]) mEcExtras[i].emplacement = emp.value;
+      updateModalMultiUI();
+    }
+  });
+  document.getElementById('m-ec-extra-list')?.addEventListener('change', e => {
+    const cat = e.target.closest('[data-ext-cat]');
+    if (cat) {
+      const i = Number(cat.dataset.extCat);
+      if (mEcExtras[i]) mEcExtras[i].critCat = cat.value;
+      updateModalMultiUI();
+    }
+  });
+  document.getElementById('m-ec-extra-list')?.addEventListener('click', e => {
+    const del = e.target.closest('[data-ext-del]');
+    if (!del) return;
+    mEcExtras.splice(Number(del.dataset.extDel), 1);
+    renderModalExtras();
+    updateModalMultiUI();
+  });
+  document.getElementById('m-ec-multi-options')?.addEventListener('click', e => {
+    const bm = e.target.closest('button[data-mec-bonmode]');
+    if (!bm) return;
+    mEcBonMode = bm.dataset.mecBonmode;
+    document.querySelectorAll('#m-ec-multi-options button[data-mec-bonmode]').forEach(b => b.classList.toggle('active', b === bm));
+    updateModalMultiUI();
+  });
+  document.getElementById('m-ec-perbon-list')?.addEventListener('input', e => {
+    const inp = e.target.closest('input[data-perbon-key]');
+    if (inp) mEcPerItemBons[inp.dataset.perbonKey] = inp.value.trim();
+  });
   document.getElementById('m-ec-palan-crit').addEventListener('change', e => {
     const val = e.target.value;
     if (!val) return;
@@ -10514,6 +10905,15 @@
   function openEcartModal(prefill) {
     const p = prefill || {};
     editingEcartId = p.editId || '';
+    mEcOrgFilter = 'ALL';
+    mEcBonMode = 'SHARED';
+    mEcCheckedOrganes = new Set();
+    mEcCheckedPalans = new Set();
+    mEcPerItemBons = {};
+    mEcExtras = Array.isArray(p.prefillExtras) ? p.prefillExtras.map(x => ({ ...x })) : [];
+    document.querySelectorAll('#m-ec-org-tools button[data-mec-orgf]').forEach(b => b.classList.toggle('active', b.dataset.mecOrgf === 'ALL'));
+    document.querySelectorAll('#m-ec-multi-options button[data-mec-bonmode]').forEach(b => b.classList.toggle('active', b.dataset.mecBonmode === 'SHARED'));
+    renderModalExtras();
     const existing = editingEcartId ? (db.ecarts || []).find(x =>x.id === editingEcartId) : null;
     const src = existing || p;
 
@@ -10635,7 +11035,11 @@
       targetEc.risque = risqueVal;
       targetEc.cause = causeVal;
       targetEc.action = actionVal;
-      targetEc.bon = bon;
+      const addedItems = getModalSelectedItems(true);
+      const curBon = (addedItems.length && mEcBonMode === 'SEPARATE' && mEcPerItemBons['__current__'] !== undefined)
+        ? String(mEcPerItemBons['__current__']).trim()
+        : bon;
+      targetEc.bon = curBon;
       targetEc.statut = stVal;
       targetEc.dateReal = stVal === 'Réalisé' ? (drVal || targetEc.dateReal || TODAY) : '';
 
@@ -10645,7 +11049,7 @@
       if (mEcPhotos.apres) targetEc.photoApres = mEcPhotos.apres;
       if (mEcPhotos.apres2) targetEc.photoApres2 = mEcPhotos.apres2;
       const hasAnyPh = Boolean(mEcPhotos.avant || mEcPhotos.avant2 || mEcPhotos.apres || mEcPhotos.apres2);
-      const enq = hasAnyPh ? ensureLinkedEnqueteForEcart(targetEc) : findLinkedEnqueteForEcart(targetEc);
+      let enq = hasAnyPh ? ensureLinkedEnqueteForEcart(targetEc) : findLinkedEnqueteForEcart(targetEc);
       if (enq) {
         enq.photoAvant = mEcPhotos.avant || '';
         enq.photoAvant2 = mEcPhotos.avant2 || '';
@@ -10655,13 +11059,79 @@
         if (enq.photoApres && !enq.photoApresDate) enq.photoApresDate = targetEc.dateReal || TODAY;
         syncLinkedEnqueteFromEcart(targetEc);
       }
+
+      const addedRecs = [];
+      if (addedItems.length) {
+        const groupFo02 = Boolean(document.getElementById('m-ec-group-fo02')?.checked) || openFo02After;
+        const iderEdit = typeof computeIderState === 'function' ? computeIderState() : { g:4, f:4, m:3, rb:16, rn:5.3, prio:3, legal:false, evType:'NC', arret:0 };
+        addedItems.forEach((it, idx) => {
+          if (findDuplicateEcart(machVal, it.emplacement || it.desc, it.critCat)) return;
+          const itemBon = mEcBonMode === 'SEPARATE' ? (mEcPerItemBons[it.key] || '').trim() : curBon;
+          const itemCanal = (it.critCat === 'Parties tournantes' || it.critCat === 'Traçage / 5S') ? 'Agent 5S' : canal;
+          const rec = {
+            id: 'ec_' + Date.now() + '_add_' + idx,
+            date: dateVal,
+            shift: shiftVal,
+            posteType,
+            zone: targetEc.zone,
+            machine: machVal,
+            critCat: it.critCat,
+            organe: it.organe,
+            emplacement: it.emplacement,
+            gravite: gravVal,
+            nature: natVal,
+            remarqueTerrain: remVal,
+            evType: iderEdit.evType,
+            iderG: iderEdit.g, iderF: iderEdit.f, iderM: iderEdit.m,
+            iderRB: iderEdit.rb, iderRN: iderEdit.rn, iderPrio: iderEdit.prio,
+            exigenceLegale: iderEdit.legal, joursArret: iderEdit.arret,
+            canal: itemCanal,
+            desc: it.desc,
+            risque: it.risque,
+            cause: it.cause,
+            action: it.action,
+            resp: isTechCanal(itemCanal) ? getAgentTechniqueForMachine(machVal) : 'À affecter (5S / Chaudronnerie)',
+            bon: itemBon,
+            statut: itemBon ? 'Bon en cours' : (posteType === 'Nuit' ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)'),
+            dateReal: '',
+            fo02Date: groupFo02 ? (enq?.date || dateVal) : ''
+          };
+          db.ecarts.unshift(rec);
+          addedRecs.push(rec);
+        });
+        if (groupFo02 && addedRecs.length) {
+          if (enq) {
+            if (!Array.isArray(enq.ecartIds)) enq.ecartIds = [targetEc.id];
+            if (!enq.ecartIds.includes(targetEc.id)) enq.ecartIds.push(targetEc.id);
+            if (!Array.isArray(enq.actions)) enq.actions = [];
+            addedRecs.forEach(r => {
+              enq.ecartIds.push(r.id);
+              r.enqueteId = enq.id;
+              r.fo02Date = enq.date;
+              enq.causes = (enq.causes ? enq.causes + '\n' : '') + '- ' + (r.cause || r.desc);
+              enq.actions.push({
+                ecartId: r.id,
+                action: r.action,
+                resp: r.resp,
+                bon: r.bon || '',
+                datePrevue: r.date || TODAY,
+                dateReal: ''
+              });
+            });
+            enq.bon = collectEnqueteBons(enq);
+          } else {
+            enq = ensureGroupedEnqueteForEcarts([targetEc, ...addedRecs], { date: dateVal, shift: shiftVal });
+          }
+        }
+      }
+
       saveDB();
       editingEcartId = '';
       document.getElementById('ecart-modal').classList.remove('open');
       renderEcarts(); renderRealises(); renderAmeliorations(); renderPreuves(); renderDossierFo02(); renderHome();
-      showToast('Modifications enregistrées !');
+      showToast(addedRecs.length ? `Modifications enregistrées + ${addedRecs.length} critère(s) ajouté(s)` : 'Modifications enregistrées !');
       if (openFo02After) {
-        const linked = ensureLinkedEnqueteForEcart(targetEc);
+        const linked = enq || ensureLinkedEnqueteForEcart(targetEc);
         const numMap = getFo02NumberMap();
         openFo02PreviewModal(linked, numMap[linked.id] || '');
       }
@@ -10669,8 +11139,85 @@
     }
 
     const cleanZone = cleanZoneLabel(zoneVal, machVal);
+    const multiItems = getModalSelectedItems();
+    const iderResNew = typeof computeIderState === 'function' ? computeIderState() : { g:4, f:4, m:3, rb:16, rn:5.3, prio:3, legal:false, evType:'NC', arret:0 };
+
+    if (multiItems.length >= 2) {
+      const groupFo02 = Boolean(document.getElementById('m-ec-group-fo02')?.checked) || openFo02After;
+      const createdRecs = [];
+      let skippedDup = 0;
+      multiItems.forEach((it, idx) => {
+        if (!window._forceDupEcartOnce && findDuplicateEcart(machVal, it.emplacement || it.desc, it.critCat)) {
+          skippedDup++;
+          return;
+        }
+        const itemBon = mEcBonMode === 'SEPARATE' ? (mEcPerItemBons[it.key] || '').trim() : bon;
+        const itemCanal = (it.critCat === 'Parties tournantes' || it.critCat === 'Traçage / 5S') ? 'Agent 5S' : canal;
+        const rec = {
+          id: 'ec_' + Date.now() + '_' + idx,
+          date: dateVal,
+          shift: shiftVal,
+          posteType,
+          zone: cleanZone,
+          machine: machVal,
+          critCat: it.critCat,
+          organe: it.organe,
+          emplacement: it.emplacement,
+          gravite: gravVal,
+          nature: natVal,
+          remarqueTerrain: remVal,
+          evType: iderResNew.evType,
+          iderG: iderResNew.g, iderF: iderResNew.f, iderM: iderResNew.m,
+          iderRB: iderResNew.rb, iderRN: iderResNew.rn, iderPrio: iderResNew.prio,
+          exigenceLegale: iderResNew.legal, joursArret: iderResNew.arret,
+          canal: itemCanal,
+          desc: it.desc,
+          risque: it.risque,
+          cause: it.cause,
+          action: it.action,
+          resp: isTechCanal(itemCanal) ? getAgentTechniqueForMachine(machVal) : 'À affecter (5S / Chaudronnerie)',
+          bon: itemBon,
+          statut: itemBon ? 'Bon en cours' : (posteType === 'Nuit' ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)'),
+          dateReal: '',
+          fo02Date: groupFo02 ? dateVal : ''
+        };
+        db.ecarts.unshift(rec);
+        createdRecs.push(rec);
+      });
+      window._forceDupEcartOnce = false;
+      if (!createdRecs.length) {
+        showToast(skippedDup ? `Doublon(s) déjà ouvert(s) sur ${machVal}` : 'Aucun élément sélectionné');
+        return;
+      }
+      let groupedEnq = null;
+      if (groupFo02) {
+        groupedEnq = ensureGroupedEnqueteForEcarts(createdRecs, { date: dateVal, shift: shiftVal, desc: descVal });
+        if (mEcPhotos.avant || mEcPhotos.avant2 || mEcPhotos.apres || mEcPhotos.apres2) {
+          groupedEnq.photoAvant = mEcPhotos.avant || '';
+          groupedEnq.photoAvant2 = mEcPhotos.avant2 || '';
+          groupedEnq.photoApres = mEcPhotos.apres || '';
+          groupedEnq.photoApres2 = mEcPhotos.apres2 || '';
+          if (groupedEnq.photoAvant) groupedEnq.photoAvantDate = dateVal;
+          if (groupedEnq.photoApres) groupedEnq.photoApresDate = TODAY;
+        }
+      }
+      saveDB();
+      document.getElementById('ecart-modal').classList.remove('open');
+      renderEcarts(); renderRealises(); renderPreuves(); renderDossierFo02(); renderHome();
+      if (state.tab === 'tournee') renderTourneeCriteria();
+      showToast(`${createdRecs.length} écarts enregistrés` + (groupedEnq ? ' + 1 Fiche FO-02 groupée' : '') + (skippedDup ? ` (${skippedDup} doublon ignoré)` : ''));
+      if (openFo02After && groupedEnq) {
+        const numMap = getFo02NumberMap();
+        openFo02PreviewModal(groupedEnq, numMap[groupedEnq.id] || '');
+      }
+      return;
+    }
+
+    const singleIt = multiItems[0] || null;
+    const finalOrg = singleIt ? singleIt.organe : (orgInput ? (orgInput.toLowerCase().includes('interrupteur') ? 'Interrupteur de sécurité' : "Arrêt d'urgence") : critVal);
+    const finalEmp = singleIt ? singleIt.emplacement : (empInput || orgInput);
     if (!window._forceDupEcartOnce) {
-      const dupEc = findDuplicateEcart(machVal, orgInput || descVal, critVal);
+      const dupEc = findDuplicateEcart(machVal, finalEmp || descVal, critVal);
       if (dupEc) {
         appConfirm(`Attention : Un écart similaire existe déjà sur ${machVal} (${dupEc.critCat || ''} — ${dupEc.statut}${dupEc.bon ? ' • Bon ' + dupEc.bon : ''}).\n\nVoulez-vous ouvrir l'écart existant pour le modifier ?`, () => {
           document.getElementById('ecart-modal').classList.remove('open');
@@ -10689,58 +11236,47 @@
       zone: cleanZone,
       machine: machVal,
       critCat: critVal,
-      organe: orgInput ? (orgInput.toLowerCase().includes('interrupteur') ? 'Interrupteur de sécurité' : "Arrêt d'urgence") : critVal,
-      emplacement: orgInput,
+      organe: finalOrg,
+      emplacement: finalEmp,
       gravite: gravVal,
       nature: natVal,
       remarqueTerrain: remVal,
-      evType: (document.getElementById('m-ec-evtype')?.value || 'NC'),
-      iderG: Number(document.getElementById('m-ec-ider-g')?.value || 4),
-      iderF: Number(document.getElementById('m-ec-ider-f')?.value || 4),
-      iderM: Number(document.getElementById('m-ec-ider-m')?.value || 3),
-      iderRB: (typeof computeIderState === 'function' ? computeIderState().rb : 16),
-      iderRN: (typeof computeIderState === 'function' ? computeIderState().rn : 5.3),
-      iderPrio: (typeof computeIderState === 'function' ? computeIderState().prio : 3),
-      exigenceLegale: !!document.getElementById('m-ec-legal')?.checked,
-      joursArret: Number(document.getElementById('m-ec-arret-js')?.value || 0),
+      evType: iderResNew.evType,
+      iderG: iderResNew.g, iderF: iderResNew.f, iderM: iderResNew.m,
+      iderRB: iderResNew.rb, iderRN: iderResNew.rn, iderPrio: iderResNew.prio,
+      exigenceLegale: iderResNew.legal, joursArret: iderResNew.arret,
       canal,
       desc: descVal,
       risque: risqueVal,
       cause: causeVal,
       action: actionVal,
-      resp: isTechCanal(canal) ? 'À affecter (Maintenance)' : 'À affecter (5S / Chaudronnerie)',
+      resp: isTechCanal(canal) ? getAgentTechniqueForMachine(machVal) : 'À affecter (5S / Chaudronnerie)',
       bon,
       statut: bon ? 'Bon en cours' : (posteType === 'Nuit' ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)'),
       dateReal: '',
       fo02Date: openFo02After ? dateVal : ''
     };
     db.ecarts.unshift(rec);
-    if (mEcPhotos.avant || mEcPhotos.avant2 || mEcPhotos.apres || mEcPhotos.apres2) {
-      const enq = ensureLinkedEnqueteForEcart(rec);
-      enq.photoAvant = mEcPhotos.avant || '';
-      enq.photoAvant2 = mEcPhotos.avant2 || '';
-      enq.photoApres = mEcPhotos.apres || '';
-      enq.photoApres2 = mEcPhotos.apres2 || '';
-      if (enq.photoAvant) enq.photoAvantDate = dateVal;
-      if (enq.photoApres) enq.photoApresDate = TODAY;
+    let createdEnq = null;
+    if (openFo02After || mEcPhotos.avant || mEcPhotos.avant2 || mEcPhotos.apres || mEcPhotos.apres2) {
+      createdEnq = ensureLinkedEnqueteForEcart(rec);
+      if (createdEnq) {
+        createdEnq.photoAvant = mEcPhotos.avant || '';
+        createdEnq.photoAvant2 = mEcPhotos.avant2 || '';
+        createdEnq.photoApres = mEcPhotos.apres || '';
+        createdEnq.photoApres2 = mEcPhotos.apres2 || '';
+        if (createdEnq.photoAvant) createdEnq.photoAvantDate = dateVal;
+        if (createdEnq.photoApres) createdEnq.photoApresDate = TODAY;
+      }
     }
     saveDB();
     document.getElementById('ecart-modal').classList.remove('open');
-    renderEcarts(); renderRealises(); renderPreuves(); renderHome();
+    renderEcarts(); renderRealises(); renderPreuves(); renderDossierFo02(); renderHome();
     if (state.tab === 'tournee') renderTourneeCriteria();
     showToast('Écart enregistré' + (bon ? ' avec Bon N° ' + bon : ' (Attente Bon)'));
-    if (openFo02After) {
-      editingFo02ForEcartId = rec.id;
-      const existEnq = findLinkedEnqueteForEcart(rec);
-      editingEnqueteId = existEnq ? existEnq.id : '';
-      document.getElementById('e-date').value = rec.date;
-      document.getElementById('e-zone').value = formatEcartTitle(rec);
-      document.getElementById('e-desc').value = `${rec.organe} (${rec.emplacement || rec.machine}) : ${rec.desc}`;
-      document.getElementById('e-causes').value = rec.cause || rec.risque;
-      document.getElementById('e-bon').value = rec.bon;
-      const actInp = document.querySelector('#e-actions-tbody input[data-act="action"]');
-      if (actInp) actInp.value = rec.action;
-      goToTab('enquete');
+    if (openFo02After && createdEnq) {
+      const numMap = getFo02NumberMap();
+      openFo02PreviewModal(createdEnq, numMap[createdEnq.id] || '');
     }
   }
   
@@ -10761,7 +11297,32 @@
     renderEcarts();
   });
 
+  const selectedEcartIds = new Set();
+  function renderEcBulkBar() {
+    const bar = document.getElementById('ec-bulk-bar');
+    if (!bar) return;
+    const selList = (db.ecarts || []).filter(x => selectedEcartIds.has(x.id));
+    if (!selList.length) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+    const machines = [...new Set(selList.map(x => x.machine).filter(Boolean))];
+    bar.style.display = 'flex';
+    bar.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong style="font-size:12.5px;color:#1e3a8a;">☑ ${selList.length} écart(s) sélectionné(s) (${escXml(machines.join(', '))})</strong>
+        <button type="button" class="btn btn-xs btn-outline" id="btn-ec-bulk-clear">Tout décocher</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="btn btn-xs btn-primary" id="btn-ec-bulk-fo02">Grouper en 1 FO-02</button>
+        <input type="text" class="input" id="ec-bulk-bon-inp" placeholder="N° Bon commun..." style="width:135px;padding:4px 8px;font-size:12px;">
+        <button type="button" class="btn btn-xs btn-green" id="btn-ec-bulk-bon">1 Bon commun</button>
+        <button type="button" class="btn btn-xs btn-outline" id="btn-ec-bulk-sepbons">Bons séparés</button>
+        <button type="button" class="btn btn-xs btn-outline" style="color:#15803d;border-color:#86efac;" id="btn-ec-bulk-wa">WhatsApp groupé</button>
+      </div>
+      <div id="ec-bulk-sep-wrap" style="display:none;flex-direction:column;gap:5px;padding-top:4px;border-top:1px dashed #93c5fd;"></div>
+    `;
+  }
+
   function renderEcarts() {
+    renderEcBulkBar();
     updateEcartBadge();
     const all = db.ecarts || [];
     const nAtt = all.filter(x =>x.statut.includes('Attente')).length;
@@ -10829,10 +11390,16 @@
       const cCls = ec.canal === 'Agent 5S' ? 'pill-5s' : 'pill-tech';
       const sCls = ec.statut === 'Réalisé' ? 'badge-ok' : (ec.statut.includes('Attente') ? 'badge-ko' : 'badge-warn');
       const isExp = expandedEcartIds.has(ec.id) || !!ec._justClosed;
+      const linkedEnqCard = findLinkedEnqueteForEcart(ec);
+      const grpCnt = (linkedEnqCard && Array.isArray(linkedEnqCard.ecartIds)) ? linkedEnqCard.ecartIds.length : 0;
       return `<div class="hist-item" id="ec-card-${ec.id}" data-ec-toggle="${ec.id}" style="padding:12px 14px;cursor:pointer;">
         <div class="ec-card-hdr">
           <div class="hist-top" style="align-items:center;">
-            <strong>${escXml(formatEcartTitle(ec))} &bull; ${fmtFrDate(ec.date)}</strong>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" class="ec-sel-chk" data-ec-sel="${ec.id}" ${selectedEcartIds.has(ec.id) ? 'checked' : ''} title="Sélectionner pour grouper (FO-02 / Bon)">
+              <strong>${escXml(formatEcartTitle(ec))} &bull; ${fmtFrDate(ec.date)}</strong>
+            </div>
+            ${grpCnt > 1 ? `<span class="badge" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;">FO-02 groupée (${grpCnt})</span>` : ''}
           </div>
           ${ec.emplacement ? `<div style="font-size:12px;font-weight:800;color:#1e40af;margin-top:3px;">Emplacement : ${escXml(ec.emplacement)}${ec.organe ? ' <span style="font-weight:600;color:#475569;">(' + escXml(ec.organe) + ')</span>' : ''}</div>` : (ec.organe ? `<div style="font-size:12px;font-weight:700;color:#475569;margin-top:3px;">Composant : ${escXml(ec.organe)}</div>` : '')}
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;">
@@ -11204,6 +11771,93 @@
         }, { title: 'Supprimer', okText: 'Supprimer', danger: true });
       }
     }
+  });
+
+  document.getElementById('ec-bulk-bar')?.addEventListener('click', e => {
+    const selList = (db.ecarts || []).filter(x => selectedEcartIds.has(x.id));
+    if (e.target.closest('#btn-ec-bulk-clear')) {
+      selectedEcartIds.clear();
+      renderEcarts();
+      return;
+    }
+    if (e.target.closest('#btn-ec-bulk-fo02')) {
+      if (!selList.length) return;
+      const enq = ensureGroupedEnqueteForEcarts(selList, {});
+      saveDB();
+      selectedEcartIds.clear();
+      renderEcarts(); renderDossierFo02(); renderPreuves(); renderHome();
+      const numMap = getFo02NumberMap();
+      openFo02PreviewModal(enq, numMap[enq.id] || '');
+      showToast(`Fiche FO-02 groupée (${selList.length} écarts)`);
+      return;
+    }
+    if (e.target.closest('#btn-ec-bulk-bon')) {
+      const bon = (document.getElementById('ec-bulk-bon-inp')?.value || '').trim();
+      if (!bon) { showToast('Saisissez un N° Bon commun'); return; }
+      selList.forEach(ec => {
+        ec.bon = bon;
+        ec.sansBon = false;
+        if (ec.statut !== 'Réalisé') ec.statut = 'Bon en cours';
+        syncLinkedEnqueteFromEcart(ec);
+      });
+      saveDB();
+      selectedEcartIds.clear();
+      renderEcarts(); renderDossierFo02(); renderHome();
+      showToast(`Bon N° ${bon} appliqué à ${selList.length} écarts`);
+      return;
+    }
+    if (e.target.closest('#btn-ec-bulk-sepbons')) {
+      const sw = document.getElementById('ec-bulk-sep-wrap');
+      if (!sw) return;
+      sw.style.display = 'flex';
+      sw.innerHTML = selList.map(ec => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;padding:5px 8px;border-radius:8px;border:1px solid #bfdbfe;">
+          <span style="font-size:11.5px;font-weight:700;flex:1;">${escXml(ec.machine)} — ${escXml(ec.emplacement || ec.desc)}</span>
+          <input type="text" class="input multi-org-bon" data-sepbon-ec="${ec.id}" value="${escXml(ec.bon || '')}" placeholder="N° Bon...">
+        </div>
+      `).join('') + `<div style="display:flex;justify-content:flex-end;"><button type="button" class="btn btn-xs btn-green" id="btn-ec-bulk-save-sepbons">Enregistrer Bons séparés</button></div>`;
+      return;
+    }
+    if (e.target.closest('#btn-ec-bulk-save-sepbons')) {
+      document.querySelectorAll('#ec-bulk-sep-wrap input[data-sepbon-ec]').forEach(inp => {
+        const ec = (db.ecarts || []).find(x => x.id === inp.dataset.sepbonEc);
+        if (!ec) return;
+        const b = inp.value.trim();
+        ec.bon = b;
+        if (b && ec.statut !== 'Réalisé') ec.statut = 'Bon en cours';
+        syncLinkedEnqueteFromEcart(ec);
+      });
+      saveDB();
+      selectedEcartIds.clear();
+      renderEcarts(); renderDossierFo02(); renderHome();
+      showToast('Bons séparés enregistrés');
+      return;
+    }
+    if (e.target.closest('#btn-ec-bulk-wa')) {
+      if (!selList.length) return;
+      const machs = [...new Set(selList.map(x => x.machine).filter(Boolean))].join(' / ');
+      const lines = [`*Écarts SST détectés — ${machs}*`];
+      selList.forEach((ec, i) => {
+        const st = ec.bon ? `Bon N° ${ec.bon}` : ec.statut;
+        lines.push(`${i + 1}. ${ec.emplacement || ec.organe || ec.critCat} : ${ec.desc} (${st})`);
+      });
+      const txt = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+      const a = document.createElement('a');
+      a.href = 'whatsapp://send?text=' + encodeURIComponent(txt);
+      a.style.display = 'none';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      showToast('Ouverture de WhatsApp...');
+      return;
+    }
+  });
+
+  document.getElementById('ec-list').addEventListener('change', e => {
+    const chk = e.target.closest('input[data-ec-sel]');
+    if (!chk) return;
+    if (chk.checked) selectedEcartIds.add(chk.dataset.ecSel);
+    else selectedEcartIds.delete(chk.dataset.ecSel);
+    renderEcBulkBar();
   });
 
   document.getElementById('ec-list').addEventListener('click', e => {
@@ -12898,8 +13552,11 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   function buildFo02DocxBlob(f) {
     const causesLines = (f.causes || '').split(/\r?\n/).map(l =>l.replace(/^\s*[-•]\s*/, '').trim()).filter(Boolean);
-    const actDesc = (f.actions || []).map(a =>a.action).filter(Boolean).join(' ; ');
-    const actResp = (f.actions || []).map(a =>a.resp).filter(Boolean).join(' / ');
+    if (causesLines.length > 4) {
+      causesLines[3] = causesLines.slice(3).join(' | ');
+    }
+    const actDesc = (f.actions || []).map((a, i) => ((f.actions.length > 1 ? (i + 1) + ') ' : '') + (a.action || ''))).filter(Boolean).join(' ; ');
+    const actResp = (f.actions || []).map(a => [a.resp, a.bon ? 'Bon ' + a.bon : ''].filter(Boolean).join(' ')).filter(Boolean).join(' / ');
     const actDPrev = (f.actions || []).map(a =>fmtFrDate(a.datePrevue)).filter(Boolean).join(' / ');
     const actDReal = (f.actions || []).map(a =>fmtFrDate(a.dateReal)).filter(Boolean).join(' / ');
 
@@ -13097,7 +13754,33 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     oSel.innerHTML = `<option value="">-- Préciser organe / emplacement (${escXml(mach)}) --</option>` +
       items.map(it => `<option value="${escXml(it)}">${escXml(it)}</option>`).join('');
     syncEnqueteZoneHidden();
+
+    const eMulti = document.getElementById('e-org-multi');
+    if (eMulti) {
+      eMulti.innerHTML = items.map(it => `
+        <div class="multi-org-item">
+          <label><input type="checkbox" data-e-orgchk="${escXml(it)}"> <span>${escXml(it)}</span></label>
+        </div>
+      `).join('') || '<div style="font-size:11.5px;color:var(--muted);padding:6px;">Aucun organe.</div>';
+      const cnt = document.getElementById('e-org-multi-cnt');
+      if (cnt) cnt.textContent = '0 coché(s)';
+    }
   }
+  document.getElementById('e-org-multi')?.addEventListener('change', () => {
+    const checked = Array.from(document.querySelectorAll('#e-org-multi input[data-e-orgchk]:checked')).map(c => c.dataset.eOrgchk);
+    const cnt = document.getElementById('e-org-multi-cnt');
+    if (cnt) cnt.textContent = checked.length + ' coché(s)';
+    if (!checked.length) return;
+    const m = document.getElementById('e-mach-sel')?.value || '';
+    const canal = document.getElementById('e-canal')?.value || 'Agent Technique';
+    const resp = isTechCanal(canal) ? getAgentTechniqueForMachine(m) : 'EDDAIF';
+    document.getElementById('e-risque').value = `Exposition de l'opérateur à un risque d'accident grave (${checked.join(', ')} sur ${m}).`;
+    document.getElementById('e-desc').value = `Dysfonctionnement / dégradation sur ${m} : ${checked.join(', ')}. Exposition opérateur à un risque d'accident grave.`;
+    document.getElementById('e-causes').value = checked.map(v => `- Défaillance / dégradation : ${v} (${m}).`).join('\n');
+    state.eActions = checked.map(v => ({ action: `Réparation : ${v}`, resp, bon: '', datePrevue: document.getElementById('e-date')?.value || TODAY, dateReal: '' }));
+    renderEnqueteActions();
+    syncEnqueteZoneHidden();
+  });
 
   function populateEnqueteMachines(selMach) {
     const zName = document.getElementById('e-zone-sel').value;
@@ -13208,8 +13891,11 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <div class="field"><label>Action corrective / préventive #${idx + 1}</label>
           <input type="text" class="input" data-aidx="${idx}" data-afield="action" value="${escXml(a.action)}" placeholder="Ex: Redresser et ressouder la barrière de protection...">
         </div>
-        <div class="grid-3">
+        <div class="grid-2" style="gap:6px;">
           <div class="field"><label>Responsable</label><input type="text" class="input" data-aidx="${idx}" data-afield="resp" value="${escXml(a.resp)}" placeholder="Ex: EDDAIF / AL AMRI"></div>
+          <div class="field"><label>N° Bon (action)</label><input type="text" class="input" data-aidx="${idx}" data-afield="bon" value="${escXml(a.bon || '')}" placeholder="Optionnel si Bon séparé"></div>
+        </div>
+        <div class="grid-2" style="gap:6px;">
           <div class="field"><label>Date prévue</label><input type="date" class="input" data-aidx="${idx}" data-afield="datePrevue" value="${escXml(a.datePrevue)}"></div>
           <div class="field"><label>Date réalisation</label><input type="date" class="input" data-aidx="${idx}" data-afield="dateReal" value="${escXml(a.dateReal)}"></div>
         </div>
@@ -13445,7 +14131,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const actList = [];
     for (let i = 0; i < Math.max(5, acts.length); i++) {
       const a = acts[i] || {};
-      actList.push(`<tr><td style="height:22px;">${a.action ? escXml(a.action) : '&nbsp;'}</td><td style="text-align:center;">${escXml(a.resp || '')}</td><td style="text-align:center;">${escXml(fmtFrDate(a.datePrevue) || a.datePrevue || '')}</td><td style="text-align:center;">${escXml(fmtFrDate(a.dateReal) || a.dateReal || '')}</td></tr>`);
+      const respCell = [a.resp || '', a.bon ? 'Bon ' + a.bon : ''].filter(Boolean).join(' • ');
+      actList.push(`<tr><td style="height:22px;">${a.action ? escXml(a.action) : '&nbsp;'}</td><td style="text-align:center;">${escXml(respCell)}</td><td style="text-align:center;">${escXml(fmtFrDate(a.datePrevue) || a.datePrevue || '')}</td><td style="text-align:center;">${escXml(fmtFrDate(a.dateReal) || a.dateReal || '')}</td></tr>`);
     }
     const actRows = actList.join('');
     document.getElementById('fo02-print-area').innerHTML = `
@@ -14605,12 +15292,27 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   let prFilter = 'ALL';
   let prPendingUpload = null;
 
+  function collectEnqueteBons(enq) {
+    if (!enq) return '';
+    const set = new Set();
+    (enq.actions || []).forEach(a => {
+      const b = String(a && a.bon || '').trim();
+      if (b) set.add(b);
+    });
+    if (!set.size && enq.bon) {
+      String(enq.bon).split(/[\/,;]+/).map(s => s.trim()).filter(Boolean).forEach(b => set.add(b));
+    }
+    return Array.from(set).join(' / ');
+  }
+
   function findLinkedEnqueteForEcart(ec) {
     if (!ec) return null;
     if (ec.enqueteId) {
       const byId = (db.enquetes || []).find(enq => enq.id === ec.enqueteId);
       if (byId) return byId;
     }
+    const byArr = (db.enquetes || []).find(enq => Array.isArray(enq.ecartIds) && enq.ecartIds.includes(ec.id));
+    if (byArr) return byArr;
     const byRev = (db.enquetes || []).find(enq => enq.ecartId && enq.ecartId === ec.id);
     if (byRev) return byRev;
     const bonClean = String(ec.bon || '').trim();
@@ -14647,9 +15349,74 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     }) || null;
   }
 
+  function findLinkedEcartsForEnquete(enq) {
+    if (!enq) return [];
+    const idSet = new Set(Array.isArray(enq.ecartIds) ? enq.ecartIds : []);
+    if (enq.ecartId) idSet.add(enq.ecartId);
+    const matches = (db.ecarts || []).filter(ec => idSet.has(ec.id) || ec.enqueteId === enq.id);
+    if (matches.length) return matches;
+    const one = findLinkedEcartForEnquete(enq);
+    return one ? [one] : [];
+  }
+
+  function ensureGroupedEnqueteForEcarts(ecartsList, opts) {
+    const list = (ecartsList || []).filter(Boolean);
+    if (!list.length) return null;
+    if (list.length === 1 && !opts?.forceNew) return ensureLinkedEnqueteForEcart(list[0]);
+    const o = opts || {};
+    const first = list[0];
+    const dt = o.date || first.fo02Date || first.date || TODAY;
+    const hasTech = list.some(x => isTechCanal(x.canal));
+    const has5s = list.some(x => x.canal === 'Agent 5S');
+    const agTech = getAgentTechniqueForMachine(first.machine);
+    const parts = [
+      { nom: 'Marouane Rhazi', qualite: 'Responsable SST' },
+      { nom: 'Adnan Baaziz', qualite: 'Animateur SST' }
+    ];
+    if (hasTech) parts.push({ nom: agTech, qualite: 'Agent Technique' });
+    if (has5s) parts.push({ nom: 'EDDAIF', qualite: 'Resp. Chaudronnerie / 5S' });
+    const empLabels = list.map(x => x.emplacement || x.organe || x.critCat).filter(Boolean);
+    const enq = {
+      id: 'e_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      date: dt,
+      type: 'NC SST',
+      emetteur: 'BAAZIZ Adnan',
+      zone: formatEcartTitle({ machine: first.machine || 'Machine', zone: first.zone || 'Énergie' }),
+      canal: hasTech ? formatCanalTech(first.machine) : 'Agent 5S',
+      shift: o.shift || first.shift || '06h → 14h',
+      ecartId: first.id,
+      ecartIds: list.map(x => x.id),
+      desc: o.desc || `Exposition de l'opérateur à un risque d'accident grave sur ${first.machine || 'Machine'} : ${empLabels.join(', ')}.`,
+      participants: parts,
+      causes: list.map(x => '- ' + (x.cause || x.desc || x.emplacement || '')).join('\n'),
+      actions: list.map(x => ({
+        ecartId: x.id,
+        action: x.action || ('Réparation : ' + (x.emplacement || x.organe || x.critCat)),
+        resp: x.resp && !String(x.resp).includes('À affecter') ? x.resp : (isTechCanal(x.canal) ? agTech : 'EDDAIF'),
+        bon: x.bon || '',
+        datePrevue: x.datePrevue || x.date || dt,
+        dateReal: x.dateReal || ''
+      })),
+      bon: ''
+    };
+    enq.bon = collectEnqueteBons(enq);
+    db.enquetes = db.enquetes || [];
+    db.enquetes.unshift(enq);
+    list.forEach(ec => {
+      ec.enqueteId = enq.id;
+      ec.fo02Date = enq.date;
+    });
+    return enq;
+  }
+
   function ensureLinkedEnqueteForEcart(ec) {
     let enq = findLinkedEnqueteForEcart(ec);
-    if (enq) return enq;
+    if (enq) {
+      if (!Array.isArray(enq.ecartIds)) enq.ecartIds = [ec.id];
+      else if (!enq.ecartIds.includes(ec.id)) enq.ecartIds.push(ec.id);
+      ec.enqueteId = enq.id;
+      return enq;
+    }
     if (!ec) return null;
     const ag = isTechCanal(ec.canal) ? (ec.resp || getAgentTechniqueForMachine(ec.machine)) : (ec.resp || 'EDDAIF');
     const parts = [
@@ -14665,18 +15432,23 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       zone: formatEcartTitle({ machine: ec.machine || 'Machine', zone: ec.zone || 'Énergie' }),
       canal: ec.canal || 'Agent Technique',
       bon: ec.bon || '',
+      ecartId: ec.id,
+      ecartIds: [ec.id],
       desc: ec.desc || `${ec.organe || ec.critCat || 'Écart'} — ${ec.machine || ''}`,
       participants: parts,
       causes: ec.cause ? `- ${ec.cause}` : (ec.risque ? `- ${ec.risque}` : ''),
       actions: [{
+        ecartId: ec.id,
         action: ec.action || 'Remise en conformité',
         resp: ag,
+        bon: ec.bon || '',
         datePrevue: ec.date || TODAY,
         dateReal: ec.dateReal || ''
       }]
     };
     db.enquetes = db.enquetes || [];
     db.enquetes.unshift(enq);
+    ec.enqueteId = enq.id;
     ec.fo02Date = enq.date;
     saveDB();
     return enq;
@@ -14684,6 +15456,10 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   function findLinkedEcartForEnquete(enq) {
     if (!enq) return null;
+    if (Array.isArray(enq.ecartIds) && enq.ecartIds.length) {
+      const byArr = (db.ecarts || []).find(ec => enq.ecartIds.includes(ec.id));
+      if (byArr) return byArr;
+    }
     if (enq.ecartId) {
       const byDirect = (db.ecarts || []).find(ec => ec.id === enq.ecartId);
       if (byDirect) return byDirect;
@@ -14714,22 +15490,42 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const enq = findLinkedEnqueteForEcart(ec);
     if (!enq) return null;
     ec.enqueteId = enq.id;
-    enq.ecartId = ec.id;
-    enq.date = ec.fo02Date || ec.date || enq.date;
-    enq.zone = formatEcartTitle(ec);
-    enq.emplacement = ec.emplacement || enq.emplacement || '';
-    enq.canal = ec.canal || enq.canal;
-    enq.critCat = ec.critCat || enq.critCat;
-    enq.bon = ec.bon || '';
-    enq.risque = ec.risque || enq.risque || '';
-    enq.desc = ec.desc || enq.desc;
-    if (ec.cause) enq.causes = ec.cause.startsWith('-') ? ec.cause : '- ' + ec.cause;
-    if (!Array.isArray(enq.actions) || !enq.actions.length) enq.actions = [{ action: '', resp: '', datePrevue: '', dateReal: '' }];
-    enq.actions[0].action = ec.action || enq.actions[0].action;
-    if (ec.resp) enq.actions[0].resp = ec.resp;
-    if (ec.datePrevue) enq.actions[0].datePrevue = ec.datePrevue;
-    if (ec.statut === 'Réalisé') enq.actions[0].dateReal = ec.dateReal || enq.actions[0].dateReal || TODAY;
-    else enq.actions[0].dateReal = '';
+    if (!Array.isArray(enq.ecartIds)) enq.ecartIds = [ec.id];
+    else if (!enq.ecartIds.includes(ec.id)) enq.ecartIds.push(ec.id);
+    enq.ecartId = enq.ecartIds[0] || ec.id;
+
+    if (enq.ecartIds.length > 1) {
+      if (!Array.isArray(enq.actions)) enq.actions = [];
+      let row = enq.actions.find(a => a.ecartId === ec.id);
+      if (!row) {
+        row = { ecartId: ec.id, action: ec.action || '', resp: ec.resp || '', bon: ec.bon || '', datePrevue: ec.datePrevue || ec.date || '', dateReal: '' };
+        enq.actions.push(row);
+      }
+      if (ec.action) row.action = ec.action;
+      if (ec.resp) row.resp = ec.resp;
+      row.bon = ec.bon || '';
+      if (ec.datePrevue) row.datePrevue = ec.datePrevue;
+      row.dateReal = ec.statut === 'Réalisé' ? (ec.dateReal || row.dateReal || TODAY) : '';
+      enq.bon = collectEnqueteBons(enq);
+    } else {
+      enq.date = ec.fo02Date || ec.date || enq.date;
+      enq.zone = formatEcartTitle(ec);
+      enq.emplacement = ec.emplacement || enq.emplacement || '';
+      enq.canal = ec.canal || enq.canal;
+      enq.critCat = ec.critCat || enq.critCat;
+      enq.bon = ec.bon || '';
+      enq.risque = ec.risque || enq.risque || '';
+      enq.desc = ec.desc || enq.desc;
+      if (ec.cause) enq.causes = ec.cause.startsWith('-') ? ec.cause : '- ' + ec.cause;
+      if (!Array.isArray(enq.actions) || !enq.actions.length) enq.actions = [{ ecartId: ec.id, action: '', resp: '', bon: '', datePrevue: '', dateReal: '' }];
+      enq.actions[0].ecartId = ec.id;
+      enq.actions[0].action = ec.action || enq.actions[0].action;
+      enq.actions[0].bon = ec.bon || '';
+      if (ec.resp) enq.actions[0].resp = ec.resp;
+      if (ec.datePrevue) enq.actions[0].datePrevue = ec.datePrevue;
+      if (ec.statut === 'Réalisé') enq.actions[0].dateReal = ec.dateReal || enq.actions[0].dateReal || TODAY;
+      else enq.actions[0].dateReal = '';
+    }
     if (ec.photoAvant) enq.photoAvant = ec.photoAvant;
     if (ec.photoAvant2) enq.photoAvant2 = ec.photoAvant2;
     if (ec.photoApres) enq.photoApres = ec.photoApres;
@@ -14741,9 +15537,33 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   function syncLinkedEcartFromEnquete(enq) {
     if (!enq) return null;
-    const ec = findLinkedEcartForEnquete(enq);
-    if (!ec) return null;
+    const linkedList = findLinkedEcartsForEnquete(enq);
+    if (!linkedList.length) return null;
+    if (linkedList.length > 1) {
+      linkedList.forEach((ec, idx) => {
+        ec.enqueteId = enq.id;
+        ec.date = enq.date || ec.date;
+        ec.fo02Date = enq.date || ec.fo02Date;
+        const a = (enq.actions || []).find(x => x.ecartId === ec.id) || (enq.actions || [])[idx];
+        if (a) {
+          if (a.action) ec.action = a.action;
+          if (a.resp) ec.resp = a.resp;
+          if (a.bon !== undefined) ec.bon = a.bon || enq.bon || '';
+          if (a.datePrevue !== undefined) ec.datePrevue = a.datePrevue;
+          if (a.dateReal) {
+            ec.dateReal = a.dateReal;
+            ec.statut = 'Réalisé';
+          } else {
+            ec.dateReal = '';
+            ec.statut = ec.bon ? 'Bon en cours' : (ec.posteType === 'Nuit' ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)');
+          }
+        }
+      });
+      return linkedList[0];
+    }
+    const ec = linkedList[0];
     enq.ecartId = ec.id;
+    enq.ecartIds = [ec.id];
     ec.enqueteId = enq.id;
     const machPart = String(enq.zone || '').split('(')[0].trim();
     if (machPart) ec.machine = machPart;
@@ -14753,11 +15573,11 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (enq.critCat) ec.critCat = enq.critCat;
     if (enq.canal) ec.canal = enq.canal;
     if (enq.shift) { ec.shift = enq.shift; ec.posteType = enq.shift.includes('22h') ? 'Nuit' : 'Jour'; }
-    ec.bon = enq.bon || '';
+    const a0 = (enq.actions && enq.actions[0]) ? enq.actions[0] : null;
+    ec.bon = (a0 && a0.bon) ? a0.bon : (enq.bon || '');
     if (enq.risque !== undefined) ec.risque = enq.risque;
     if (enq.desc) ec.desc = enq.desc;
     if (enq.causes !== undefined) ec.cause = enq.causes.replace(/^-\s*/, '');
-    const a0 = (enq.actions && enq.actions[0]) ? enq.actions[0] : null;
     if (a0) {
       if (a0.action) ec.action = a0.action;
       if (a0.resp) ec.resp = a0.resp;
@@ -14780,6 +15600,27 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   }
 
   function deleteLinkedPair(opts) {
+    if (opts.ec && !opts.enq) {
+      const enq = findLinkedEnqueteForEcart(opts.ec);
+      if (enq && Array.isArray(enq.ecartIds) && enq.ecartIds.length > 1) {
+        enq.ecartIds = enq.ecartIds.filter(id => id !== opts.ec.id);
+        enq.ecartId = enq.ecartIds[0] || '';
+        enq.actions = (enq.actions || []).filter(a => a.ecartId !== opts.ec.id);
+        enq.bon = collectEnqueteBons(enq);
+        db.ecarts = (db.ecarts || []).filter(x => x.id !== opts.ec.id);
+        saveDB();
+        updateEcartBadge();
+        if (typeof renderEcarts === 'function') renderEcarts();
+        if (typeof renderDossierFo02 === 'function') renderDossierFo02();
+        if (typeof renderPreuves === 'function') renderPreuves();
+        if (typeof renderRealises === 'function') renderRealises();
+        if (typeof renderAmeliorations === 'function') renderAmeliorations();
+        if (typeof renderDashboard === 'function') renderDashboard();
+        if (typeof renderHome === 'function') renderHome();
+        if (typeof renderHistory === 'function') renderHistory();
+        return;
+      }
+    }
     const ec = opts.ec || (opts.enq ? findLinkedEcartForEnquete(opts.enq) : null);
     const enq = opts.enq || (ec ? findLinkedEnqueteForEcart(ec) : null);
     const ecIds = new Set();
@@ -14791,6 +15632,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (enq) {
       enqIds.add(enq.id);
       if (enq.ecartId) ecIds.add(enq.ecartId);
+      if (Array.isArray(enq.ecartIds)) enq.ecartIds.forEach(id => ecIds.add(id));
     }
     (db.ecarts || []).forEach(x => {
       if (enqIds.has(x.enqueteId)) ecIds.add(x.id);
@@ -15585,16 +16427,19 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     listEl.innerHTML = rows.map(enq => {
       const numLbl = numMap[enq.id] || 'FO02';
       const ec = enq._ec !== undefined ? enq._ec : findLinkedEcartForEnquete(enq);
-      const isSolde = (ec && ec.statut === 'Réalisé') || (enq.actions || []).some(a =>Boolean(a.dateReal));
+      const linkedList = findLinkedEcartsForEnquete(enq);
+      const isSolde = (linkedList.length ? linkedList.every(x => x.statut === 'Réalisé') : false) || ((enq.actions || []).length > 0 && (enq.actions || []).every(a => Boolean(a.dateReal)));
       const actTxt = (enq.actions || []).map(a =>a.action).filter(Boolean).join(' ; ');
+      const bonsTxt = collectEnqueteBons(enq);
       return `<div class="hist-item" id="df-card-${enq.id}" style="border-left:4px solid ${isSolde ? 'var(--green)' : 'var(--indigo)'};">
         <div class="hist-top">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="badge" style="background:#EEF2FF;color:#4338CA;font-weight:900;">${escXml(numLbl)}</span>
             <strong>${escXml(ec ? formatEcartTitle(ec) : cleanZoneLabel(enq.zone, String(enq.zone || "").split("(")[0]))}</strong>
+            ${linkedList.length > 1 ? `<span class="badge" style="background:#e0e7ff;color:#3730a3;">${linkedList.length} écarts liés</span>` : ''}
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
-            ${enq.bon ? `<span class="badge badge-warn">Bon ${escXml(enq.bon)}</span>` : ''}
+            ${bonsTxt ? `<span class="badge badge-warn">Bon ${escXml(bonsTxt)}</span>` : ''}
             ${enq.photoFo02Signee ? '<span class="badge badge-ok">Signée</span>' : ''}
             <span class="badge ${isSolde ? 'badge-ok' : 'badge-warn'}">${isSolde ? 'Soldé' : 'En cours'}</span>
           </div>
