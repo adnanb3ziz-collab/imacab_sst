@@ -2471,6 +2471,7 @@
       <button type="button" class="top-icon-btn" id="btnViewMode" title="Vue PC / Mobile" aria-label="Vue PC / Mobile">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
       </button>
+      <select id="top-year-select" title="Filtrer par année (2026 / 2027 / 2028...)" style="padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.45);background:rgba(15,23,42,0.35);color:#fff;font-weight:800;font-size:12px;cursor:pointer;"></select>
       <button type="button" class="top-icon-btn" id="btnOpenBilanTop" style="background:rgba(16,185,129,0.28);border-color:rgba(110,231,183,0.5);">Bilan</button>
       <button type="button" class="btn btn-sm btn-green" id="btnTopExport">.xlsx</button>
     </div>
@@ -3272,6 +3273,8 @@
           <button type="button" class="chip" data-ecfilter="ENCOURS">Bon en cours</button>
           <button type="button" class="chip" data-ecfilter="OUVERTS">Ouverts (Tech / 5S)</button>
           <button type="button" class="chip" data-ecfilter="AMELIO">Améliorations</button>
+          <button type="button" class="chip" data-ecfilter="NEW_YEAR" id="ec-chip-new-year">Nouveaux (Année)</button>
+          <button type="button" class="chip" data-ecfilter="RELIQUAT" id="ec-chip-reliquat" style="border-color:#fdba74;color:#c2410c;">⏳ Reliquat</button>
         </div>
         <div class="view-switch-bar" id="ec-view-switch" style="justify-content:space-between;align-items:center;">
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -3338,6 +3341,9 @@
           </div>
         </div>
         <div class="kpi-filter-bar">
+          <div class="field"><label for="kf-year">Année</label>
+            <select id="kf-year" class="select"></select>
+          </div>
           <div class="field"><label for="kf-period">Période</label>
             <select id="kf-period" class="select">
               <option value="ALL">Année / Global (Tout)</option>
@@ -6141,6 +6147,7 @@
       { nom: 'Marouane Rhazi', qualite: 'Responsable SST' },
       { nom: 'Adnan Baaziz', qualite: 'Animateur SST' }
     ],
+    yearFilter: localStorage.getItem('imacab_sst_year_filter') || String(new Date().getFullYear()),
     ecFilter: 'ALL',
     dMode: 'ALL',
     dMonth: TODAY.slice(0, 7),
@@ -6150,6 +6157,110 @@
       { action: '', resp: '', datePrevue: '', dateReal: '' }
     ]
   };
+
+
+  // --- YEAR FILTER & RELIQUAT ENGINE ---
+  function getRecYear(d) {
+    const m = String(d || '').match(/^(\d{4})/);
+    return m ? m[1] : '';
+  }
+
+  function getAvailableYears() {
+    const yrs = new Set(['2026', '2027', '2028', String(new Date().getFullYear())]);
+    const scan = (arr, keys) => (arr || []).forEach(item => {
+      keys.forEach(k => {
+        const y = getRecYear(item && item[k]);
+        if (y && y >= '2020' && y <= '2099') yrs.add(y);
+      });
+    });
+    scan(db.ecarts, ['date', 'dateReal']);
+    scan(db.tournees, ['date']);
+    scan(db.organes, ['date']);
+    scan(db.palans, ['date']);
+    scan(db.rapports, ['date']);
+    scan(db.enquetes, ['date']);
+    scan(db.rapportsFo04, ['dateEnquete', 'accDate']);
+    scan(db.permis, ['date']);
+    scan(db.plansPrev, ['date', 'dateDebut']);
+    if (state.yearFilter && state.yearFilter !== 'ALL') yrs.add(state.yearFilter);
+    return Array.from(yrs).sort();
+  }
+
+  function matchYearSimple(dateStr, yr = state.yearFilter) {
+    if (!yr || yr === 'ALL') return true;
+    return getRecYear(dateStr) === yr;
+  }
+
+  function isEcartReliquat(ec, yr = state.yearFilter) {
+    if (!ec || !yr || yr === 'ALL') return false;
+    if (ec.statut === 'Réalisé') return false;
+    const y = getRecYear(ec.date);
+    return Boolean(y && y < yr);
+  }
+
+  function isEcartExReliquat(ec) {
+    if (!ec || ec.statut !== 'Réalisé') return false;
+    const yo = getRecYear(ec.date);
+    const yr = getRecYear(ec.dateReal);
+    return Boolean(yo && yr && yo < yr);
+  }
+
+  function matchEcartOpenForYear(ec, yr = state.yearFilter) {
+    if (!ec) return false;
+    if (!yr || yr === 'ALL') return true;
+    return getRecYear(ec.date) === yr || isEcartReliquat(ec, yr);
+  }
+
+  function matchEcartClosedForYear(ec, yr = state.yearFilter) {
+    if (!ec) return false;
+    if (!yr || yr === 'ALL') return true;
+    return getRecYear(ec.dateReal || ec.date) === yr;
+  }
+
+  function matchEcartAnyForYear(ec, yr = state.yearFilter) {
+    if (!ec) return false;
+    if (!yr || yr === 'ALL') return true;
+    if (ec.statut === 'Réalisé') {
+      return getRecYear(ec.dateReal || ec.date) === yr || getRecYear(ec.date) === yr;
+    }
+    return getRecYear(ec.date) === yr || isEcartReliquat(ec, yr);
+  }
+
+  function syncYearFilterSelectors() {
+    const years = getAvailableYears();
+    const cur = state.yearFilter || 'ALL';
+    const topSel = document.getElementById('top-year-select');
+    if (topSel) {
+      topSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('') + '<option value="ALL">Tout (Global)</option>';
+      topSel.value = (cur === 'ALL' || years.includes(cur)) ? cur : years[0];
+    }
+    const kfSel = document.getElementById('kf-year');
+    if (kfSel) {
+      kfSel.innerHTML = years.map(y => `<option value="${y}">Année ${y}</option>`).join('') + '<option value="ALL">Toutes années (Global)</option>';
+      kfSel.value = (cur === 'ALL' || years.includes(cur)) ? cur : years[0];
+    }
+    const newChip = document.getElementById('ec-chip-new-year');
+    if (newChip) {
+      newChip.style.display = (cur && cur !== 'ALL') ? '' : 'none';
+      newChip.textContent = 'Nouveaux ' + cur;
+    }
+    const relChip = document.getElementById('ec-chip-reliquat');
+    if (relChip) {
+      relChip.style.display = (cur && cur !== 'ALL') ? '' : 'none';
+      relChip.textContent = '⏳ Reliquat < ' + cur;
+    }
+  }
+
+  function setYearFilter(yr) {
+    state.yearFilter = yr || 'ALL';
+    try { localStorage.setItem('imacab_sst_year_filter', state.yearFilter); } catch (e) {}
+    syncYearFilterSelectors();
+    if (typeof updateEcartBadge === 'function') updateEcartBadge();
+    if (typeof goToTab === 'function') goToTab(state.tab || 'home', false);
+  }
+
+  document.getElementById('top-year-select')?.addEventListener('change', e => setYearFilter(e.target.value));
+  document.getElementById('kf-year')?.addEventListener('change', e => setYearFilter(e.target.value));
 
   function appConfirm(msg, onConfirm, opts = {}) {
     const modal = document.getElementById('app-confirm-modal');
@@ -7324,8 +7435,9 @@
   }
 
   function updateEcartBadge() {
-    const openCount = (db.ecarts || []).filter(e =>e.statut !== 'Réalisé').length;
-    const closedCount = (db.ecarts || []).filter(e =>e.statut === 'Réalisé').length;
+    syncYearFilterSelectors();
+    const openCount = (db.ecarts || []).filter(e => e.statut !== 'Réalisé' && matchEcartOpenForYear(e)).length;
+    const closedCount = (db.ecarts || []).filter(e => e.statut === 'Réalisé' && matchEcartClosedForYear(e)).length;
     const b = document.getElementById('nav-ecarts-badge');
     if (b) {
       b.textContent = openCount;
@@ -7338,13 +7450,13 @@
     }
     const bAm = document.getElementById('fab-amelio-badge');
     if (bAm) {
-      const nAm = (db.ecarts || []).filter(x =>inferActionNature(x) === 'Amélioration' && x.statut !== 'Réalisé').length;
+      const nAm = (db.ecarts || []).filter(x =>inferActionNature(x) === 'Amélioration' && x.statut !== 'Réalisé' && matchEcartOpenForYear(x)).length;
       bAm.textContent = nAm;
       bAm.style.display = nAm >0 ? 'inline-flex' : 'none';
     }
     const bFo04 = document.getElementById('fab-fo04-badge');
     if (bFo04) {
-      const nF4 = (db.rapportsFo04 || []).length;
+      const nF4 = (db.rapportsFo04 || []).filter(x => matchYearSimple(x.dateEnquete || x.accDate)).length;
       bFo04.textContent = nF4;
       bFo04.style.display = nF4 >0 ? 'inline-flex' : 'none';
     }
@@ -8562,7 +8674,7 @@
     const fMonth = document.getElementById('t-hist-f-month')?.value || '';
     const fZone = (document.getElementById('t-hist-f-zone')?.value || '').toLowerCase();
     const fMach = (document.getElementById('t-hist-f-machine')?.value || '').toLowerCase();
-    const all = (db.tournees || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const all = (db.tournees || []).filter(r => matchYearSimple(r.date)).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const rows = all.filter(r => {
       if (fDate && r.date !== fDate) return false;
       if (fMonth && !(r.date || '').startsWith(fMonth)) return false;
@@ -9147,7 +9259,7 @@
     const fMonth = document.getElementById('o-hist-f-month')?.value || '';
     const fZone = (document.getElementById('o-hist-f-zone')?.value || '').toLowerCase();
     const fMach = (document.getElementById('o-hist-f-machine')?.value || '').toLowerCase();
-    const all = (db.organes || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const all = (db.organes || []).filter(r => matchYearSimple(r.date)).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const rows = all.filter(r => {
       if (fDate && r.date !== fDate) return false;
       if (fMonth && !(r.date || '').startsWith(fMonth)) return false;
@@ -9581,7 +9693,7 @@
     const fDate = document.getElementById('p-hist-f-date')?.value || '';
     const fMonth = document.getElementById('p-hist-f-month')?.value || '';
     const fEquip = (document.getElementById('p-hist-f-equip')?.value || '').toLowerCase();
-    const all = (db.palans || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const all = (db.palans || []).filter(r => matchYearSimple(r.date)).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     const rows = all.filter(r => {
       if (fDate && r.date !== fDate) return false;
       if (fMonth && !(r.date || '').startsWith(fMonth)) return false;
@@ -11377,12 +11489,13 @@
     }
     renderEcBulkBar();
     updateEcartBadge();
-    const all = db.ecarts || [];
-    const nAtt = all.filter(x =>x.statut.includes('Attente')).length;
-    const nEnc = all.filter(x =>x.statut === 'Bon en cours').length;
-    const nReal = all.filter(x =>x.statut === 'Réalisé').length;
-    const nTech = all.filter(x =>isTechCanal(x.canal) && x.statut !== 'Réalisé').length;
-    const n5s = all.filter(x =>x.canal === 'Agent 5S' && x.statut !== 'Réalisé').length;
+    const all = (db.ecarts || []).filter(x => matchEcartAnyForYear(x));
+    const openYr = all.filter(x => x.statut !== 'Réalisé' && matchEcartOpenForYear(x));
+    const nAtt = openYr.filter(x =>x.statut.includes('Attente')).length;
+    const nEnc = openYr.filter(x =>x.statut === 'Bon en cours').length;
+    const nReal = (db.ecarts || []).filter(x => x.statut === 'Réalisé' && matchEcartClosedForYear(x)).length;
+    const nTech = openYr.filter(x =>isTechCanal(x.canal)).length;
+    const n5s = openYr.filter(x =>x.canal === 'Agent 5S').length;
 
     const kpiStyle = (f) =>state.ecFilter === f
       ? 'cursor:pointer;border:2px solid var(--primary);background:#EEF2FF;'
@@ -11404,7 +11517,7 @@
       });
     });
 
-    let rows = all.filter(x =>x.statut !== 'Réalisé');
+    let rows = (db.ecarts || []).filter(x =>x.statut !== 'Réalisé' && matchEcartOpenForYear(x));
     const zSel = document.getElementById('ec-f-zone');
     if (zSel) {
       const prevZ = zSel.value;
@@ -11421,6 +11534,8 @@
     else if (state.ecFilter === '5S') rows = rows.filter(x =>x.canal === 'Agent 5S');
     else if (state.ecFilter === 'ENCOURS') rows = rows.filter(x =>x.statut === 'Bon en cours');
     else if (state.ecFilter === 'AMELIO') rows = rows.filter(x =>inferActionNature(x) === 'Amélioration');
+    else if (state.ecFilter === 'NEW_YEAR') rows = rows.filter(x => matchYearSimple(x.date));
+    else if (state.ecFilter === 'RELIQUAT') rows = rows.filter(x => isEcartReliquat(x));
     else if (state.ecFilter === 'REALISE') { goToTab('realises'); return; }
 
     if (fZone) rows = rows.filter(x =>x.zone === fZone);
@@ -11465,6 +11580,7 @@
             <span class="badge ${(ec.gravite || inferGravite(ec.critCat, ec.organe)) === 'MAJ' ? 'badge-ko' : 'badge-warn'}">${escXml(ec.gravite || inferGravite(ec.critCat, ec.organe))}</span>
             ${ec.iderPrio ? `<span class="badge ${ec.iderPrio === 1 ? 'badge-ko' : (ec.iderPrio === 2 ? 'badge-warn' : 'badge-ok')}">P${ec.iderPrio} (RN ${ec.iderRN ?? ''})</span>` : ''}
             ${(ec.evType === 'Accident de travail (AT)' && Number(ec.joursArret || 0) > 21) ? '<span class="badge badge-ko">AT &gt; 21j • CHSCT</span>' : ''}
+            ${isEcartReliquat(ec) ? `<span class="badge" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;font-weight:800;">⏳ Reliquat ${escXml(getRecYear(ec.date))}</span>` : ''}
             ${inferActionNature(ec) === 'Amélioration' ? '<span class="badge" style="background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;">Amélioration</span>' : ''}
             <span class="badge ${cCls}">${escXml(ec.canal)}</span>
             <span class="badge ${sCls}">${escXml(ec.statut)}${ec.bon ? ' • N° ' + escXml(ec.bon) : ''}</span>
@@ -11562,6 +11678,7 @@
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;">
             <span class="pill ${cCls}">${escXml(first.canal || 'Agent Technique')}</span>
             ${bons.length ? `<span class="badge badge-warn">Bon(s) : ${escXml(bons.join(' / '))}</span>` : ''}
+            ${items.some(x => isEcartReliquat(x)) ? `<span class="badge" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;font-weight:800;">⏳ Reliquat</span>` : ''}
             ${hasAttente ? `<span class="badge badge-ko">Attente Bon</span>` : ''}
             <span class="badge" style="background:${isGrpExp ? '#3730a3' : '#eef2ff'};color:${isGrpExp ? '#ffffff' : '#3730a3'};border:1px solid ${isGrpExp ? '#312e81' : '#c7d2fe'};font-weight:800;">${isGrpExp ? '▴ Masquer les ' + items.length + ' écarts' : '▾ Voir les ' + items.length + ' écarts'}</span>
           </div>
@@ -11654,7 +11771,7 @@
   let realFilter = 'ALL';
   function renderRealises() {
     updateEcartBadge();
-    const allReal = (db.ecarts || []).filter(x =>x.statut === 'Réalisé')
+    const allReal = (db.ecarts || []).filter(x =>x.statut === 'Réalisé' && matchEcartClosedForYear(x))
       .slice().sort((a, b) => (b.dateReal || b.date || '').localeCompare(a.dateReal || a.date || ''));
     const kpiEl = document.getElementById('real-kpis');
     const listEl = document.getElementById('real-list');
@@ -11707,6 +11824,7 @@
     listEl.innerHTML = rows.map(ec => {
       const enq = findLinkedEnqueteForEcart(ec);
       const grav = ec.gravite || inferGravite(ec.critCat, ec.organe);
+      const exRelBadge = isEcartExReliquat(ec) ? `<span class="badge" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;">⏳ Ex-Reliquat ${escXml(getRecYear(ec.date))}</span>` : '';
       const cCls = ec.canal === 'Agent 5S' ? 'pill-5s' : 'pill-tech';
       const hasSigned = Boolean(enq && enq.photoFo02Signee);
       const canalTxt = (ec.canal && ec.canal.includes('(')) ? ec.canal : (ec.canal + (ec.resp && !String(ec.resp).includes('À affecter') ? ' (' + ec.resp + ')' : ''));
@@ -11724,7 +11842,7 @@
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             <span class="badge ${grav === 'MAJ' ? 'badge-ko' : 'badge-warn'}">${grav}</span>
             ${inferActionNature(ec) === 'Amélioration' ? '<span class="badge" style="background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;">Amélioration</span>' : ''}
-            <span class="pill ${cCls}">${escXml(canalTxt)}</span>
+            ${exRelBadge}<span class="pill ${cCls}">${escXml(canalTxt)}</span>
             <span class="badge badge-ok">✓ Réalisé${ec.dateReal ? ' le ' + fmtFrDate(ec.dateReal) : ''}</span>
             ${(ec.sansBon || ec.bon === 'Sans Bon (Direct)')
               ? `<span class="badge" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;">Intervention directe (Sans Bon)</span>`
@@ -12225,6 +12343,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   function kpiMatchDate(d) {
     if (!d) return false;
+    if (!matchYearSimple(d)) return false;
     const mode = document.getElementById('kf-period')?.value || 'ALL';
     if (mode === 'ALL') return true;
     if (mode === 'MONTH') {
@@ -12269,8 +12388,13 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       return true;
     };
 
+    const pModeKpi = document.getElementById('kf-period')?.value || 'ALL';
     const ecarts = (db.ecarts || []).filter(ec => {
-      if (!kpiMatchDate(ec.date)) return false;
+      if (pModeKpi === 'ALL') {
+        if (!matchEcartAnyForYear(ec)) return false;
+      } else {
+        if (!kpiMatchDate(ec.statut === 'Réalisé' ? (ec.dateReal || ec.date) : ec.date)) return false;
+      }
       if (!matchZM(ec)) return false;
       if (fCanal === 'TECH' && !isTechCanal(ec.canal)) return false;
       if (fCanal === '5S' && ec.canal !== 'Agent 5S') return false;
@@ -12438,7 +12562,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       DAY: 'Jour : ' + (fmtFrDate(document.getElementById('kf-day')?.value) || '—')
     };
     const pLblEl = document.getElementById('d-period-lbl');
-    if (pLblEl) pLblEl.textContent = lblMap[pMode] || 'Global';
+    const yrPrefix = state.yearFilter && state.yearFilter !== 'ALL' ? `Année ${state.yearFilter} • ` : 'Toutes années • ';
+    if (pLblEl) pLblEl.textContent = yrPrefix + (lblMap[pMode] || 'Global');
 
     const data = getKpiFilteredData();
 
@@ -13170,17 +13295,22 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   function renderHistory() {
     if (typeof populateExcelFilters === "function") populateExcelFilters();
     if (typeof renderExcelTable === "function") renderExcelTable();
-    const avgT = db.tournees.length ? (db.tournees.reduce((s, x) =>s + x.pct, 0) / db.tournees.length).toFixed(1) : '0';
+    const hTour = (db.tournees || []).filter(x => matchYearSimple(x.date));
+    const hOrg = (db.organes || []).filter(x => matchYearSimple(x.date));
+    const hPal = (db.palans || []).filter(x => matchYearSimple(x.date));
+    const hRap = (db.rapports || []).filter(x => matchYearSimple(x.date));
+    const hEnq = (db.enquetes || []).filter(x => matchYearSimple(x.date));
+    const avgT = hTour.length ? (hTour.reduce((s, x) =>s + x.pct, 0) / hTour.length).toFixed(1) : '0';
     document.getElementById('h-kpis').innerHTML = `
-      <div class="kpi-box"><div class="kpi-val">${db.tournees.length}</div><div class="kpi-lbl">Tournées SST</div></div>
+      <div class="kpi-box"><div class="kpi-val">${hTour.length}</div><div class="kpi-lbl">Tournées SST</div></div>
       <div class="kpi-box"><div class="kpi-val">${avgT}%</div><div class="kpi-lbl">Moy. Tournées</div></div>
-      <div class="kpi-box"><div class="kpi-val">${db.organes.length + db.palans.length}</div><div class="kpi-lbl">Mensuels (Org/Pal)</div></div>
-      <div class="kpi-box"><div class="kpi-val">${db.rapports.length} / ${db.enquetes.length}</div><div class="kpi-lbl">FO-21 / FO-02</div></div>
+      <div class="kpi-box"><div class="kpi-val">${hOrg.length + hPal.length}</div><div class="kpi-lbl">Mensuels (Org/Pal)</div></div>
+      <div class="kpi-box"><div class="kpi-val">${hRap.length} / ${hEnq.length}</div><div class="kpi-lbl">FO-21 / FO-02</div></div>
     `;
     const filter = document.getElementById('h-filter-type').value;
     let items = [];
     if (filter === 'ALL' || filter === 'tournees') {
-      items = items.concat(db.tournees.map(x => ({
+      items = items.concat(hTour.map(x => ({
         kind: 'tournees', id: x.id, date: x.date,
         title: `${x.zone} — ${x.machine}`,
         badge: `${x.pct}% (${x.score}/${x.max})`,
@@ -13189,7 +13319,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       })));
     }
     if (filter === 'ALL' || filter === 'organes') {
-      items = items.concat(db.organes.map(x => ({
+      items = items.concat(hOrg.map(x => ({
         kind: 'organes', id: x.id, date: x.date,
         title: `Organes ${x.zone} — ${x.machine}`,
         badge: `${x.pct}% (${x.ok}/${x.total})`,
@@ -13198,7 +13328,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       })));
     }
     if (filter === 'ALL' || filter === 'palans') {
-      items = items.concat(db.palans.map(x => ({
+      items = items.concat(hPal.map(x => ({
         kind: 'palans', id: x.id, date: x.date,
         title: `Palan — ${x.equip}`,
         badge: `${x.pct}% (${x.ok}/${x.total})`,
@@ -13207,7 +13337,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       })));
     }
     if (filter === 'ALL' || filter === 'rapports') {
-      items = items.concat(db.rapports.map(x => ({
+      items = items.concat(hRap.map(x => ({
         kind: 'rapports', id: x.id, date: x.date,
         title: `Rapport FO-21 (${x.horaire})`,
         badge: `NC: ${x.ncMaj + x.ncMin} (${x.ncMaj} Maj)`,
@@ -13216,7 +13346,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       })));
     }
     if (filter === 'ALL' || filter === 'enquetes') {
-      items = items.concat(db.enquetes.map(x => ({
+      items = items.concat(hEnq.map(x => ({
         kind: 'enquetes', id: x.id, date: x.date,
         title: `Enquête FO-02 (${x.type}) — ${x.zone}`,
         badge: `${(x.actions || []).length} action(s)`,
@@ -14704,10 +14834,11 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       }
     }
 
-    const openEc = (db.ecarts || []).filter(x =>x.statut !== 'Réalisé');
+    const openEc = (db.ecarts || []).filter(x =>x.statut !== 'Réalisé' && matchEcartOpenForYear(x));
     const majOpen = openEc.filter(x => (x.gravite || inferGravite(x.critCat, x.organe)) === 'MAJ');
     const nuitOpen = openEc.filter(x => (x.statut || '').includes('Attente'));
-    const avgT = (db.tournees || []).length ? Math.round(db.tournees.reduce((s, x) =>s + x.pct, 0) / db.tournees.length) : 0;
+    const tourYr = (db.tournees || []).filter(x => matchYearSimple(x.date));
+    const avgT = tourYr.length ? Math.round(tourYr.reduce((s, x) =>s + x.pct, 0) / tourYr.length) : 0;
 
     if (document.getElementById('hk-maj')) document.getElementById('hk-maj').textContent = majOpen.length;
     if (document.getElementById('hk-nuit')) document.getElementById('hk-nuit').textContent = nuitOpen.length;
@@ -14724,13 +14855,13 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
     const dfBadge = document.getElementById('home-dossier-badge');
     if (dfBadge) {
-      const nF = (db.enquetes || []).length;
+      const nF = (db.enquetes || []).filter(enq => matchYearSimple(enq.date)).length;
       dfBadge.textContent = nF;
       dfBadge.style.display = nF >0 ? 'inline-flex' : 'none';
     }
     const prBadge = document.getElementById('home-preuves-badge');
     if (prBadge) {
-      const waitApres = (db.enquetes || []).filter(enq => !enq.photoApres).length;
+      const waitApres = (db.enquetes || []).filter(enq => matchYearSimple(enq.date) && !enq.photoApres).length;
       prBadge.textContent = waitApres;
       prBadge.style.display = waitApres >0 ? 'inline-flex' : 'none';
     }
@@ -15906,10 +16037,10 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const kpiEl = document.getElementById('pr-kpis');
     if (!listEl || !kpiEl) return;
 
-    const baseEnq = (db.enquetes || []).map(enq => ({ ...enq, _isEcartOnly: false, _ec: findLinkedEcartForEnquete(enq) }));
+    const baseEnq = (db.enquetes || []).filter(enq => matchYearSimple(enq.date)).map(enq => ({ ...enq, _isEcartOnly: false, _ec: findLinkedEcartForEnquete(enq) }));
     const linkedEcIds = new Set(baseEnq.map(x => x._ec && x._ec.id).filter(Boolean));
     const extraEc = (db.ecarts || [])
-      .filter(ec => !linkedEcIds.has(ec.id) && !findLinkedEnqueteForEcart(ec))
+      .filter(ec => matchEcartAnyForYear(ec) && !linkedEcIds.has(ec.id) && !findLinkedEnqueteForEcart(ec))
       .map(ec => ({
         id: ec.id,
         date: ec.date || TODAY,
@@ -16589,7 +16720,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (!listEl || !kpiEl) return;
 
     const numMap = getFo02NumberMap();
-    const allEnq = (db.enquetes || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+    const allEnq = (db.enquetes || []).filter(e => matchYearSimple(e.date)).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
     const soldes = allEnq.filter(enq => {
       const ec = findLinkedEcartForEnquete(enq);
       return (ec && ec.statut === 'Réalisé') || (enq.actions || []).some(a =>Boolean(a.dateReal));
@@ -17195,7 +17326,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   function renderFo04View() {
     if (!document.getElementById('f4-date-enq').value) resetFo04Form();
-    const list = db.rapportsFo04 || [];
+    const list = (db.rapportsFo04 || []).filter(x => matchYearSimple(x.dateEnquete || x.accDate));
     const nArr = list.filter(x => !x.sansArret && Number(x.arretJours) >0).length;
     const totJours = list.reduce((s, x) =>s + (x.sansArret ? 0 : (Number(x.arretJours) || 0)), 0);
     const nSign = list.filter(x => !!x.photoFo04Signee).length;
@@ -17332,7 +17463,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   let amFilter = 'ALL';
 
   function renderAmeliorations() {
-    const allAm = (db.ecarts || []).filter(x =>inferActionNature(x) === 'Amélioration');
+    const allAm = (db.ecarts || []).filter(x =>inferActionNature(x) === 'Amélioration' && matchEcartAnyForYear(x));
     const nOpen = allAm.filter(x =>x.statut !== 'Réalisé').length;
     const nDone = allAm.filter(x =>x.statut === 'Réalisé').length;
     const rate = allAm.length ? Math.round((nDone / allAm.length) * 100) + '%' : '—';
@@ -18135,12 +18266,13 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   function renderPlansPrevList() {
     const wrap = document.getElementById('pp-list-wrap');
-    const _ppRowsAll = (db.plansPrev || []).filter(p => (document.getElementById('pp-f-statut')?.value || 'ALL') === 'ALL' || p.statut === document.getElementById('pp-f-statut')?.value);
+    const _ppRowsAll = (db.plansPrev || []).filter(p => matchYearSimple(p.date || p.dateDebut) && ((document.getElementById('pp-f-statut')?.value || 'ALL') === 'ALL' || p.statut === document.getElementById('pp-f-statut')?.value));
     if (typeof renderPpDossierTable === 'function') renderPpDossierTable(_ppRowsAll);
     if (!wrap) return;
     const q = (document.getElementById('pp-search')?.value || '').trim().toLowerCase();
     const fst = document.getElementById('pp-f-statut')?.value || 'ALL';
     const rows = (db.plansPrev || []).filter(p => {
+      if (!matchYearSimple(p.date || p.dateDebut)) return false;
       if (fst !== 'ALL' && p.statut !== fst) return false;
       if (q && !(p.entreprise + ' ' + p.lieu + ' ' + p.nature).toLowerCase().includes(q)) return false;
       return true;
@@ -18204,7 +18336,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   function renderPlansPrevKpi() {
     const card = document.getElementById('pp-kpi-card');
     if (!card) return;
-    const all = db.plansPrev || [];
+    const all = (db.plansPrev || []).filter(p => matchYearSimple(p.date || p.dateDebut));
     const enc = all.filter(x => x.statut !== 'Clôturé').length;
     const clo = all.filter(x => x.statut === 'Clôturé').length;
     const byEnt = {};
@@ -18843,6 +18975,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const q = (document.getElementById('pm-search')?.value || '').trim().toLowerCase();
     const ft = document.getElementById('pm-f-type')?.value || 'ALL';
     const rows = (db.permis || []).filter(pm => {
+      if (!matchYearSimple(pm.date)) return false;
       if (ft !== 'ALL' && pm.type !== ft) return false;
       if (q && !(pm.lieu + ' ' + pm.service + ' ' + pm.equipe + ' ' + pm.nature).toLowerCase().includes(q)) return false;
       return true;
@@ -18929,7 +19062,7 @@ const wB = e.target.closest('[data-pm-word-id]');
   function renderPermisKpi() {
     const card = document.getElementById('pm-kpi-card');
     if (!card) return;
-    const all = db.permis || [];
+    const all = (db.permis || []).filter(pm => matchYearSimple(pm.date));
     const colors = { HAUTEUR: '#2563eb', FEU: '#dc2626', HARNAIS: '#059669', CONSIGNATION: '#d97706', CHIMIQUE: '#7c3aed', NETTOYAGE: '#0d9488' };
     const segs = Object.keys(PERMIS_META).map(k => ({
       key: k,
