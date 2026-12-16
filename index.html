@@ -11439,13 +11439,19 @@
       wrap.innerHTML = '<div style="text-align:center;color:var(--muted);padding:18px;">Aucun écart pour ce filtre.</div>';
       return;
     }
-    const renderSingleEcartCard = (ec, isNested) => {
+    const renderSingleEcartCard = (ec, isNested, grpIdx = 0, grpTotal = 0, grpMach = '', dimOutside = false) => {
       const cCls = ec.canal === 'Agent 5S' ? 'pill-5s' : 'pill-tech';
       const sCls = ec.statut === 'Réalisé' ? 'badge-ok' : (ec.statut.includes('Attente') ? 'badge-ko' : 'badge-warn');
       const isExp = expandedEcartIds.has(ec.id) || !!ec._justClosed;
       const linkedEnqCard = findLinkedEnqueteForEcart(ec);
       const grpCnt = (linkedEnqCard && Array.isArray(linkedEnqCard.ecartIds)) ? linkedEnqCard.ecartIds.length : 0;
-      return `<div class="hist-item" id="ec-card-${ec.id}" data-ec-toggle="${ec.id}" style="${isNested ? 'padding:10px 12px;cursor:pointer;background:#f8fafc;border:1px solid #cbd5e1;margin-top:8px;' : 'padding:12px 14px;cursor:pointer;'}">
+      const nestedStyle = 'padding:10px 12px;cursor:pointer;background:#ffffff;border:1.5px solid #c7d2fe;border-left:4px solid #6366f1;margin-top:8px;margin-left:10px;box-shadow:0 2px 6px rgba(67,56,202,0.08);';
+      const normalStyle = dimOutside ? 'padding:12px 14px;cursor:pointer;opacity:0.58;transition:opacity .15s;' : 'padding:12px 14px;cursor:pointer;';
+      return `<div class="hist-item" id="ec-card-${ec.id}" data-ec-toggle="${ec.id}" style="${isNested ? nestedStyle : normalStyle}">
+        ${isNested && grpTotal > 0 ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding-bottom:4px;border-bottom:1px dashed #e0e7ff;font-size:11px;font-weight:800;color:#3730a3;">
+          <span>↳ Écart ${grpIdx + 1}/${grpTotal} • Groupe ${escXml(grpMach)}</span>
+          <span style="background:#e0e7ff;color:#312e81;padding:1px 7px;border-radius:999px;">Dans le groupe</span>
+        </div>` : ''}
         <div class="ec-card-hdr">
           <div class="hist-top" style="align-items:center;">
             <div style="display:flex;align-items:center;gap:8px;">
@@ -11521,12 +11527,15 @@
       byMachMap.get(mKey).items.push(ec);
     });
 
+    const anyGroupOpen = groupedEntries.some(e => e.items.length > 1 && expandedEnqGroupIds.has('mach_' + e.mKey));
     wrap.innerHTML = groupedEntries.map(entry => {
-      if (entry.items.length === 1) return renderSingleEcartCard(entry.items[0], false);
+      if (entry.items.length === 1) return renderSingleEcartCard(entry.items[0], false, 0, 0, '', anyGroupOpen);
       const items = entry.items;
       const first = items[0];
       const grpKey = 'mach_' + entry.mKey;
       const isGrpExp = expandedEnqGroupIds.has(grpKey);
+      const dimThisCard = anyGroupOpen && !isGrpExp;
+      const machDisplay = first.machine || first.zone || 'Machine';
       const bons = Array.from(new Set(items.map(x => String(x.bon || '').trim()).filter(Boolean)));
       const hasAttente = items.some(x => String(x.statut || '').includes('Attente'));
       const cCls = first.canal === 'Agent 5S' ? 'pill-5s' : 'pill-tech';
@@ -11537,30 +11546,40 @@
         return enq ? enq.id : '';
       }).filter(Boolean));
       const foBadgeText = linkedEnqIds.size === 1 ? `1 FO-02 groupée • ${items.length} écarts` : `${items.length} écarts sur machine`;
-      return `<div class="hist-item" id="ec-grp-${grpKey}" style="padding:12px 14px;border:1.5px solid #a5b4fc;background:#ffffff;">
-        <div data-ec-grp-toggle="${grpKey}" style="cursor:pointer;">
+      const grpContainerStyle = isGrpExp
+        ? 'padding:0 14px 12px 14px;border:2px solid #4338ca;border-left:6px solid #3730a3;background:#eef2ff;box-shadow:0 6px 18px rgba(67,56,202,0.14);'
+        : (dimThisCard ? 'padding:12px 14px;border:1.5px solid #a5b4fc;background:#ffffff;opacity:0.58;transition:opacity .15s;' : 'padding:12px 14px;border:1.5px solid #a5b4fc;background:#ffffff;');
+      const grpHeaderStyle = isGrpExp
+        ? 'cursor:pointer;background:#e0e7ff;margin:0 -14px 8px -14px;padding:12px 14px;border-bottom:1.5px solid #a5b4fc;border-radius:8px 8px 0 0;'
+        : 'cursor:pointer;';
+      return `<div class="hist-item" id="ec-grp-${grpKey}" style="${grpContainerStyle}">
+        <div data-ec-grp-toggle="${grpKey}" style="${grpHeaderStyle}">
           <div class="hist-top" style="align-items:center;">
-            <strong>${escXml(first.machine || first.zone || 'Machine')}${first.zone && normMach(first.zone) !== normMach(first.machine) ? ' (' + escXml(cleanZoneLabel(first.zone, first.machine)) + ')' : ''} &bull; ${fmtFrDate(first.date)}</strong>
-            <span class="badge" style="background:#4338ca;color:#fff;font-weight:800;">${foBadgeText}</span>
+            <strong>${isGrpExp ? '📂 ' : ''}${escXml(machDisplay)}${first.zone && normMach(first.zone) !== normMach(first.machine) ? ' (' + escXml(cleanZoneLabel(first.zone, first.machine)) + ')' : ''} &bull; ${fmtFrDate(first.date)}</strong>
+            <span class="badge" style="background:${isGrpExp ? '#312e81' : '#4338ca'};color:#fff;font-weight:800;">${isGrpExp ? 'GROUPE OUVERT • ' : ''}${foBadgeText}</span>
           </div>
           <div style="font-size:12px;font-weight:800;color:#1e40af;margin-top:4px;">${escXml(empSummary)}</div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;">
             <span class="pill ${cCls}">${escXml(first.canal || 'Agent Technique')}</span>
             ${bons.length ? `<span class="badge badge-warn">Bon(s) : ${escXml(bons.join(' / '))}</span>` : ''}
             ${hasAttente ? `<span class="badge badge-ko">Attente Bon</span>` : ''}
-            <span class="badge" style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;">${isGrpExp ? '▴ Masquer les ' + items.length + ' écarts' : '▾ Voir les ' + items.length + ' écarts'}</span>
+            <span class="badge" style="background:${isGrpExp ? '#3730a3' : '#eef2ff'};color:${isGrpExp ? '#ffffff' : '#3730a3'};border:1px solid ${isGrpExp ? '#312e81' : '#c7d2fe'};font-weight:800;">${isGrpExp ? '▴ Masquer les ' + items.length + ' écarts' : '▾ Voir les ' + items.length + ' écarts'}</span>
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-          <button type="button" class="btn btn-xs btn-outline" data-ec-fo02="${repId}">Ouvrir FO-02</button>
+          <button type="button" class="btn btn-xs btn-outline" style="background:#fff;" data-ec-fo02="${repId}">Ouvrir FO-02</button>
           <button type="button" class="btn btn-xs btn-primary" data-ec-pdf="${repId}">Télécharger PDF</button>
-          <button type="button" class="btn btn-xs btn-outline" style="color:#15803d;border-color:#86efac;" data-ec-wa="${repId}">WhatsApp</button>
+          <button type="button" class="btn btn-xs btn-outline" style="background:#fff;color:#15803d;border-color:#86efac;" data-ec-wa="${repId}">WhatsApp</button>
         </div>
-        ${isGrpExp ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #c7d2fe;">
-          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;margin-bottom:8px;font-size:11.5px;color:#334155;">
+        ${isGrpExp ? `<div style="margin-top:10px;padding-top:10px;border-top:1.5px dashed #818cf8;">
+          <div style="background:#ffffff;border:1px solid #a5b4fc;border-radius:8px;padding:7px 9px;margin-bottom:8px;font-size:11.5px;color:#334155;">
             <strong>Astuce Bon / FO-02 :</strong> Cochez 2+ écarts (ex: même organe ou même zone <em>chenille</em>) pour leur donner le <strong>même N° Bon</strong> via la barre en haut, ou saisissez un <strong>N° Bon séparé</strong> directement sur chaque carte.
           </div>
-          ${items.map(it => renderSingleEcartCard(it, true)).join('')}
+          ${items.map((it, idx) => renderSingleEcartCard(it, true, idx, items.length, machDisplay, false)).join('')}
+          <div data-ec-grp-toggle="${grpKey}" style="cursor:pointer;margin-top:10px;padding:8px 12px;background:#c7d2fe;border:1.5px solid #818cf8;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#1e1b4b;">
+            <span>── Fin du groupe : ${escXml(machDisplay)} (${items.length} écarts)</span>
+            <span style="background:#3730a3;color:#fff;padding:3px 10px;border-radius:6px;">▴ Fermer le groupe</span>
+          </div>
         </div>` : ''}
       </div>`;
     }).join('');
