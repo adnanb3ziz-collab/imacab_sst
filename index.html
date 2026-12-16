@@ -11511,7 +11511,7 @@
 
     const groupedEntries = [];
     const byMachMap = new Map();
-    list.forEach(ec => {
+    rows.forEach(ec => {
       const mKey = normMach(ec.machine || ec.zone || ec.id);
       if (!byMachMap.has(mKey)) {
         const entry = { type: 'mach_group', mKey, items: [] };
