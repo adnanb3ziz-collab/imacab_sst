@@ -7202,21 +7202,16 @@
   let editingEnqueteId = '';
   let editingFo02ForEcartId = '';
 
-  function findDuplicateEcart(machine, emplacementOrDesc, critCat, excludeId) {
+  function findDuplicateEcart(machine, emplacement, critCat, excludeId) {
     const nm = normMach(machine);
-    const ne = normEmp(emplacementOrDesc);
-    const nc = normEmp(critCat || '');
-    if (!nm) return null;
+    const ne = normEmp(emplacement);
+    if (!nm || !ne) return null;
     return (db.ecarts || []).find(e => {
       if (excludeId && e.id === excludeId) return false;
       if (e.statut === 'Réalisé') return false;
       if (normMach(e.machine) !== nm) return false;
-      const ee = normEmp(e.emplacement || e.desc);
-      if (ne && ee) {
-        if (ee === ne || (ee.length > 6 && ne.length > 6 && (ee.includes(ne) || ne.includes(ee)))) return true;
-      }
-      // Exact or containment match already checked above; avoid false-positive prefix collisions (e.g. côté gauche vs côté droit)
-      return false;
+      const ee = normEmp(e.emplacement || '');
+      return Boolean(ee && ee === ne);
     }) || null;
   }
 
@@ -11270,9 +11265,9 @@
     const finalOrg = singleIt ? singleIt.organe : (orgInput ? (orgInput.toLowerCase().includes('interrupteur') ? 'Interrupteur de sécurité' : "Arrêt d'urgence") : critVal);
     const finalEmp = singleIt ? singleIt.emplacement : (empInput || orgInput);
     if (!window._forceDupEcartOnce) {
-      const dupEc = findDuplicateEcart(machVal, finalEmp || descVal, critVal);
+      const dupEc = findDuplicateEcart(machVal, finalEmp, critVal);
       if (dupEc) {
-        appConfirm(`Attention : Un écart similaire existe déjà sur ${machVal} (${dupEc.critCat || ''} — ${dupEc.statut}${dupEc.bon ? ' • Bon ' + dupEc.bon : ''}).\n\nVoulez-vous ouvrir l'écart existant pour le modifier ?`, () => {
+        appConfirm(`Attention : Cet organe/emplacement exact existe déjà sur ${machVal} :\n« ${dupEc.emplacement || dupEc.desc} » (${dupEc.statut}${dupEc.bon ? ' • Bon ' + dupEc.bon : ''}).\n\nVoulez-vous ouvrir l'écart existant pour le modifier ?`, () => {
           document.getElementById('ecart-modal').classList.remove('open');
           openEcartModal({ editId: dupEc.id });
         }, { title: 'Doublon détecté', okText: 'Ouvrir l\'existant', cancelText: 'Annuler' });
@@ -11515,45 +11510,45 @@
     };
 
     const groupedEntries = [];
-    const byEnqMap = new Map();
-    rows.forEach(ec => {
-      const enq = findLinkedEnqueteForEcart(ec);
-      if (enq && Array.isArray(enq.ecartIds) && enq.ecartIds.length > 1) {
-        if (!byEnqMap.has(enq.id)) {
-          const entry = { type: 'group', enq, items: [] };
-          byEnqMap.set(enq.id, entry);
-          groupedEntries.push(entry);
-        }
-        byEnqMap.get(enq.id).items.push(ec);
-      } else {
-        groupedEntries.push({ type: 'single', ec });
+    const byMachMap = new Map();
+    list.forEach(ec => {
+      const mKey = normMach(ec.machine || ec.zone || ec.id);
+      if (!byMachMap.has(mKey)) {
+        const entry = { type: 'mach_group', mKey, items: [] };
+        byMachMap.set(mKey, entry);
+        groupedEntries.push(entry);
       }
+      byMachMap.get(mKey).items.push(ec);
     });
 
     wrap.innerHTML = groupedEntries.map(entry => {
-      if (entry.type === 'single') return renderSingleEcartCard(entry.ec, false);
       if (entry.items.length === 1) return renderSingleEcartCard(entry.items[0], false);
-      const enq = entry.enq;
       const items = entry.items;
       const first = items[0];
-      const isGrpExp = expandedEnqGroupIds.has(enq.id);
+      const grpKey = 'mach_' + entry.mKey;
+      const isGrpExp = expandedEnqGroupIds.has(grpKey);
       const bons = Array.from(new Set(items.map(x => String(x.bon || '').trim()).filter(Boolean)));
       const hasAttente = items.some(x => String(x.statut || '').includes('Attente'));
       const cCls = first.canal === 'Agent 5S' ? 'pill-5s' : 'pill-tech';
       const empSummary = items.map(x => x.emplacement || x.organe || x.desc).filter(Boolean).join(' • ');
       const repId = first.id;
-      return `<div class="hist-item" id="ec-grp-${enq.id}" style="padding:12px 14px;border:1.5px solid #a5b4fc;background:#ffffff;">
-        <div data-ec-grp-toggle="${enq.id}" style="cursor:pointer;">
+      const linkedEnqIds = new Set(items.map(x => {
+        const enq = typeof findLinkedEnqueteForEcart === 'function' ? findLinkedEnqueteForEcart(x) : null;
+        return enq ? enq.id : '';
+      }).filter(Boolean));
+      const foBadgeText = linkedEnqIds.size === 1 ? `1 FO-02 groupée • ${items.length} écarts` : `${items.length} écarts sur machine`;
+      return `<div class="hist-item" id="ec-grp-${grpKey}" style="padding:12px 14px;border:1.5px solid #a5b4fc;background:#ffffff;">
+        <div data-ec-grp-toggle="${grpKey}" style="cursor:pointer;">
           <div class="hist-top" style="align-items:center;">
-            <strong>${escXml(first.machine || enq.zone || 'Machine')}${first.zone && normMach(first.zone) !== normMach(first.machine) ? ' (' + escXml(cleanZoneLabel(first.zone, first.machine)) + ')' : ''} &bull; ${fmtFrDate(enq.date || first.date)}</strong>
-            <span class="badge" style="background:#4338ca;color:#fff;font-weight:800;">FO-02 groupée &bull; ${items.length} critères</span>
+            <strong>${escXml(first.machine || first.zone || 'Machine')}${first.zone && normMach(first.zone) !== normMach(first.machine) ? ' (' + escXml(cleanZoneLabel(first.zone, first.machine)) + ')' : ''} &bull; ${fmtFrDate(first.date)}</strong>
+            <span class="badge" style="background:#4338ca;color:#fff;font-weight:800;">${foBadgeText}</span>
           </div>
           <div style="font-size:12px;font-weight:800;color:#1e40af;margin-top:4px;">${escXml(empSummary)}</div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;">
             <span class="pill ${cCls}">${escXml(first.canal || 'Agent Technique')}</span>
             ${bons.length ? `<span class="badge badge-warn">Bon(s) : ${escXml(bons.join(' / '))}</span>` : ''}
             ${hasAttente ? `<span class="badge badge-ko">Attente Bon</span>` : ''}
-            <span class="badge" style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;">${isGrpExp ? '▴ Masquer les critères' : '▾ Voir les ' + items.length + ' critères'}</span>
+            <span class="badge" style="background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;">${isGrpExp ? '▴ Masquer les ' + items.length + ' écarts' : '▾ Voir les ' + items.length + ' écarts'}</span>
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
@@ -11561,7 +11556,12 @@
           <button type="button" class="btn btn-xs btn-primary" data-ec-pdf="${repId}">Télécharger PDF</button>
           <button type="button" class="btn btn-xs btn-outline" style="color:#15803d;border-color:#86efac;" data-ec-wa="${repId}">WhatsApp</button>
         </div>
-        ${isGrpExp ? `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #c7d2fe;">${items.map(it => renderSingleEcartCard(it, true)).join('')}</div>` : ''}
+        ${isGrpExp ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #c7d2fe;">
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;margin-bottom:8px;font-size:11.5px;color:#334155;">
+            <strong>Astuce Bon / FO-02 :</strong> Cochez 2+ écarts (ex: même organe ou même zone <em>chenille</em>) pour leur donner le <strong>même N° Bon</strong> via la barre en haut, ou saisissez un <strong>N° Bon séparé</strong> directement sur chaque carte.
+          </div>
+          ${items.map(it => renderSingleEcartCard(it, true)).join('')}
+        </div>` : ''}
       </div>`;
     }).join('');
   }
