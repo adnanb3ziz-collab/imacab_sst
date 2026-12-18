@@ -11686,11 +11686,12 @@
         ${(() => {
           const linkedEnq = (db.enquetes || []).find(q => (ec.enqueteId && q.id === ec.enqueteId) || (q.machine === ec.machine && q.date === ec.date));
           const hasFo02 = !!(linkedEnq || ec.fo02Date);
+          const hasFo02Signee = Boolean((linkedEnq && (linkedEnq.photoFo02Signee || linkedEnq.photoFo02Signee2)) || ec.photoFo02Signee || ec.photoFo02Signee2);
           const hasBon = !!(ec.bon && ec.bon.trim()) || !!ec.sansBon;
           const hasPhotos = !!((linkedEnq && linkedEnq.photoAvant && linkedEnq.photoApres) || (ec.photoAvant && ec.photoApres));
           return `<div class="ec-stepper">
             <span class="ec-step done">① Détecté</span><span class="ec-step-arr">→</span>
-            <span class="ec-step ${hasFo02 ? 'done' : ''}">${hasFo02 ? '✓' : '②'} FO-02</span><span class="ec-step-arr">→</span>
+            <span class="ec-step ${hasFo02 ? 'done' : ''}" title="${hasFo02Signee ? 'FO-02 papier signée archivée' : 'FO-02 papier signée non ajoutée'}">${hasFo02 ? '✓' : '②'} FO-02${hasFo02Signee ? ' <span style="display:inline-flex;align-items:center;justify-content:center;background:#16a34a;color:#fff;border-radius:999px;padding:0 4px;font-size:9px;margin-left:2px;font-weight:800;">✓ ✍️</span>' : ''}</span><span class="ec-step-arr">→</span>
             <span class="ec-step ${hasBon ? 'done' : ''}">${hasBon ? '✓' : '③'} Bon N°</span><span class="ec-step-arr">→</span>
             <span class="ec-step ${hasPhotos ? 'done' : ''}">${hasPhotos ? '✓' : '④'} Avant/Après</span>
           </div>`;
@@ -11701,7 +11702,7 @@
             <button type="button" class="btn btn-xs btn-primary" data-ec-setbon="${ec.id}">Valider Bon</button>
             <button type="button" class="btn btn-xs btn-green" data-ec-close="${ec.id}">Marquer Réalisé</button>
           ` : ''}
-          <button type="button" class="btn btn-xs btn-outline" data-ec-preuve="${ec.id}">Avant / Après</button>
+          <button type="button" class="btn btn-xs btn-outline" data-ec-preuve="${ec.id}">Preuves</button>
           <button type="button" class="btn btn-xs btn-outline" style="${inferActionNature(ec) === 'Amélioration' ? 'background:#ede9fe;color:#5b21b6;border-color:#c4b5fd;font-weight:800;' : 'color:#475569;border-color:#cbd5e1;'}" data-toggle-nature="${ec.id}">${inferActionNature(ec) === 'Amélioration' ? ' Amélioration ✓' : ' Marquer Amélioration'}</button>
           <button type="button" class="btn btn-xs btn-outline" style="color:#4F46E5;border-color:#C7D2FE;" data-ec-edit="${ec.id}">Modifier</button>
           <button type="button" class="btn btn-xs btn-outline" style="color:#15803d;border-color:#86efac;" data-ec-wa="${ec.id}">WhatsApp</button>
@@ -11963,7 +11964,7 @@
           <button type="button" class="btn btn-xs btn-outline" style="${inferActionNature(ec) === 'Amélioration' ? 'background:#ede9fe;color:#5b21b6;border-color:#c4b5fd;font-weight:800;' : 'color:#475569;border-color:#cbd5e1;'}" data-toggle-nature="${ec.id}">${inferActionNature(ec) === 'Amélioration' ? ' Amélioration ✓' : ' Marquer Amélioration'}</button>
           <button type="button" class="btn btn-xs btn-outline" style="color:#4F46E5;border-color:#C7D2FE;" data-real-edit="${ec.id}">Modifier</button>
           <button type="button" class="btn btn-xs btn-outline" style="color:#15803d;border-color:#86efac;" data-real-wa="${ec.id}">WhatsApp</button>
-          <button type="button" class="btn btn-xs btn-teal" data-real-preuve="${ec.id}">Avant / Après</button>
+          <button type="button" class="btn btn-xs btn-teal" data-real-preuve="${ec.id}">Preuves</button>
           <button type="button" class="btn btn-xs btn-primary" data-real-pdf="${ec.id}">Télécharger PDF</button>
           ${hasSigned
             ? `<button type="button" class="btn btn-xs btn-green" data-real-zoom-signed="${ec.id}">Voir FO-02 Signée</button>
@@ -11990,8 +11991,10 @@
         if (enq) {
           enq.photoFo02Signee = dataUrl;
           enq.photoFo02SigneeDate = TODAY;
-          saveDB(); renderRealises();
-          showToast(' Photo de la FO-02 signée enregistrée !');
+          ec.photoFo02Signee = dataUrl;
+          ec.photoFo02SigneeDate = TODAY;
+          saveDB(); renderRealises(); renderPreuves(); renderEcarts();
+          showToast('Photo de la FO-02 signée enregistrée !');
         }
         e.target.value = '';
         realPendingSignedEcId = '';
@@ -12078,8 +12081,12 @@
       const enq = ec ? findLinkedEnqueteForEcart(ec) : null;
       if (enq) {
         appConfirm('Supprimer la photo de la FO-02 signée ?', () => {
-          enq.photoFo02Signee = '';
-          saveDB(); renderRealises();
+          if (enq.photoFo02Signee2) { enq.photoFo02Signee = enq.photoFo02Signee2; enq.photoFo02Signee2 = ''; }
+          else { enq.photoFo02Signee = ''; enq.photoFo02SigneeDate = ''; }
+          ec.photoFo02Signee = enq.photoFo02Signee || '';
+          ec.photoFo02Signee2 = enq.photoFo02Signee2 || '';
+          ec.photoFo02SigneeDate = enq.photoFo02SigneeDate || '';
+          saveDB(); renderRealises(); renderPreuves(); renderEcarts();
           showToast('Photo FO-02 signée supprimée');
         }, { title: 'Supprimer', okText: 'Supprimer', danger: true });
       }
@@ -16015,6 +16022,9 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (enq.photoApres2 !== undefined) ec.photoApres2 = enq.photoApres2;
     if (enq.photoAvantDate) ec.photoAvantDate = enq.photoAvantDate;
     if (enq.photoApresDate) ec.photoApresDate = enq.photoApresDate;
+    if (enq.photoFo02Signee !== undefined) ec.photoFo02Signee = enq.photoFo02Signee;
+    if (enq.photoFo02Signee2 !== undefined) ec.photoFo02Signee2 = enq.photoFo02Signee2;
+    if (enq.photoFo02SigneeDate) ec.photoFo02SigneeDate = enq.photoFo02SigneeDate;
     return ec;
   }
 
@@ -16146,6 +16156,9 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         photoApres: ec.photoApres || '',
         photoApres2: ec.photoApres2 || '',
         photoApresDate: ec.photoApresDate || '',
+        photoFo02Signee: ec.photoFo02Signee || '',
+        photoFo02Signee2: ec.photoFo02Signee2 || '',
+        photoFo02SigneeDate: ec.photoFo02SigneeDate || '',
         _isEcartOnly: true,
         _ec: ec
       }));
@@ -16270,6 +16283,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
             <span class="badge ${grav === 'MAJ' ? 'badge-ko' : 'badge-warn'}">${grav}</span>
             ${enq.bon ? `<span class="badge badge-warn">Bon ${escXml(enq.bon)}</span>` : ''}
+            ${(enq.photoFo02Signee || enq.photoFo02Signee2) ? `<span class="badge badge-ok" style="background:#dcfce7;color:#166534;border:1px solid #86efac;">✓ FO-02 signée</span>` : ''}
             <span class="badge ${isSolde ? 'badge-ok' : 'badge-warn'}">${!isSolde ? '<span class="pr-live-dot"></span>' : '✓ '}${isSolde ? 'Réalisé / Soldé' : (ec ? escXml(ec.statut) : 'En cours')}</span>
           </div>
         </div>
@@ -16348,6 +16362,44 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           </div>
         </div>
 
+        <div class="preuve-fo02-signee-box" style="margin-top:10px;padding:10px;border-radius:10px;background:#f8fafc;border:1.5px solid ${(enq.photoFo02Signee || enq.photoFo02Signee2) ? '#86efac' : '#cbd5e1'};">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;color:#0f172a;">📄 FO-02 papier signée (Archive)</strong>
+            <span class="badge ${(enq.photoFo02Signee || enq.photoFo02Signee2) ? 'badge-ok' : 'badge-warn'}" style="font-size:10.5px;">${(enq.photoFo02Signee || enq.photoFo02Signee2) ? '✓ Archivée' + (enq.photoFo02SigneeDate ? ' • ' + fmtFrDate(enq.photoFo02SigneeDate) : '') : 'En attente'}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;">
+            <div class="preuve-slot ${enq.photoFo02Signee ? 'has-img' : ''}" data-pr-slot="${enq.id}" data-pr-kind="fo02signee" style="min-height:110px;">
+              ${enq.photoFo02Signee
+                ? `<img src="${enq.photoFo02Signee}" alt="FO-02 signée 1" data-pr-zoom="${enq.id}:fo02signee">
+                   <div class="preuve-zoom-badge">Page 1</div>
+                   <div class="preuve-slot-actions">
+                     <button type="button" class="preuve-mini-btn" data-pr-upload="${enq.id}:fo02signee">↻</button>
+                     <button type="button" class="preuve-mini-btn" data-pr-del="${enq.id}:fo02signee">✕</button>
+                   </div>`
+                : `<div style="color:#4338ca;opacity:0.9;">${svgImg}</div><span style="font-size:11px;font-weight:800;margin-top:4px;color:#1e293b;">Galerie / FO-02</span><button type="button" class="preuve-mini-btn" style="margin-top:6px;background:#4338ca;" data-pr-cam="${enq.id}:fo02signee">${svgCam} Caméra</button>`
+              }
+            </div>
+            ${enq.photoFo02Signee && enq.photoFo02Signee2 ? `
+              <div class="preuve-slot has-img" data-pr-slot="${enq.id}" data-pr-kind="fo02signee2" style="min-height:110px;">
+                <img src="${enq.photoFo02Signee2}" alt="FO-02 signée 2" data-pr-zoom="${enq.id}:fo02signee2">
+                <div class="preuve-zoom-badge">Page 2</div>
+                <div class="preuve-slot-actions">
+                  <button type="button" class="preuve-mini-btn" data-pr-upload="${enq.id}:fo02signee2">↻</button>
+                  <button type="button" class="preuve-mini-btn" data-pr-del="${enq.id}:fo02signee2">✕</button>
+                </div>
+              </div>
+            ` : (enq.photoFo02Signee ? `
+              <div class="pr-add2-bar" style="flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:110px;border:1.5px dashed #cbd5e1;border-radius:10px;background:#ffffff;padding:8px;">
+                <span style="font-size:11.5px;font-weight:700;color:#475569;">+ Page 2 (recto/verso)</span>
+                <div class="pr-add2-btns">
+                  <button type="button" class="pr-add2-btn" data-pr-upload="${enq.id}:fo02signee2">Galerie</button>
+                  <button type="button" class="pr-add2-btn cam" data-pr-cam="${enq.id}:fo02signee2">Caméra</button>
+                </div>
+              </div>
+            ` : '')}
+          </div>
+        </div>
+
         <div class="preuve-summary">
           <div class="pr-sum-line"><span class="pr-sum-tag nc">NC</span><span>${escXml(enq.desc)}</span></div>
           ${actTxt ? `<div class="pr-sum-line"><span class="pr-sum-tag act">Action</span><span>${escXml(actTxt)}</span></div>` : ''}
@@ -16380,7 +16432,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const file = e.target.files && e.target.files[0];
     if (!file || !prPendingUpload) return;
     const { id, kind } = prPendingUpload;
-    compressImageToDataUrl(file, 640, 0.68, dataUrl => {
+    const isFo02Doc = kind.startsWith('fo02signee');
+    compressImageToDataUrl(file, isFo02Doc ? 1100 : 640, isFo02Doc ? 0.78 : 0.68, dataUrl => {
       const enq = (db.enquetes || []).find(x =>x.id === id);
       const ecObj = enq ? findLinkedEcartForEnquete(enq) : (db.ecarts || []).find(x =>x.id === id);
       const targetObj = enq || ecObj;
@@ -16389,12 +16442,26 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         else if (kind === 'avant2') { targetObj.photoAvant2 = dataUrl; if (!targetObj.photoAvantDate) targetObj.photoAvantDate = targetObj.date || TODAY; }
         else if (kind === 'apres') { targetObj.photoApres = dataUrl; targetObj.photoApresDate = TODAY; }
         else if (kind === 'apres2') { targetObj.photoApres2 = dataUrl; if (!targetObj.photoApresDate) targetObj.photoApresDate = TODAY; }
-        if (enq && ecObj) {
-          ecObj.photoAvant = enq.photoAvant; ecObj.photoAvant2 = enq.photoAvant2;
-          ecObj.photoApres = enq.photoApres; ecObj.photoApres2 = enq.photoApres2;
+        else if (kind === 'fo02signee') { targetObj.photoFo02Signee = dataUrl; targetObj.photoFo02SigneeDate = TODAY; }
+        else if (kind === 'fo02signee2') { targetObj.photoFo02Signee2 = dataUrl; if (!targetObj.photoFo02SigneeDate) targetObj.photoFo02SigneeDate = TODAY; }
+        if (enq) {
+          const targets = new Set();
+          if (ecObj && ecObj !== enq) targets.add(ecObj);
+          if (Array.isArray(enq.ecartIds)) {
+            enq.ecartIds.forEach(eid => {
+              const e2 = (db.ecarts || []).find(x => x.id === eid);
+              if (e2) targets.add(e2);
+            });
+          }
+          targets.forEach(t => {
+            t.photoAvant = enq.photoAvant; t.photoAvant2 = enq.photoAvant2;
+            t.photoApres = enq.photoApres; t.photoApres2 = enq.photoApres2;
+            t.photoFo02Signee = enq.photoFo02Signee; t.photoFo02Signee2 = enq.photoFo02Signee2;
+            if (enq.photoFo02SigneeDate) t.photoFo02SigneeDate = enq.photoFo02SigneeDate;
+          });
         }
-        saveDB(); renderPreuves(); renderEcarts(); renderDossierFo02(); renderHome();
-        showToast(kind.startsWith('avant') ? 'Photo Avant enregistrée' : 'Preuve photo Après enregistrée');
+        saveDB(); renderPreuves(); renderEcarts(); renderRealises(); renderDossierFo02(); renderHome();
+        showToast(isFo02Doc ? 'FO-02 papier signée archivée' : (kind.startsWith('avant') ? 'Photo Avant enregistrée' : 'Preuve photo Après enregistrée'));
       }
       e.target.value = '';
       prPendingUpload = null;
@@ -16437,9 +16504,28 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           else { enq.photoApres = ''; enq.photoApresDate = ''; }
         } else if (kind === 'apres2') {
           enq.photoApres2 = '';
+        } else if (kind === 'fo02signee') {
+          if (enq.photoFo02Signee2) { enq.photoFo02Signee = enq.photoFo02Signee2; enq.photoFo02Signee2 = ''; }
+          else { enq.photoFo02Signee = ''; enq.photoFo02SigneeDate = ''; }
+        } else if (kind === 'fo02signee2') {
+          enq.photoFo02Signee2 = '';
         }
-        if (ecObj) { ecObj.photoAvant = enq.photoAvant || ''; ecObj.photoAvant2 = enq.photoAvant2 || ''; ecObj.photoApres = enq.photoApres || ''; ecObj.photoApres2 = enq.photoApres2 || ''; }
-        saveDB(); renderPreuves(); renderEcarts(); renderDossierFo02(); renderHome();
+        const targets = new Set();
+        const ecObj = enq ? findLinkedEcartForEnquete(enq) : null;
+        if (ecObj && ecObj !== enq) targets.add(ecObj);
+        if (Array.isArray(enq.ecartIds)) {
+          enq.ecartIds.forEach(eid => {
+            const e2 = (db.ecarts || []).find(x => x.id === eid);
+            if (e2) targets.add(e2);
+          });
+        }
+        targets.forEach(t => {
+          t.photoAvant = enq.photoAvant || ''; t.photoAvant2 = enq.photoAvant2 || '';
+          t.photoApres = enq.photoApres || ''; t.photoApres2 = enq.photoApres2 || '';
+          t.photoFo02Signee = enq.photoFo02Signee || ''; t.photoFo02Signee2 = enq.photoFo02Signee2 || '';
+          t.photoFo02SigneeDate = enq.photoFo02SigneeDate || '';
+        });
+        saveDB(); renderPreuves(); renderEcarts(); renderRealises(); renderDossierFo02(); renderHome();
       }
       return;
     }
@@ -16464,9 +16550,15 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       const [id, kind] = zoomImg.dataset.prZoom.split(':');
       const enq = (db.enquetes || []).find(x =>x.id === id) || (db.ecarts || []).find(x =>x.id === id);
       if (enq) {
-        const src = kind === 'avant' ? enq.photoAvant : (kind === 'avant2' ? enq.photoAvant2 : (kind === 'apres2' ? enq.photoApres2 : enq.photoApres));
-        const lbl = kind.startsWith('avant') ? ('Avant' + (kind === 'avant2' ? ' (2)' : '')) : ('Après' + (kind === 'apres2' ? ' (2)' : ''));
-        openPhotoLightbox(src, `${enq.zone} — Photo ${lbl}`);
+        const src = kind === 'avant' ? enq.photoAvant
+          : (kind === 'avant2' ? enq.photoAvant2
+          : (kind === 'apres2' ? enq.photoApres2
+          : (kind === 'fo02signee' ? enq.photoFo02Signee
+          : (kind === 'fo02signee2' ? enq.photoFo02Signee2 : enq.photoApres))));
+        const lbl = kind.startsWith('fo02signee')
+          ? ('FO-02 papier signée' + (kind === 'fo02signee2' ? ' (Page 2)' : ' (Page 1)'))
+          : (kind.startsWith('avant') ? ('Avant' + (kind === 'avant2' ? ' (2)' : '')) : ('Après' + (kind === 'apres2' ? ' (2)' : '')));
+        openPhotoLightbox(src, `${enq.zone} — ${lbl}`);
       }
       return;
     }
