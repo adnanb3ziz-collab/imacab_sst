@@ -3837,7 +3837,7 @@
         <button type="button" class="kpi-mtab" data-pmtab="CONSIGNATION">Consignation / Déconsignation</button>
         <button type="button" class="kpi-mtab" data-pmtab="CHIMIQUE">Produits chimiques</button>
         <button type="button" class="kpi-mtab" data-pmtab="NETTOYAGE">Permis de nettoyage</button>
-        <button type="button" class="kpi-mtab" data-pmtab="LIST">Archives &amp; Suivi</button>
+        <button type="button" class="kpi-mtab" data-pmtab="LIST" id="pm-tab-list-btn">Archives &amp; Suivi <span id="pm-tab-list-cnt" style="background:#0f172a;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;margin-left:3px;">0</span></button>
         <button type="button" class="kpi-mtab" data-pmtab="KPI">KPI Permis</button>
       </div>
 
@@ -3893,23 +3893,45 @@
             <button type="button" class="btn btn-green" style="flex:1;" id="btn-pm-save">Enregistrer le Permis</button>
             <button type="button" class="btn btn-primary" id="btn-pm-pdf">Télécharger PDF</button>
             <button type="button" class="btn btn-outline" id="btn-pm-word">Word (.docx)</button>
+            <button type="button" class="btn btn-outline" id="btn-pm-goto-list" style="color:#1e40af;border-color:#93c5fd;background:#eff6ff;font-weight:700;">📋 Voir la liste (<span id="pm-form-list-cnt">0</span>)</button>
           </div>
         </div>
       </div>
 
       <!-- LISTE PERMIS -->
       <div id="pm-list-wrap" style="display:none;">
-        <div class="card" style="padding:10px 12px;margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap;">
-          <input type="text" id="pm-search" class="input" placeholder="Rechercher lieu, service, équipe..." style="flex:1;min-width:150px;">
-          <select id="pm-f-type" class="select" style="width:180px;">
-            <option value="ALL">Tous types de permis</option>
-            <option value="HAUTEUR">Travail en hauteur</option>
-            <option value="FEU">Permis de feu</option>
-            <option value="HARNAIS">Vérification harnais</option>
-            <option value="CONSIGNATION">Consignation / Déconsignation</option>
-            <option value="CHIMIQUE">Produits chimiques</option>
-            <option value="NETTOYAGE">Permis de nettoyage</option>
-          </select>
+        <div id="pm-list-kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;"></div>
+        <div id="pm-type-chips" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;"></div>
+        <div class="card" style="padding:10px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="pm-search" class="input" placeholder="Rechercher lieu, service, équipe, demandeur, N° bon..." style="flex:1;min-width:170px;">
+            <select id="pm-f-type" class="select" style="width:180px;">
+              <option value="ALL">Tous types de permis</option>
+              <option value="HAUTEUR">Travail en hauteur</option>
+              <option value="FEU">Permis de feu</option>
+              <option value="HARNAIS">Vérification harnais</option>
+              <option value="CONSIGNATION">Consignation / Déconsignation</option>
+              <option value="CHIMIQUE">Produits chimiques</option>
+              <option value="NETTOYAGE">Permis de nettoyage</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="pm-f-statut" class="select" style="flex:1;min-width:120px;">
+              <option value="ALL">Tous statuts</option>
+              <option value="En cours">En cours</option>
+              <option value="Clôturé">Clôturé</option>
+            </select>
+            <select id="pm-f-period" class="select" style="flex:1;min-width:130px;">
+              <option value="ALL">Toutes dates</option>
+              <option value="TODAY">Aujourd'hui</option>
+              <option value="MONTH">Ce mois</option>
+              <option value="ACTIVE">Actifs (en cours)</option>
+            </select>
+            <select id="pm-f-service" class="select" style="flex:1;min-width:140px;">
+              <option value="ALL">Tous services / ST</option>
+            </select>
+            <button type="button" class="btn btn-xs btn-outline" id="btn-pm-reset-filters" style="display:none;color:#dc2626;border-color:#fca5a5;">Réinitialiser</button>
+          </div>
         </div>
         <div id="pm-cards-list"></div>
       </div>
@@ -19416,6 +19438,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       id: pmEditingId || ('PM-' + Date.now()),
       planId: document.getElementById('pm-import-plan')?.value || '',
       type: pmCurrentTab,
+      date: document.getElementById('pm-date-deb').value || TODAY,
       dateDebut: document.getElementById('pm-date-deb').value || TODAY,
       heureDebut: document.getElementById('pm-h-deb').value || '08:00',
       dateFin: document.getElementById('pm-date-fin').value || TODAY,
@@ -19456,6 +19479,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   document.getElementById('btn-pm-save')?.addEventListener('click', () => saveCurrentPermis(''));
   document.getElementById('btn-pm-pdf')?.addEventListener('click', () => saveCurrentPermis('pdf'));
   document.getElementById('btn-pm-word')?.addEventListener('click', () => saveCurrentPermis('word'));
+  document.getElementById('btn-pm-goto-list')?.addEventListener('click', () => { pmCurrentTab = 'LIST'; renderPermisView(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
   document.getElementById('pm-import-plan')?.addEventListener('change', e => {
     const pp = (db.plansPrev || []).find(x => x.id === e.target.value);
@@ -19481,35 +19505,118 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   });
   document.getElementById('pm-search')?.addEventListener('input', renderPermisList);
   document.getElementById('pm-f-type')?.addEventListener('change', renderPermisList);
+  document.getElementById('pm-f-statut')?.addEventListener('change', renderPermisList);
+  document.getElementById('pm-f-period')?.addEventListener('change', renderPermisList);
+  document.getElementById('pm-f-service')?.addEventListener('change', renderPermisList);
+  document.getElementById('btn-pm-reset-filters')?.addEventListener('click', () => {
+    const s = document.getElementById('pm-search'); if (s) s.value = '';
+    ['pm-f-type', 'pm-f-statut', 'pm-f-period', 'pm-f-service'].forEach(id => { const el = document.getElementById(id); if (el) el.value = 'ALL'; });
+    renderPermisList();
+  });
+  document.getElementById('pm-type-chips')?.addEventListener('click', e => {
+    const c = e.target.closest('[data-pmchip-type]');
+    if (!c) return;
+    const sel = document.getElementById('pm-f-type');
+    if (sel) sel.value = c.dataset.pmchipType;
+    renderPermisList();
+  });
+
+  function updatePermisBadges() {
+    const total = (db.permis || []).filter(pm => matchYearSimple(pm.dateDebut || pm.date)).length;
+    const c1 = document.getElementById('pm-tab-list-cnt');
+    const c2 = document.getElementById('pm-form-list-cnt');
+    if (c1) c1.textContent = String(total);
+    if (c2) c2.textContent = String(total);
+  }
 
   function renderPermisList() {
     const wrap = document.getElementById('pm-cards-list');
     if (!wrap) return;
+    updatePermisBadges();
+    const allYear = (db.permis || []).filter(pm => matchYearSimple(pm.dateDebut || pm.date));
+    const totalAll = allYear.length;
+    const nEnCours = allYear.filter(pm => pm.statut !== 'Clôturé').length;
+    const nClot = allYear.filter(pm => pm.statut === 'Clôturé').length;
+
+    // Populate service/sous-traitant filter while preserving selection
+    const srvSel = document.getElementById('pm-f-service');
+    if (srvSel) {
+      const prevSrv = srvSel.value || 'ALL';
+      const srvs = [...new Set(allYear.map(p => String(p.service || '').trim()).filter(Boolean))].sort();
+      srvSel.innerHTML = '<option value="ALL">Tous services / ST</option>' + srvs.map(s => `<option value="${escXml(s)}">${escXml(s)}</option>`).join('');
+      if (srvs.includes(prevSrv)) srvSel.value = prevSrv;
+    }
+
     const q = (document.getElementById('pm-search')?.value || '').trim().toLowerCase();
     const ft = document.getElementById('pm-f-type')?.value || 'ALL';
-    const rows = (db.permis || []).filter(pm => {
-      if (!matchYearSimple(pm.date)) return false;
+    const fs = document.getElementById('pm-f-statut')?.value || 'ALL';
+    const fp = document.getElementById('pm-f-period')?.value || 'ALL';
+    const fSrv = document.getElementById('pm-f-service')?.value || 'ALL';
+    const curMonth = String(TODAY || '').slice(0, 7);
+
+    const rows = allYear.filter(pm => {
+      const dDeb = pm.dateDebut || pm.date || '';
+      const dFin = pm.dateFin || dDeb;
       if (ft !== 'ALL' && pm.type !== ft) return false;
-      if (q && !(pm.lieu + ' ' + pm.service + ' ' + pm.equipe + ' ' + pm.nature).toLowerCase().includes(q)) return false;
+      if (fs !== 'ALL' && (pm.statut || 'En cours') !== fs) return false;
+      if (fSrv !== 'ALL' && String(pm.service || '').trim() !== fSrv) return false;
+      if (fp === 'TODAY' && !(dDeb <= TODAY && dFin >= TODAY)) return false;
+      if (fp === 'MONTH' && !(dDeb.slice(0, 7) === curMonth || dFin.slice(0, 7) === curMonth)) return false;
+      if (fp === 'ACTIVE' && pm.statut === 'Clôturé') return false;
+      if (q && !`${pm.lieu || ''} ${pm.service || ''} ${pm.equipe || ''} ${pm.nature || ''} ${pm.demandeur || ''} ${pm.bon || ''} ${pm.charge || ''}`.toLowerCase().includes(q)) return false;
       return true;
-    });
+    }).slice().sort((a, b) => (b.dateDebut || b.date || '').localeCompare(a.dateDebut || a.date || ''));
+
+    // KPI counters
+    const kpiBox = document.getElementById('pm-list-kpis');
+    if (kpiBox) {
+      kpiBox.innerHTML = `
+        <div class="kpi-box" style="padding:8px 6px;"><div class="kpi-val" style="color:var(--navy);font-size:18px;">${totalAll}</div><div class="kpi-lbl" style="font-size:10px;">Total permis</div></div>
+        <div class="kpi-box" style="padding:8px 6px;"><div class="kpi-val" style="color:#d97706;font-size:18px;">${nEnCours}</div><div class="kpi-lbl" style="font-size:10px;">En cours</div></div>
+        <div class="kpi-box" style="padding:8px 6px;"><div class="kpi-val" style="color:#059669;font-size:18px;">${nClot}</div><div class="kpi-lbl" style="font-size:10px;">Clôturés</div></div>
+        <div class="kpi-box" style="padding:8px 6px;border:1.5px solid #93c5fd;background:#eff6ff;"><div class="kpi-val" style="color:#1d4ed8;font-size:18px;">${rows.length}</div><div class="kpi-lbl" style="font-size:10px;">Affichés</div></div>
+      `;
+    }
+
+    // Type breakdown chips
+    const typeColors = { HAUTEUR: '#2563eb', FEU: '#dc2626', HARNAIS: '#059669', CONSIGNATION: '#d97706', CHIMIQUE: '#7c3aed', NETTOYAGE: '#0d9488' };
+    const typeShort = { HAUTEUR: 'Hauteur', FEU: 'Feu', HARNAIS: 'Harnais', CONSIGNATION: 'Consignation', CHIMIQUE: 'Chimique', NETTOYAGE: 'Nettoyage' };
+    const chipsBox = document.getElementById('pm-type-chips');
+    if (chipsBox) {
+      chipsBox.innerHTML = `<button type="button" class="chip ${ft === 'ALL' ? 'active' : ''}" data-pmchip-type="ALL">Tous (${totalAll})</button>` +
+        Object.keys(PERMIS_META).map(k => {
+          const cnt = allYear.filter(p => p.type === k).length;
+          return `<button type="button" class="chip ${ft === k ? 'active' : ''}" data-pmchip-type="${k}" style="${ft === k ? 'background:' + (typeColors[k] || '#0f172a') + ';color:#fff;border-color:transparent;' : ''}">${typeShort[k] || k} (${cnt})</button>`;
+        }).join('');
+    }
+
+    const resetBtn = document.getElementById('btn-pm-reset-filters');
+    if (resetBtn) resetBtn.style.display = (q || ft !== 'ALL' || fs !== 'ALL' || fp !== 'ALL' || fSrv !== 'ALL') ? '' : 'none';
+
     if (!rows.length) {
-      wrap.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:20px;">Aucun permis enregistré.</div>';
+      wrap.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:20px;">Aucun permis ne correspond à ces filtres.</div>';
       return;
     }
-    wrap.innerHTML = rows.map(pm => {
+    wrap.innerHTML = rows.map((pm, idx) => {
       const m = PERMIS_META[pm.type] || { title: pm.type };
-      return `<div class="hist-item" style="padding:12px 14px;">
-        <div class="hist-top">
-          <strong>${escXml(m.title)} &bull; ${escXml(pm.lieu)}</strong>
-          <span class="badge ${pm.statut === 'Clôturé' ? 'badge-ok' : 'badge-warn'}">${escXml(pm.statut)}</span>
+      const col = typeColors[pm.type] || '#475569';
+      const isClosed = pm.statut === 'Clôturé';
+      return `<div class="hist-item" style="padding:12px 14px;border-left:4px solid ${col};">
+        <div class="hist-top" style="align-items:flex-start;gap:6px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:10.5px;font-weight:800;color:#fff;background:${col};padding:1px 7px;border-radius:999px;">#${rows.length - idx} • ${escXml(typeShort[pm.type] || pm.type)}</span>
+            <strong>${escXml(pm.lieu || 'Usine')}</strong>
+          </div>
+          <span class="badge ${isClosed ? 'badge-ok' : 'badge-warn'}">${escXml(pm.statut || 'En cours')}</span>
         </div>
-        <div class="hist-meta">${escXml(pm.service)} &bull; Du ${fmtFrDate(pm.dateDebut)} au ${fmtFrDate(pm.dateFin)}</div>
+        <div class="hist-meta" style="margin-top:4px;"><strong>${escXml(pm.service || 'IMACAB')}</strong> &bull; Du ${fmtFrDate(pm.dateDebut || pm.date)} au ${fmtFrDate(pm.dateFin || pm.dateDebut || pm.date)}${pm.bon ? ' &bull; Bon N° ' + escXml(pm.bon) : ''}</div>
+        ${pm.demandeur ? `<div class="hist-meta">Demandeur : ${escXml(pm.demandeur)}${pm.charge ? ' &bull; Chargé : ' + escXml(pm.charge) : ''}</div>` : ''}
+        ${pm.nature ? `<div style="font-size:11.5px;color:#334155;margin-top:3px;">${escXml(pm.nature)}</div>` : ''}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
           <button type="button" class="btn btn-xs btn-primary" data-pm-pdf-id="${pm.id}">Télécharger PDF</button>
           <button type="button" class="btn btn-xs btn-outline" data-pm-word-id="${pm.id}">Word (.docx)</button>
           ${pm.type === 'HAUTEUR' ? `<button type="button" class="btn btn-xs btn-outline" style="color:#0369a1;border-color:#7dd3fc;background:#f0f9ff;" data-pm-harnais-id="${pm.id}">+ Fiche Harnais (FO-34)</button>` : ''}
-          ${pm.statut !== 'Clôturé' ? `<button type="button" class="btn btn-xs btn-green" data-pm-close-id="${pm.id}">Clôturer</button>` : ''}
+          ${!isClosed ? `<button type="button" class="btn btn-xs btn-green" data-pm-close-id="${pm.id}">Clôturer</button>` : `<button type="button" class="btn btn-xs btn-outline" data-pm-reopen-id="${pm.id}">Rouvrir</button>`}
           <button type="button" class="btn btn-xs btn-outline" style="color:#dc2626;" data-pm-del-id="${pm.id}">Supprimer</button>
         </div>
       </div>`;
@@ -19534,22 +19641,19 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (hBtn) {
       const pm = (db.permis || []).find(x => x.id === hBtn.dataset.pmHarnaisId);
       if (pm) {
-        state.editingPermisId = '';
-        const tSel = document.getElementById('pm-type');
-        if (tSel) tSel.value = 'HARNAIS';
-        document.getElementById('pm-date-debut').value = pm.dateDebut || todayIso();
-        document.getElementById('pm-date-fin').value = pm.dateFin || pm.dateDebut || todayIso();
-        document.getElementById('pm-h-debut').value = pm.heureDebut || '08:00';
+        pmEditingId = '';
+        pmCurrentTab = 'HARNAIS';
+        renderPermisView();
+        document.getElementById('pm-date-deb').value = pm.dateDebut || TODAY;
+        document.getElementById('pm-date-fin').value = pm.dateFin || pm.dateDebut || TODAY;
+        document.getElementById('pm-h-deb').value = pm.heureDebut || '08:00';
         document.getElementById('pm-h-fin').value = pm.heureFin || '18:00';
         document.getElementById('pm-lieu').value = pm.lieu || '';
         document.getElementById('pm-service').value = pm.service || '';
         document.getElementById('pm-demandeur').value = pm.demandeur || 'BAAZIZ Adnan';
         document.getElementById('pm-equipe').value = pm.equipe || '';
         document.getElementById('pm-nature').value = 'Vérification Harnais — ' + (pm.lieu || '');
-        if (typeof renderPermisSpecificFields === 'function') renderPermisSpecificFields();
-        const formBox = document.getElementById('pm-form-card');
-        if (formBox) { formBox.style.display = 'block'; formBox.scrollIntoView({ behavior: 'smooth' }); }
-        toast('Fiche Harnais (FO-34) pré-remplie depuis le Permis en hauteur !');
+        showToast('Fiche Harnais (FO-34) pré-remplie depuis le Permis en hauteur !');
       }
       return;
     }
@@ -19565,6 +19669,12 @@ const wB = e.target.closest('[data-pm-word-id]');
       if (pm) { pm.statut = 'Clôturé'; saveDB(); renderPermisList(); }
       return;
     }
+    const roB = e.target.closest('[data-pm-reopen-id]');
+    if (roB) {
+      const pm = (db.permis || []).find(x => x.id === roB.dataset.pmReopenId);
+      if (pm) { pm.statut = 'En cours'; saveDB(); renderPermisList(); }
+      return;
+    }
     const delB = e.target.closest('[data-pm-del-id]');
     if (delB) {
       const removed = (db.permis || []).find(x => x.id === delB.dataset.pmDelId);
@@ -19578,7 +19688,7 @@ const wB = e.target.closest('[data-pm-word-id]');
   function renderPermisKpi() {
     const card = document.getElementById('pm-kpi-card');
     if (!card) return;
-    const all = (db.permis || []).filter(pm => matchYearSimple(pm.date));
+    const all = (db.permis || []).filter(pm => matchYearSimple(pm.dateDebut || pm.date));
     const colors = { HAUTEUR: '#2563eb', FEU: '#dc2626', HARNAIS: '#059669', CONSIGNATION: '#d97706', CHIMIQUE: '#7c3aed', NETTOYAGE: '#0d9488' };
     const segs = Object.keys(PERMIS_META).map(k => ({
       key: k,
@@ -19593,6 +19703,7 @@ const wB = e.target.closest('[data-pm-word-id]');
 
   function renderPermisView() {
     document.querySelectorAll('#pm-type-tabs .kpi-mtab').forEach(b => b.classList.toggle('active', b.dataset.pmtab === pmCurrentTab));
+    if (typeof updatePermisBadges === 'function') updatePermisBadges();
     const isList = pmCurrentTab === 'LIST';
     const isKpi = pmCurrentTab === 'KPI';
     document.getElementById('pm-form-wrap').style.display = (!isList && !isKpi) ? '' : 'none';
