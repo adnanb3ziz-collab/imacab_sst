@@ -3842,6 +3842,10 @@
       </div>
 
       <div id="pm-form-wrap" class="card" style="padding:12px 14px;">
+        <div id="pm-editing-banner" style="display:none;align-items:center;justify-content:space-between;gap:8px;background:#eef2ff;border:1.5px solid #818cf8;color:#312e81;padding:8px 10px;border-radius:8px;margin-bottom:10px;font-size:12px;font-weight:700;">
+          <span id="pm-editing-label">Mode modification</span>
+          <button type="button" class="btn btn-xs btn-outline" id="btn-pm-cancel-edit" style="background:#fff;color:#3730a3;border-color:#a5b4fc;">Annuler</button>
+        </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
           <strong id="pm-form-title" style="color:var(--navy);font-size:14px;">Permis de travail en hauteur</strong>
           <select id="pm-import-plan" class="select" style="max-width:260px;font-size:12px;">
@@ -3877,6 +3881,31 @@
 
         <!-- BLOC 2: CHAMPS SPÉCIFIQUES DYNAMIQUES -->
         <div id="pm-specific-fields" style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;"></div>
+
+        <!-- BLOC 2 BIS: JUSTIFICATIFS PHOTOS (TRAVAUX + PERMIS SIGNÉ) -->
+        <div style="margin-top:12px;padding:10px;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc;">
+          <div style="font-size:12px;font-weight:800;color:var(--navy);margin-bottom:8px;">📷 Justificatifs photos (optionnel)</div>
+          <div class="grid-2" style="gap:8px;">
+            <div style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px;">
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:5px;">Photo des travaux</label>
+              <input type="file" id="pm-photo-travaux-inp" accept="image/*" style="display:none;">
+              <button type="button" class="btn btn-xs btn-outline" id="btn-pm-add-travaux" style="width:100%;">+ Ajouter photo</button>
+              <div id="pm-photo-travaux-prev" style="display:none;margin-top:6px;position:relative;">
+                <img id="pm-photo-travaux-img" src="" alt="Travaux" style="width:100%;height:84px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;cursor:pointer;">
+                <button type="button" id="btn-pm-rm-travaux" style="position:absolute;top:4px;right:4px;background:#dc2626;color:#fff;border:none;border-radius:999px;width:22px;height:22px;font-weight:800;cursor:pointer;line-height:20px;">×</button>
+              </div>
+            </div>
+            <div style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px;">
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:5px;">Photo du permis signé</label>
+              <input type="file" id="pm-photo-signe-inp" accept="image/*" style="display:none;">
+              <button type="button" class="btn btn-xs btn-outline" id="btn-pm-add-signe" style="width:100%;">+ Ajouter photo</button>
+              <div id="pm-photo-signe-prev" style="display:none;margin-top:6px;position:relative;">
+                <img id="pm-photo-signe-img" src="" alt="Permis signé" style="width:100%;height:84px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;cursor:pointer;">
+                <button type="button" id="btn-pm-rm-signe" style="position:absolute;top:4px;right:4px;background:#dc2626;color:#fff;border:none;border-radius:999px;width:22px;height:22px;font-weight:800;cursor:pointer;line-height:20px;">×</button>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <!-- BLOC 3: VALIDATION & EXPORT -->
         <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
@@ -3931,6 +3960,9 @@
               <option value="ALL">Tous services / ST</option>
             </select>
             <button type="button" class="btn btn-xs btn-outline" id="btn-pm-reset-filters" style="display:none;color:#dc2626;border-color:#fca5a5;">Réinitialiser</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed #e2e8f0;">
+            <button type="button" class="btn btn-xs btn-primary" id="btn-pm-rapport-pdf" style="background:#0f172a;border-color:#0f172a;">📄 Rapport Permis &amp; Photos (PDF)</button>
           </div>
         </div>
         <div id="pm-cards-list"></div>
@@ -19451,29 +19483,177 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       equipe: document.getElementById('pm-equipe').value.trim(),
       charge: document.getElementById('pm-charge').value.trim(),
       statut: document.getElementById('pm-statut').value || 'En cours',
+      photoTravaux: pmPhotoTravaux || '',
+      photoSigne: pmPhotoSigne || '',
       extra: ex
     };
   }
 
-  function saveCurrentPermis(andPrintOrWord) {
-    const pm = collectPermisForm();
-    const idx = db.permis.findIndex(x => x.id === pm.id);
-    if (idx >= 0) db.permis[idx] = pm;
-    else db.permis.unshift(pm);
-    pmEditingId = '';
-    saveDB();
-    syncPermisRangeToFo21(pm.dateDebut, pm.dateFin);
-    showToast((PERMIS_META[pm.type]?.title || 'Permis') + ' enregistré + synchronisé FO-21');
-    if (andPrintOrWord === 'pdf') {
-      currentPreviewTournee = null; currentPreviewFo21 = null; currentPreviewFo02 = null; currentPreviewFlash = null; currentPreviewPp = null; currentPreviewPermis = pm; const _dbx = document.getElementById('btn-modal-docx-fo02'); if (_dbx) _dbx.style.display = '';
-      document.getElementById('fo02-modal-title').textContent = PERMIS_META[pm.type]?.title || 'Permis';
-      document.getElementById('fo02-print-area').innerHTML = buildPermisPaperHtml(pm);
-      document.getElementById('fo02-modal').classList.add('open');
-      setTimeout(() => printElementClean('#fo02-print-area'), 200);
-    } else if (andPrintOrWord === 'word') {
-      saveOrShareBlob(buildPermisDocxBlob(pm), `${pm.type}_${pm.dateDebut}.docx`, (PERMIS_META[pm.type]?.title || 'Permis') + ' IMACAB');
+  let pmPhotoTravaux = '';
+  let pmPhotoSigne = '';
+  let pmSavingLock = false;
+
+  function refreshPermisPhotoPreviews() {
+    const tPrev = document.getElementById('pm-photo-travaux-prev');
+    const tImg = document.getElementById('pm-photo-travaux-img');
+    if (tPrev && tImg) {
+      tPrev.style.display = pmPhotoTravaux ? 'block' : 'none';
+      tImg.src = pmPhotoTravaux || '';
     }
-    renderPermisView();
+    const sPrev = document.getElementById('pm-photo-signe-prev');
+    const sImg = document.getElementById('pm-photo-signe-img');
+    if (sPrev && sImg) {
+      sPrev.style.display = pmPhotoSigne ? 'block' : 'none';
+      sImg.src = pmPhotoSigne || '';
+    }
+  }
+
+  function clearPermisPhotos() {
+    pmPhotoTravaux = '';
+    pmPhotoSigne = '';
+    const ti = document.getElementById('pm-photo-travaux-inp'); if (ti) ti.value = '';
+    const si = document.getElementById('pm-photo-signe-inp'); if (si) si.value = '';
+    refreshPermisPhotoPreviews();
+  }
+
+  function refreshPermisEditBanner() {
+    const ban = document.getElementById('pm-editing-banner');
+    const lbl = document.getElementById('pm-editing-label');
+    const btnSave = document.getElementById('btn-pm-save');
+    if (pmEditingId) {
+      const existing = (db.permis || []).find(x => x.id === pmEditingId);
+      if (ban) ban.style.display = 'flex';
+      if (lbl) lbl.textContent = '✏️ Modification : ' + (existing ? `${existing.lieu || 'Usine'} (${fmtFrDate(existing.dateDebut || existing.date)})` : pmEditingId);
+      if (btnSave) btnSave.textContent = 'Enregistrer les modifications';
+    } else {
+      if (ban) ban.style.display = 'none';
+      if (btnSave) btnSave.textContent = 'Enregistrer le Permis';
+    }
+  }
+
+  document.getElementById('btn-pm-add-travaux')?.addEventListener('click', () => document.getElementById('pm-photo-travaux-inp')?.click());
+  document.getElementById('btn-pm-add-signe')?.addEventListener('click', () => document.getElementById('pm-photo-signe-inp')?.click());
+  document.getElementById('pm-photo-travaux-inp')?.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    compressImageToDataUrl(file, 1000, 0.72, dataUrl => { pmPhotoTravaux = dataUrl; refreshPermisPhotoPreviews(); });
+  });
+  document.getElementById('pm-photo-signe-inp')?.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    compressImageToDataUrl(file, 1000, 0.72, dataUrl => { pmPhotoSigne = dataUrl; refreshPermisPhotoPreviews(); });
+  });
+  document.getElementById('btn-pm-rm-travaux')?.addEventListener('click', () => {
+    pmPhotoTravaux = '';
+    const ti = document.getElementById('pm-photo-travaux-inp'); if (ti) ti.value = '';
+    refreshPermisPhotoPreviews();
+  });
+  document.getElementById('btn-pm-rm-signe')?.addEventListener('click', () => {
+    pmPhotoSigne = '';
+    const si = document.getElementById('pm-photo-signe-inp'); if (si) si.value = '';
+    refreshPermisPhotoPreviews();
+  });
+  document.getElementById('pm-photo-travaux-img')?.addEventListener('click', () => {
+    if (pmPhotoTravaux) openPhotoLightbox(pmPhotoTravaux, 'Photo des travaux');
+  });
+  document.getElementById('pm-photo-signe-img')?.addEventListener('click', () => {
+    if (pmPhotoSigne) openPhotoLightbox(pmPhotoSigne, 'Photo du permis signé');
+  });
+  document.getElementById('btn-pm-cancel-edit')?.addEventListener('click', () => {
+    pmEditingId = '';
+    clearPermisPhotos();
+    refreshPermisEditBanner();
+    showToast('Modification annulée');
+  });
+
+  function setPermisSaveBtnsDisabled(dis) {
+    ['btn-pm-save', 'btn-pm-pdf', 'btn-pm-word'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.disabled = !!dis;
+    });
+  }
+
+  function restorePermisExtraFields(type, ex) {
+    if (!ex || typeof ex !== 'object') return;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+    const setChkList = (sel, arr) => {
+      if (!Array.isArray(arr)) return;
+      document.querySelectorAll(sel).forEach(c => { c.checked = arr.includes(c.value); });
+    };
+    if (type === 'CHIMIQUE') {
+      setChkList('#pm-ch-epi input', ex.epiList);
+      setVal('pm-ch-epi-autre', ex.epiAutre || '');
+      setVal('pm-ch-rest', ex.restant || '');
+      setChkList('#pm-ch-rest-type input', ex.restantType);
+      setVal('pm-ch-stock', ex.stockage || '');
+    } else if (type === 'NETTOYAGE') {
+      setVal('pm-net-eq', ex.equipements || '');
+      setVal('pm-net-prod', ex.produits || '');
+      setChkList('#pm-net-prev input', ex.prevention);
+      setVal('pm-net-dang', ex.dangers || '');
+    }
+  }
+
+  function saveCurrentPermis(andPrintOrWord) {
+    if (pmSavingLock) return;
+    pmSavingLock = true;
+    setPermisSaveBtnsDisabled(true);
+    try {
+      const pm = collectPermisForm();
+      const wasEditing = !!pmEditingId;
+      const idx = db.permis.findIndex(x => x.id === pm.id);
+
+      // Anti-doublon (double clic ou enregistrement identique)
+      if (!wasEditing && idx < 0) {
+        const norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const dup = (db.permis || []).find(x =>
+          x.type === pm.type &&
+          (x.dateDebut || x.date) === pm.dateDebut &&
+          (x.dateFin || x.dateDebut || x.date) === pm.dateFin &&
+          norm(x.lieu) === norm(pm.lieu) &&
+          norm(x.demandeur) === norm(pm.demandeur) &&
+          norm(x.nature) === norm(pm.nature) &&
+          norm(x.charge) === norm(pm.charge)
+        );
+        if (dup) {
+          showToast('⚠️ Ce permis existe déjà (doublon évité) !');
+          if (andPrintOrWord === 'pdf') {
+            currentPreviewTournee = null; currentPreviewFo21 = null; currentPreviewFo02 = null; currentPreviewFlash = null; currentPreviewPp = null; currentPreviewPermis = dup; const _dbx = document.getElementById('btn-modal-docx-fo02'); if (_dbx) _dbx.style.display = '';
+            document.getElementById('fo02-modal-title').textContent = PERMIS_META[dup.type]?.title || 'Permis';
+            document.getElementById('fo02-print-area').innerHTML = buildPermisPaperWithPhotosHtml(dup);
+            document.getElementById('fo02-modal').classList.add('open');
+            setTimeout(() => printElementClean('#fo02-print-area'), 200);
+          } else if (andPrintOrWord === 'word') {
+            saveOrShareBlob(buildPermisDocxBlob(dup), `${dup.type}_${dup.dateDebut}.docx`, (PERMIS_META[dup.type]?.title || 'Permis') + ' IMACAB');
+          }
+          return;
+        }
+      }
+
+      if (idx >= 0) db.permis[idx] = pm;
+      else db.permis.unshift(pm);
+      pmEditingId = '';
+      clearPermisPhotos();
+      saveDB();
+      syncPermisRangeToFo21(pm.dateDebut, pm.dateFin);
+      showToast((PERMIS_META[pm.type]?.title || 'Permis') + (wasEditing ? ' modifié ✓' : ' enregistré + synchronisé FO-21'));
+      if (andPrintOrWord === 'pdf') {
+        currentPreviewTournee = null; currentPreviewFo21 = null; currentPreviewFo02 = null; currentPreviewFlash = null; currentPreviewPp = null; currentPreviewPermis = pm; const _dbx = document.getElementById('btn-modal-docx-fo02'); if (_dbx) _dbx.style.display = '';
+        document.getElementById('fo02-modal-title').textContent = PERMIS_META[pm.type]?.title || 'Permis';
+        document.getElementById('fo02-print-area').innerHTML = buildPermisPaperWithPhotosHtml(pm);
+        document.getElementById('fo02-modal').classList.add('open');
+        setTimeout(() => printElementClean('#fo02-print-area'), 200);
+      } else if (andPrintOrWord === 'word') {
+        saveOrShareBlob(buildPermisDocxBlob(pm), `${pm.type}_${pm.dateDebut}.docx`, (PERMIS_META[pm.type]?.title || 'Permis') + ' IMACAB');
+      }
+      renderPermisView();
+    } finally {
+      setTimeout(() => {
+        pmSavingLock = false;
+        setPermisSaveBtnsDisabled(false);
+        refreshPermisEditBanner();
+      }, 900);
+    }
   }
 
   document.getElementById('btn-pm-save')?.addEventListener('click', () => saveCurrentPermis(''));
@@ -19612,9 +19792,20 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <div class="hist-meta" style="margin-top:4px;"><strong>${escXml(pm.service || 'IMACAB')}</strong> &bull; Du ${fmtFrDate(pm.dateDebut || pm.date)} au ${fmtFrDate(pm.dateFin || pm.dateDebut || pm.date)}${pm.bon ? ' &bull; Bon N° ' + escXml(pm.bon) : ''}</div>
         ${pm.demandeur ? `<div class="hist-meta">Demandeur : ${escXml(pm.demandeur)}${pm.charge ? ' &bull; Chargé : ' + escXml(pm.charge) : ''}</div>` : ''}
         ${pm.nature ? `<div style="font-size:11.5px;color:#334155;margin-top:3px;">${escXml(pm.nature)}</div>` : ''}
+        ${(pm.photoTravaux || pm.photoSigne) ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          ${pm.photoTravaux ? `<div data-pm-view-photo="travaux" data-pm-pid="${pm.id}" style="cursor:pointer;display:flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:4px 7px;">
+            <img src="${pm.photoTravaux}" alt="Travaux" style="width:36px;height:36px;object-fit:cover;border-radius:5px;">
+            <span style="font-size:11px;font-weight:700;color:#1e293b;">Travaux</span>
+          </div>` : ''}
+          ${pm.photoSigne ? `<div data-pm-view-photo="signe" data-pm-pid="${pm.id}" style="cursor:pointer;display:flex;align-items:center;gap:6px;background:#eef2ff;border:1px solid #a5b4fc;border-radius:8px;padding:4px 7px;">
+            <img src="${pm.photoSigne}" alt="Permis signé" style="width:36px;height:36px;object-fit:cover;border-radius:5px;">
+            <span style="font-size:11px;font-weight:700;color:#312e81;">Permis signé</span>
+          </div>` : ''}
+        </div>` : ''}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
           <button type="button" class="btn btn-xs btn-primary" data-pm-pdf-id="${pm.id}">Télécharger PDF</button>
           <button type="button" class="btn btn-xs btn-outline" data-pm-word-id="${pm.id}">Word (.docx)</button>
+          <button type="button" class="btn btn-xs btn-outline" style="color:#4F46E5;border-color:#C7D2FE;" data-pm-edit-id="${pm.id}">Modifier</button>
           ${pm.type === 'HAUTEUR' ? `<button type="button" class="btn btn-xs btn-outline" style="color:#0369a1;border-color:#7dd3fc;background:#f0f9ff;" data-pm-harnais-id="${pm.id}">+ Fiche Harnais (FO-34)</button>` : ''}
           ${!isClosed ? `<button type="button" class="btn btn-xs btn-green" data-pm-close-id="${pm.id}">Clôturer</button>` : `<button type="button" class="btn btn-xs btn-outline" data-pm-reopen-id="${pm.id}">Rouvrir</button>`}
           <button type="button" class="btn btn-xs btn-outline" style="color:#dc2626;" data-pm-del-id="${pm.id}">Supprimer</button>
@@ -19630,7 +19821,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       if (pm) {
         currentPreviewTournee = null; currentPreviewFo21 = null; currentPreviewFo02 = null; currentPreviewFlash = null; currentPreviewPp = null; currentPreviewPermis = pm; const _dbx = document.getElementById('btn-modal-docx-fo02'); if (_dbx) _dbx.style.display = '';
       document.getElementById('fo02-modal-title').textContent = PERMIS_META[pm.type]?.title || 'Permis';
-        document.getElementById('fo02-print-area').innerHTML = buildPermisPaperHtml(pm);
+        document.getElementById('fo02-print-area').innerHTML = buildPermisPaperWithPhotosHtml(pm);
         document.getElementById('fo02-modal').classList.add('open');
         setTimeout(() => printElementClean('#fo02-print-area'), 200);
       }
@@ -19675,14 +19866,227 @@ const wB = e.target.closest('[data-pm-word-id]');
       if (pm) { pm.statut = 'En cours'; saveDB(); renderPermisList(); }
       return;
     }
+    const phB = e.target.closest('[data-pm-view-photo]');
+    if (phB) {
+      const pm = (db.permis || []).find(x => x.id === phB.dataset.pmPid);
+      if (pm) {
+        const isSigne = phB.dataset.pmViewPhoto === 'signe';
+        const srcImg = isSigne ? pm.photoSigne : pm.photoTravaux;
+        if (srcImg) openPhotoLightbox(srcImg, (isSigne ? 'Permis signé — ' : 'Travaux — ') + (pm.lieu || 'Usine'));
+      }
+      return;
+    }
+    const edB = e.target.closest('[data-pm-edit-id]');
+    if (edB) {
+      const pm = (db.permis || []).find(x => x.id === edB.dataset.pmEditId);
+      if (pm) {
+        pmEditingId = pm.id;
+        pmCurrentTab = pm.type || 'HAUTEUR';
+        pmPhotoTravaux = pm.photoTravaux || '';
+        pmPhotoSigne = pm.photoSigne || '';
+        renderPermisView();
+        document.getElementById('pm-date-deb').value = pm.dateDebut || pm.date || TODAY;
+        document.getElementById('pm-h-deb').value = pm.heureDebut || '08:00';
+        document.getElementById('pm-date-fin').value = pm.dateFin || pm.dateDebut || pm.date || TODAY;
+        document.getElementById('pm-h-fin').value = pm.heureFin || '18:00';
+        document.getElementById('pm-demandeur').value = pm.demandeur || '';
+        document.getElementById('pm-service').value = pm.service || '';
+        document.getElementById('pm-lieu').value = pm.lieu || '';
+        document.getElementById('pm-bon').value = pm.bon || '';
+        document.getElementById('pm-nature').value = pm.nature || '';
+        document.getElementById('pm-equipe').value = pm.equipe || '';
+        document.getElementById('pm-charge').value = pm.charge || '';
+        document.getElementById('pm-statut').value = pm.statut || 'En cours';
+        const imp = document.getElementById('pm-import-plan'); if (imp) imp.value = pm.planId || '';
+        restorePermisExtraFields(pm.type, pm.extra);
+        refreshPermisPhotoPreviews();
+        refreshPermisEditBanner();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Permis chargé pour modification');
+      }
+      return;
+    }
     const delB = e.target.closest('[data-pm-del-id]');
     if (delB) {
       const removed = (db.permis || []).find(x => x.id === delB.dataset.pmDelId);
-      db.permis = (db.permis || []).filter(x => x.id !== delB.dataset.pmDelId);
-      saveDB();
-      if (removed && removed.dateDebut) syncPermisRangeToFo21(removed.dateDebut, removed.dateFin);
-      renderPermisList();
+      const label = removed ? `${PERMIS_META[removed.type]?.title || removed.type} — ${removed.lieu || 'Usine'} (${fmtFrDate(removed.dateDebut || removed.date)})` : 'ce permis';
+      appConfirm(
+        `Voulez-vous vraiment supprimer ${label} ?`,
+        () => {
+          db.permis = (db.permis || []).filter(x => x.id !== delB.dataset.pmDelId);
+          saveDB();
+          if (removed && removed.dateDebut) syncPermisRangeToFo21(removed.dateDebut, removed.dateFin);
+          renderPermisList();
+          showToast('Permis supprimé');
+        },
+        { title: 'Supprimer le permis', okText: 'Supprimer', danger: true }
+      );
     }
+  });
+
+  function buildPermisPhotosAnnexeHtml(pm) {
+    if (!pm || (!pm.photoTravaux && !pm.photoSigne)) return '';
+    const m = PERMIS_META[pm.type] || { title: pm.type };
+    const colBox = (src, title, sub, accent) => `
+      <div style="flex:1;min-width:220px;border:1.5px solid ${accent};border-radius:10px;overflow:hidden;background:#fff;">
+        <div style="background:${accent};color:#fff;padding:6px 10px;font-size:11px;font-weight:800;letter-spacing:0.3px;">${title}</div>
+        <div style="padding:8px;text-align:center;background:#f8fafc;">
+          <img src="${src}" alt="${escXml(title)}" style="max-width:100%;max-height:360px;object-fit:contain;border-radius:6px;border:1px solid #cbd5e1;background:#fff;">
+          <div style="font-size:9.5px;color:#475569;margin-top:5px;">${escXml(sub)}</div>
+        </div>
+      </div>`;
+    return `
+      <div class="fo02-paper" style="margin-top:14px;page-break-before:always;break-before:page;font-family:Arial,sans-serif;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:14px;font-weight:900;color:#0f172a;">IMACAB — Service Santé &amp; Sécurité au Travail (SST)</div>
+            <div style="font-size:11px;color:#475569;margin-top:2px;">Annexe Photos • ${escXml(m.title)}</div>
+          </div>
+          <div style="text-align:right;font-size:10px;color:#334155;">
+            <div><strong>Lieu :</strong> ${escXml(pm.lieu || 'Usine')}</div>
+            <div><strong>Période :</strong> ${fmtFrDate(pm.dateDebut || pm.date)} → ${fmtFrDate(pm.dateFin || pm.dateDebut || pm.date)}</div>
+          </div>
+        </div>
+        <div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;margin-bottom:12px;font-size:10.5px;color:#1e293b;">
+          <strong>Travaux :</strong> ${escXml(pm.nature || '—')} &nbsp;|&nbsp; <strong>Service / ST :</strong> ${escXml(pm.service || 'IMACAB')} &nbsp;|&nbsp; <strong>Chargé :</strong> ${escXml(pm.charge || '—')}${pm.bon ? ' &nbsp;|&nbsp; <strong>Bon N° :</strong> ' + escXml(pm.bon) : ''}
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;">
+          ${pm.photoTravaux ? colBox(pm.photoTravaux, '📷 PHOTO DES TRAVAUX', 'Constat / Réalisation sur terrain', '#0f766e') : ''}
+          ${pm.photoSigne ? colBox(pm.photoSigne, '📝 PHOTO DU PERMIS SIGNÉ', 'Document papier original validé et signé à l\'usine', '#3730a3') : ''}
+        </div>
+      </div>`;
+  }
+
+  function buildPermisPaperWithPhotosHtml(pm) {
+    return buildPermisPaperHtml(pm) + buildPermisPhotosAnnexeHtml(pm);
+  }
+
+  function getFilteredPermisRows() {
+    const allYear = (db.permis || []).filter(pm => matchYearSimple(pm.dateDebut || pm.date));
+    const q = (document.getElementById('pm-search')?.value || '').trim().toLowerCase();
+    const ft = document.getElementById('pm-f-type')?.value || 'ALL';
+    const fs = document.getElementById('pm-f-statut')?.value || 'ALL';
+    const fp = document.getElementById('pm-f-period')?.value || 'ALL';
+    const fSrv = document.getElementById('pm-f-service')?.value || 'ALL';
+    const curMonth = String(TODAY || '').slice(0, 7);
+    return allYear.filter(pm => {
+      const dDeb = pm.dateDebut || pm.date || '';
+      const dFin = pm.dateFin || dDeb;
+      if (ft !== 'ALL' && pm.type !== ft) return false;
+      if (fs !== 'ALL' && (pm.statut || 'En cours') !== fs) return false;
+      if (fSrv !== 'ALL' && String(pm.service || '').trim() !== fSrv) return false;
+      if (fp === 'TODAY' && !(dDeb <= TODAY && dFin >= TODAY)) return false;
+      if (fp === 'MONTH' && !(dDeb.slice(0, 7) === curMonth || dFin.slice(0, 7) === curMonth)) return false;
+      if (fp === 'ACTIVE' && pm.statut === 'Clôturé') return false;
+      if (q && !`${pm.lieu || ''} ${pm.service || ''} ${pm.equipe || ''} ${pm.nature || ''} ${pm.demandeur || ''} ${pm.bon || ''} ${pm.charge || ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    }).slice().sort((a, b) => (b.dateDebut || b.date || '').localeCompare(a.dateDebut || a.date || ''));
+  }
+
+  function buildPermisRapportHtml(rows) {
+    const typeColors = { HAUTEUR: '#2563eb', FEU: '#dc2626', HARNAIS: '#059669', CONSIGNATION: '#d97706', CHIMIQUE: '#7c3aed', NETTOYAGE: '#0d9488' };
+    const typeShort = { HAUTEUR: 'Travail en hauteur', FEU: 'Permis de feu', HARNAIS: 'Vérification harnais', CONSIGNATION: 'Consignation', CHIMIQUE: 'Produits chimiques', NETTOYAGE: 'Permis nettoyage' };
+    const nTotal = rows.length;
+    const nClot = rows.filter(p => p.statut === 'Clôturé').length;
+    const nCours = nTotal - nClot;
+    const nPhotos = rows.filter(p => p.photoTravaux || p.photoSigne).length;
+
+    const recapRows = rows.map((pm, i) => {
+      const col = typeColors[pm.type] || '#334155';
+      const hasT = pm.photoTravaux ? '✓' : '—';
+      const hasS = pm.photoSigne ? '✓' : '—';
+      return `<tr style="border-bottom:1px solid #e2e8f0;">
+        <td style="padding:5px 6px;font-weight:700;">${i + 1}</td>
+        <td style="padding:5px 6px;"><span style="background:${col};color:#fff;padding:1px 6px;border-radius:999px;font-size:9px;font-weight:700;">${escXml(typeShort[pm.type] || pm.type)}</span></td>
+        <td style="padding:5px 6px;font-weight:700;">${escXml(pm.lieu || 'Usine')}</td>
+        <td style="padding:5px 6px;">${escXml(pm.service || 'IMACAB')}</td>
+        <td style="padding:5px 6px;white-space:nowrap;">${fmtFrDate(pm.dateDebut || pm.date)}</td>
+        <td style="padding:5px 6px;">${escXml(pm.statut || 'En cours')}</td>
+        <td style="padding:5px 6px;text-align:center;">${hasT} / ${hasS}</td>
+      </tr>`;
+    }).join('');
+
+    const cardsHtml = rows.map((pm, i) => {
+      const col = typeColors[pm.type] || '#334155';
+      const isClosed = pm.statut === 'Clôturé';
+      return `<div style="border:1.5px solid #cbd5e1;border-left:5px solid ${col};border-radius:10px;padding:10px 12px;margin-top:12px;background:#fff;page-break-inside:avoid;break-inside:avoid;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-bottom:7px;">
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <span style="background:${col};color:#fff;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;">#${i + 1} • ${escXml(typeShort[pm.type] || pm.type)}</span>
+            <strong style="font-size:12.5px;color:#0f172a;">${escXml(pm.lieu || 'Usine')}</strong>
+          </div>
+          <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:${isClosed ? '#dcfce7' : '#fef3c7'};color:${isClosed ? '#166534' : '#92400e'};">${escXml(pm.statut || 'En cours')}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:10px;color:#334155;">
+          <div><strong>Service / ST :</strong> ${escXml(pm.service || 'IMACAB')}</div>
+          <div><strong>Période :</strong> ${fmtFrDate(pm.dateDebut || pm.date)} (${escXml(pm.heureDebut || '08:00')}) → ${fmtFrDate(pm.dateFin || pm.dateDebut || pm.date)} (${escXml(pm.heureFin || '18:00')})</div>
+          <div><strong>Demandeur :</strong> ${escXml(pm.demandeur || '—')}</div>
+          <div><strong>Chargé d'opération :</strong> ${escXml(pm.charge || '—')}</div>
+          <div><strong>Équipe :</strong> ${escXml(pm.equipe || '—')}</div>
+          <div><strong>N° Bon :</strong> ${escXml(pm.bon || '—')}</div>
+        </div>
+        <div style="margin-top:6px;padding:6px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:10.5px;color:#0f172a;">
+          <strong>Nature des travaux :</strong> ${escXml(pm.nature || '—')}
+        </div>
+        ${(pm.photoTravaux || pm.photoSigne) ? `<div style="display:grid;grid-template-columns:${pm.photoTravaux && pm.photoSigne ? '1fr 1fr' : '1fr'};gap:10px;margin-top:8px;">
+          ${pm.photoTravaux ? `<div style="border:1px solid #99f6e4;border-radius:8px;overflow:hidden;background:#f0fdfa;">
+            <div style="background:#0f766e;color:#fff;font-size:9.5px;font-weight:800;padding:4px 8px;">📷 Photo des travaux</div>
+            <div style="padding:6px;text-align:center;"><img src="${pm.photoTravaux}" alt="Travaux" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:4px;"></div>
+          </div>` : ''}
+          ${pm.photoSigne ? `<div style="border:1px solid #c7d2fe;border-radius:8px;overflow:hidden;background:#eef2ff;">
+            <div style="background:#3730a3;color:#fff;font-size:9.5px;font-weight:800;padding:4px 8px;">📝 Photo du permis signé</div>
+            <div style="padding:6px;text-align:center;"><img src="${pm.photoSigne}" alt="Permis signé" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:4px;"></div>
+          </div>` : ''}
+        </div>` : `<div style="margin-top:6px;font-size:9.5px;color:#94a3b8;font-style:italic;">Aucune photo jointe à ce permis.</div>`}
+      </div>`;
+    }).join('');
+
+    return `
+      <div class="fo02-paper" style="font-family:Arial,sans-serif;padding:16px;color:#0f172a;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:15px;font-weight:900;color:#0f172a;">IMACAB — Rapport des Permis de Travail &amp; Preuves Photos</div>
+            <div style="font-size:10.5px;color:#475569;margin-top:2px;">Service Santé &amp; Sécurité au Travail (SST)</div>
+          </div>
+          <div style="text-align:right;font-size:10px;color:#334155;">
+            <div><strong>Édité le :</strong> ${fmtFrDate(TODAY)}</div>
+            <div><strong>Permis inclus :</strong> ${nTotal}</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;">
+          <div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:7px;text-align:center;"><div style="font-size:16px;font-weight:900;color:#0f172a;">${nTotal}</div><div style="font-size:9px;color:#475569;">Total permis</div></div>
+          <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:7px;text-align:center;"><div style="font-size:16px;font-weight:900;color:#b45309;">${nCours}</div><div style="font-size:9px;color:#92400e;">En cours</div></div>
+          <div style="background:#dcfce7;border:1px solid #86efac;border-radius:8px;padding:7px;text-align:center;"><div style="font-size:16px;font-weight:900;color:#15803d;">${nClot}</div><div style="font-size:9px;color:#166534;">Clôturés</div></div>
+          <div style="background:#eef2ff;border:1px solid #a5b4fc;border-radius:8px;padding:7px;text-align:center;"><div style="font-size:16px;font-weight:900;color:#3730a3;">${nPhotos}</div><div style="font-size:9px;color:#312e81;">Avec photos</div></div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:9.5px;margin-bottom:12px;">
+          <thead>
+            <tr style="background:#0f172a;color:#fff;text-align:left;">
+              <th style="padding:5px 6px;">#</th>
+              <th style="padding:5px 6px;">Type</th>
+              <th style="padding:5px 6px;">Lieu / Machine</th>
+              <th style="padding:5px 6px;">Service / ST</th>
+              <th style="padding:5px 6px;">Date</th>
+              <th style="padding:5px 6px;">Statut</th>
+              <th style="padding:5px 6px;text-align:center;">Trav. / Signé</th>
+            </tr>
+          </thead>
+          <tbody>${recapRows}</tbody>
+        </table>
+        <div style="font-size:11.5px;font-weight:800;color:#0f172a;margin:10px 0 4px 0;border-bottom:1.5px solid #cbd5e1;padding-bottom:3px;">Détails des travaux &amp; justificatifs photos</div>
+        ${cardsHtml}
+      </div>`;
+  }
+
+  document.getElementById('btn-pm-rapport-pdf')?.addEventListener('click', () => {
+    const rows = getFilteredPermisRows();
+    if (!rows.length) { showToast('Aucun permis à inclure dans le rapport'); return; }
+    currentPreviewTournee = null; currentPreviewFo21 = null; currentPreviewFo02 = null; currentPreviewFlash = null; currentPreviewPp = null; currentPreviewPermis = null;
+    const _dbx = document.getElementById('btn-modal-docx-fo02'); if (_dbx) _dbx.style.display = 'none';
+    document.getElementById('fo02-modal-title').textContent = `Rapport Permis & Travaux (${rows.length})`;
+    document.getElementById('fo02-print-area').innerHTML = buildPermisRapportHtml(rows);
+    document.getElementById('fo02-modal').classList.add('open');
+    setTimeout(() => printElementClean('#fo02-print-area'), 250);
   });
 
   function renderPermisKpi() {
@@ -19721,6 +20125,8 @@ const wB = e.target.closest('[data-pm-word-id]');
       if (!document.getElementById('pm-date-deb').value) document.getElementById('pm-date-deb').value = TODAY;
       if (!document.getElementById('pm-date-fin').value) document.getElementById('pm-date-fin').value = TODAY;
       renderPermisSpecificFields();
+      refreshPermisPhotoPreviews();
+      refreshPermisEditBanner();
     } else if (isList) {
       renderPermisList();
     } else {
