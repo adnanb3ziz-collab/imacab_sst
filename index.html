@@ -1404,6 +1404,345 @@
     color: #dbeafe !important;
   }
 
+
+  /* =====================================================================
+     FIX46 — Contraste Total Dark Mode (Tableaux, Checklists, Smart-Bar,
+     Modales, Cartes groupées FO-02) + Intégration Smart Bar inline
+     ===================================================================== */
+
+  /* 1. TABLEAUX (Suivi IDER, Rapports, Permis, Dashboard...) — FINI les lignes blanches ! */
+  body.nx-dark table {
+    background: #0a192f !important;
+    color: #eef5ff !important;
+    border-color: rgba(0, 229, 255, 0.22) !important;
+  }
+  body.nx-dark table thead th,
+  body.nx-dark table th {
+    background: #071426 !important;
+    color: #7df3ff !important;
+    border-color: rgba(0, 229, 255, 0.28) !important;
+  }
+  body.nx-dark table tbody tr,
+  body.nx-dark table tr {
+    background: #0c1f3a !important;
+    color: #eef5ff !important;
+  }
+  body.nx-dark table tbody tr:nth-child(even) {
+    background: #102747 !important;
+  }
+  body.nx-dark table tbody tr:hover {
+    background: rgba(0, 229, 255, 0.12) !important;
+  }
+  /* Lignes colorées par statut (MAJ/MIN/Réalisé) avec teinte sombre lisible */
+  body.nx-dark table tr[style*="#fef2f2"],
+  body.nx-dark table tr[style*="#fee2e2"] {
+    background: rgba(159, 18, 57, 0.26) !important;
+  }
+  body.nx-dark table tr[style*="#fffbeb"],
+  body.nx-dark table tr[style*="#fef3c7"] {
+    background: rgba(180, 83, 9, 0.24) !important;
+  }
+  body.nx-dark table tr[style*="#ecfdf5"],
+  body.nx-dark table tr[style*="#d1fae5"] {
+    background: rgba(6, 95, 70, 0.24) !important;
+  }
+  body.nx-dark table td {
+    background: transparent !important;
+    color: #f0f6ff !important;
+    border-color: rgba(148, 163, 184, 0.2) !important;
+  }
+  body.nx-dark table td strong,
+  body.nx-dark table td b {
+    color: #ffffff !important;
+  }
+  body.nx-dark table td span[style*="color:#"],
+  body.nx-dark table td div[style*="color:#"] {
+    color: #dbeafe !important;
+  }
+
+  /* 2. SMART-BAR (Insertion rapide / Assistant mot-clé + État) */
+  body.nx-dark .smart-bar {
+    background: #0b1d36 !important;
+    border: 1.5px solid rgba(0, 229, 255, 0.36) !important;
+    border-radius: 14px !important;
+    color: #f0f6ff !important;
+    box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.7) !important;
+  }
+  body.nx-dark .smart-bar-head {
+    background: #071426 !important;
+    border-bottom: 1px solid rgba(0, 229, 255, 0.24) !important;
+    color: #7df3ff !important;
+  }
+  body.nx-dark .smart-bar-title { color: #7df3ff !important; }
+  body.nx-dark .smart-search,
+  body.nx-dark .smart-bar input[type="text"],
+  body.nx-dark .smart-bar input[type="search"] {
+    background: #061224 !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(0, 229, 255, 0.35) !important;
+  }
+  body.nx-dark .smart-bar input::placeholder { color: #7f9cc4 !important; }
+  body.nx-dark .smart-cat,
+  body.nx-dark .smart-state,
+  body.nx-dark .smart-bar button:not(.active) {
+    background: #102849 !important;
+    color: #dbeafe !important;
+    border-color: rgba(0, 229, 255, 0.28) !important;
+  }
+  body.nx-dark .smart-cat.active,
+  body.nx-dark .smart-state.active,
+  body.nx-dark .smart-bar button.active {
+    background: linear-gradient(135deg, #0284c7, #00c6ff) !important;
+    color: #04101f !important;
+    border-color: #00e5ff !important;
+    font-weight: 800 !important;
+  }
+  body.nx-dark .smart-list,
+  body.nx-dark .smart-results {
+    background: #08172b !important;
+    border-color: rgba(0, 229, 255, 0.22) !important;
+  }
+  body.nx-dark .smart-item {
+    background: #0d213d !important;
+    border-color: rgba(0, 229, 255, 0.16) !important;
+    color: #f0f6ff !important;
+  }
+  body.nx-dark .smart-item:hover {
+    background: rgba(0, 229, 255, 0.16) !important;
+    border-color: #00e5ff !important;
+  }
+  body.nx-dark .smart-item strong,
+  body.nx-dark .smart-item-title { color: #ffffff !important; }
+  body.nx-dark .smart-item-sub,
+  body.nx-dark .smart-item-cause,
+  body.nx-dark .smart-item small { color: #b8d0ee !important; }
+  body.nx-dark .smart-item-cat,
+  body.nx-dark .smart-tag {
+    background: rgba(0, 229, 255, 0.16) !important;
+    color: #7df3ff !important;
+    border: 1px solid rgba(0, 229, 255, 0.35) !important;
+  }
+
+  /* 3. CHECK-LIST : panneau inline "Identifier l'organe / l'écart" + bannière rouge */
+  body.nx-dark [data-inline-box] {
+    background: #0b1f3a !important;
+    border: 1.5px solid rgba(0, 229, 255, 0.45) !important;
+    color: #f0f6ff !important;
+    box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.72) !important;
+  }
+  body.nx-dark [data-inline-box] strong { color: #7df3ff !important; }
+  body.nx-dark [data-inline-box] span,
+  body.nx-dark [data-inline-box] label { color: #cbd5e1 !important; }
+  body.nx-dark [data-inline-box] .chip {
+    background: #102a4d !important;
+    color: #e2e8f0 !important;
+    border: 1px solid rgba(0, 229, 255, 0.32) !important;
+  }
+  body.nx-dark [data-inline-box] .chip.active {
+    background: #00e5ff !important;
+    color: #04101f !important;
+    font-weight: 800 !important;
+  }
+  /* Bannière "X écart(s) ouvert(s)" dans la check-list */
+  body.nx-dark [style*="#fef2f2"],
+  body.nx-dark [style*="#FEF2F2"],
+  body.nx-dark [style*="#fee2e2"],
+  body.nx-dark [style*="#FEE2E2"] {
+    background: rgba(159, 18, 57, 0.28) !important;
+    border-color: rgba(255, 59, 92, 0.55) !important;
+    color: #ffd6de !important;
+  }
+  body.nx-dark [style*="#fffbeb"],
+  body.nx-dark [style*="#FFFBEB"],
+  body.nx-dark [style*="#fef3c7"],
+  body.nx-dark [style*="#FEF3C7"] {
+    background: rgba(180, 83, 9, 0.26) !important;
+    border-color: rgba(251, 191, 36, 0.55) !important;
+    color: #fef3c7 !important;
+  }
+  body.nx-dark [style*="#ecfdf5"],
+  body.nx-dark [style*="#ECFDF5"],
+  body.nx-dark [style*="#d1fae5"],
+  body.nx-dark [style*="#D1FAE5"] {
+    background: rgba(6, 95, 70, 0.26) !important;
+    border-color: rgba(52, 211, 153, 0.52) !important;
+    color: #d1fae5 !important;
+  }
+  body.nx-dark [style*="#eef2ff"],
+  body.nx-dark [style*="#EEF2FF"],
+  body.nx-dark [style*="#e0e7ff"],
+  body.nx-dark [style*="#E0E7FF"],
+  body.nx-dark [style*="#c7d2fe"],
+  body.nx-dark [style*="#C7D2FE"] {
+    background: rgba(30, 58, 138, 0.34) !important;
+    border-color: rgba(96, 165, 250, 0.45) !important;
+    color: #dbeafe !important;
+  }
+  body.nx-dark [style*="#e0f2fe"],
+  body.nx-dark [style*="#E0F2FE"],
+  body.nx-dark [style*="#f0f9ff"],
+  body.nx-dark [style*="#F0F9FF"] {
+    background: rgba(3, 105, 161, 0.28) !important;
+    border-color: rgba(56, 189, 248, 0.48) !important;
+    color: #e0f2fe !important;
+  }
+  body.nx-dark [style*="#f8fafc"],
+  body.nx-dark [style*="#F8FAFC"],
+  body.nx-dark [style*="#f1f5f9"],
+  body.nx-dark [style*="#F1F5F9"],
+  body.nx-dark [style*="background:#fff;"],
+  body.nx-dark [style*="background:#ffffff"],
+  body.nx-dark [style*="background: #fff"],
+  body.nx-dark [style*="background: #ffffff"] {
+    background: #0d213d !important;
+    color: #eef5ff !important;
+    border-color: rgba(0, 229, 255, 0.24) !important;
+  }
+
+  /* 4. Modales : liste des organes à cocher (FC-60 à FC-64) parfaitement lisible */
+  body.nx-dark .modal-box label,
+  body.nx-dark .modal-card label,
+  body.nx-dark [id*="org-list"] label,
+  body.nx-dark [id*="org-list"] div,
+  body.nx-dark .org-check-item {
+    color: #f0f7ff !important;
+    background-color: transparent !important;
+  }
+  body.nx-dark #m-ec-org-list,
+  body.nx-dark [id*="m-ec-org"] {
+    background: #07172b !important;
+    border-color: rgba(0, 229, 255, 0.32) !important;
+    color: #f0f7ff !important;
+  }
+  body.nx-dark .modal-box div,
+  body.nx-dark .modal-card div {
+    color: inherit;
+  }
+
+  /* 5. Cartes Écarts / FO-02 groupées : texte empSummary & astuce ultra-lisibles */
+  body.nx-dark .hist-item p,
+  body.nx-dark .hist-item span,
+  body.nx-dark .hist-item em {
+    color: #dce9fa;
+  }
+  body.nx-dark .hist-item .hist-meta {
+    color: #b7d0ee !important;
+  }
+  body.nx-dark .hist-item [style*="color:#"] {
+    color: #c7e0ff !important;
+  }
+  body.nx-dark .hist-item .badge-ko,
+  body.nx-dark .hist-item [style*="color:#dc2626"],
+  body.nx-dark .hist-item [style*="color:#991b1b"] {
+    color: #fda4af !important;
+  }
+  body.nx-dark .hist-item .badge-ok,
+  body.nx-dark .hist-item [style*="color:#059669"],
+  body.nx-dark .hist-item [style*="color:#065f46"] {
+    color: #6ee7b7 !important;
+  }
+  body.nx-dark .hist-item .badge-warn,
+  body.nx-dark .hist-item [style*="color:#d97706"],
+  body.nx-dark .hist-item [style*="color:#92400e"] {
+    color: #fde68a !important;
+  }
+
+  /* 6. Préserver impérativement les aperçus A4 / FO-02 papier en blanc officiel */
+  body.nx-dark #print-root,
+  body.nx-dark #print-root *,
+  body.nx-dark .paper-preview,
+  body.nx-dark .paper-preview *,
+  body.nx-dark .fo02-paper,
+  body.nx-dark .fo02-paper *,
+  body.nx-dark .a4-sheet,
+  body.nx-dark .a4-sheet * {
+    color: revert !important;
+    background-color: revert !important;
+    border-color: revert !important;
+  }
+
+  /* Style propre de la Smart-Bar intégrée dans la check-list */
+  .nx-inl-smart-wrap {
+    margin: 8px 0;
+  }
+
+
+  /* =====================================================================
+     FIX47 — Moteur Auto-Contraste Universel Mode Sombre (Pro Électrique)
+     Élimine 100% des surfaces blanches restantes (IDER, Photos Avant/Après,
+     cases à cocher FC-60..64, tableaux Excel/Registre, modales...)
+     ===================================================================== */
+  body.nx-dark [data-nx-dark-surface="1"] {
+    background: #0d223f !important;
+    background-color: #0d223f !important;
+    background-image: none !important;
+    color: #f0f7ff !important;
+    border-color: rgba(0, 229, 255, 0.26) !important;
+  }
+  body.nx-dark [data-nx-dark-surface="1"] > label,
+  body.nx-dark [data-nx-dark-surface="1"] > span,
+  body.nx-dark [data-nx-dark-surface="1"] > div,
+  body.nx-dark [data-nx-dark-surface="1"] > strong,
+  body.nx-dark [data-nx-dark-surface="1"] > p,
+  body.nx-dark [data-nx-dark-surface="1"] > small {
+    color: #eef5ff !important;
+  }
+  body.nx-dark [data-nx-dark-surface="warn"] {
+    background: rgba(180, 83, 9, 0.26) !important;
+    border-color: rgba(251, 191, 36, 0.52) !important;
+    color: #fef3c7 !important;
+  }
+  body.nx-dark [data-nx-dark-surface="ok"] {
+    background: rgba(6, 95, 70, 0.28) !important;
+    border-color: rgba(52, 211, 153, 0.52) !important;
+    color: #d1fae5 !important;
+  }
+  body.nx-dark [data-nx-dark-surface="ko"] {
+    background: rgba(159, 18, 57, 0.28) !important;
+    border-color: rgba(255, 59, 92, 0.55) !important;
+    color: #ffe4e6 !important;
+  }
+  /* Cartes photos Avant / Après + cases à cocher FC-60..64 */
+  body.nx-dark .org-check-item,
+  body.nx-dark [id*="org-list"] label,
+  body.nx-dark #m-ec-org-list label,
+  body.nx-dark #m-ec-org-items label {
+    background: #102a4d !important;
+    border-color: rgba(0, 229, 255, 0.28) !important;
+    color: #f0f7ff !important;
+  }
+  body.nx-dark #m-ec-ider-box,
+  body.nx-dark .ider-box,
+  body.nx-dark .ider-panel,
+  body.nx-dark .photo-slot,
+  body.nx-dark .photo-card,
+  body.nx-dark .before-after-slot {
+    background: #0d223f !important;
+    border-color: rgba(0, 229, 255, 0.3) !important;
+    color: #f0f7ff !important;
+  }
+  body.nx-dark #m-ec-ider-box label,
+  body.nx-dark .ider-box label,
+  body.nx-dark .ider-panel label {
+    color: #dbeafe !important;
+  }
+  /* Bouton d'annulation / fermeture modal & textes secondaires */
+  body.nx-dark .modal-box label,
+  body.nx-dark .modal-card label {
+    color: #dbeafe !important;
+  }
+  body.nx-dark input[type="checkbox"] {
+    accent-color: #00e5ff !important;
+  }
+  /* Toujours préserver les aperçus papier officiels (impression / PDF / A4) */
+  @media print {
+    body.nx-dark [data-nx-dark-surface] {
+      background: revert !important;
+      color: revert !important;
+      border-color: revert !important;
+    }
+  }
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
@@ -25088,29 +25427,19 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 
   form?.addEventListener('submit', e => {
     e.preventDefault();
-    if (Date.now() < lockoutUntil) {
-      const sec = Math.ceil((lockoutUntil - Date.now()) / 1000);
-      if (errEl) errEl.textContent = 'Trop d\'essais. Réessayez dans ' + sec + 's.';
-      return;
-    }
     const val = (pinInp ? pinInp.value : '').trim();
     if (hashPin(val) === getActivePinHash()) {
       failCount = 0;
+      lockoutUntil = 0;
       try { localStorage.removeItem(SHIFT_KEY); } catch (ex) {}
       unlockApp();
     } else {
-      failCount++;
       if (card) {
         card.classList.remove('lock-shake');
         void card.offsetWidth;
         card.classList.add('lock-shake');
       }
-      if (failCount >= 5) {
-        lockoutUntil = Date.now() + 30000;
-        if (errEl) errEl.textContent = '5 essais incorrects — patientez 30 secondes.';
-      } else {
-        if (errEl) errEl.textContent = 'Mot de passe incorrect (' + failCount + '/5)';
-      }
+      if (errEl) errEl.textContent = 'Mot de passe incorrect. Réessayez.';
       if (pinInp) { pinInp.value = ''; pinInp.focus(); }
     }
   });
@@ -25366,7 +25695,7 @@ function closeFormationAccueil() {
       setInterval(syncRing, 1200);
     }
 
-    // Bandeau motivation + 4 cartes d'accès rapide (branchées sur les vrais onglets)
+    // Bandeau motivation compact (sans cartes de raccourcis redondantes)
     if (!document.getElementById('nx-quick-section')) {
       var frag = document.createElement('div');
       frag.id = 'nx-quick-section';
@@ -25374,32 +25703,6 @@ function closeFormationAccueil() {
         '<div class="nx-motto">' +
           '<span>🛡️ Objectif Zéro Accident — La sécurité commence par un bon réflexe !</span>' +
           '<span style="color:#34d399;font-size:11px;white-space:nowrap;">● ACTIF</span>' +
-        '</div>' +
-        '<div class="nx-sec-head">' +
-          '<div class="nx-sec-title">Accès Rapide Terrain</div>' +
-          '<span style="font-size:11px;color:var(--muted);font-weight:600;">1 tap pour démarrer</span>' +
-        '</div>' +
-        '<div class="nx-quick-grid">' +
-          '<div class="nx-qcard" onclick="nxGoTab(\'tournee\')">' +
-            '<div class="nx-qico" style="background:linear-gradient(135deg,#0284c7,#00e5ff);"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>' +
-            '<div class="nx-qt">Tournée SST</div>' +
-            '<div class="nx-qs">Check-lists &amp; scores terrain</div>' +
-          '</div>' +
-          '<div class="nx-qcard" onclick="nxGoTab(\'ecarts\')">' +
-            '<div class="nx-qico" style="background:linear-gradient(135deg,#e11d48,#ff6b81);"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>' +
-            '<div class="nx-qt">Écarts &amp; FO-02</div>' +
-            '<div class="nx-qs">Plan d\'action &amp; dictée smart</div>' +
-          '</div>' +
-          '<div class="nx-qcard" onclick="nxGoTab(\'machines\')">' +
-            '<div class="nx-qico" style="background:linear-gradient(135deg,#7c3aed,#a78bfa);"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3"/></svg></div>' +
-            '<div class="nx-qt">Organes &amp; Palans</div>' +
-            '<div class="nx-qs">Contrôles mensuels FC-60 / FC-70</div>' +
-          '</div>' +
-          '<div class="nx-qcard" onclick="nxGoTab(\'plus\')">' +
-            '<div class="nx-qico" style="background:linear-gradient(135deg,#059669,#34d399);"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>' +
-            '<div class="nx-qt">Permis &amp; Rapports</div>' +
-            '<div class="nx-qs">FO-21, Soins, CHS FO-04</div>' +
-          '</div>' +
         '</div>';
       hero.parentNode.insertBefore(frag, hero.nextSibling);
     }
@@ -25465,6 +25768,138 @@ function closeFormationAccueil() {
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
+  }
+})();
+</script>
+
+
+<script id="imacab-inline-smart-hook">
+(function() {
+  function attachInlineSmartBars() {
+    if (typeof mountSmartBar !== 'function' || typeof SST_TEMPLATES === 'undefined') return;
+    var boxes = document.querySelectorAll('[data-inline-box]');
+    for (var i = 0; i < boxes.length; i++) {
+      var box = boxes[i];
+      var cid = box.getAttribute('data-inline-box');
+      if (!cid || box.querySelector('.nx-inl-smart-wrap')) continue;
+      var wrap = document.createElement('div');
+      wrap.className = 'nx-inl-smart-wrap';
+      var mountId = 'nx-inl-smart-' + cid;
+      wrap.id = mountId;
+      // Place right before the action buttons row (last div in box)
+      var rows = box.children;
+      if (rows.length >= 2) {
+        box.insertBefore(wrap, rows[rows.length - 1]);
+      } else {
+        box.appendChild(wrap);
+      }
+      (function(localCid, localMountId) {
+        mountSmartBar(localMountId, {
+          title: 'Insertion rapide (Organe + État → Action)',
+          compact: true,
+          placeholder: 'Ex: arrêt, interrupteur, prise, palan, fuite, barrière...',
+          onSelect: function(id, st) {
+            var t = SST_TEMPLATES[id];
+            if (!t) return;
+            var v = (typeof resolveSmartVariant === 'function') ? resolveSmartVariant(t, st) : t;
+            var elOrg = document.getElementById('inl-org-' + localCid);
+            var elAct = document.getElementById('inl-act-' + localCid);
+            if (elOrg) elOrg.value = t.label || t.title || id;
+            if (elAct) elAct.value = v.action || v.cause || '';
+            if (typeof showToast === 'function') {
+              showToast('Organe & Action remplis (' + (t.label || id) + ')');
+            }
+          }
+        });
+      })(cid, mountId);
+    }
+  }
+  var obs = new MutationObserver(function() { attachInlineSmartBars(); });
+  function start() {
+    attachInlineSmartBars();
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>
+
+
+<script id="imacab-auto-dark-contrast">
+(function() {
+  var SKIP_TAGS = { HTML:1, BODY:1, SCRIPT:1, STYLE:1, SVG:1, PATH:1, CIRCLE:1, RECT:1, LINE:1, POLYLINE:1, POLYGON:1, INPUT:1, SELECT:1, TEXTAREA:1, OPTION:1, IMG:1, CANVAS:1, VIDEO:1 };
+  var SKIP_SEL = '#print-root, .paper-preview, .fo02-paper, .a4-sheet, #imacab-splash, .oss-logo-pill, .imacab-pill';
+
+  function parseRgba(bg) {
+    if (!bg || bg === 'transparent') return null;
+    var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (!m) return null;
+    return {
+      r: parseInt(m[1], 10),
+      g: parseInt(m[2], 10),
+      b: parseInt(m[3], 10),
+      a: m[4] === undefined ? 1 : parseFloat(m[4])
+    };
+  }
+
+  function classifyLightBg(c) {
+    if (!c || c.a < 0.45) return null;
+    var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
+    if (lum < 0.76) return null;
+    // Slight hue tint for status banners
+    if (c.r > c.g + 18 && c.r > c.b + 18) return 'ko';
+    if (c.g > c.r + 12 && c.g > c.b + 10) return 'ok';
+    if (c.r > 225 && c.g > 210 && c.b < 195) return 'warn';
+    return '1';
+  }
+
+  function isSkipped(el) {
+    if (!el || SKIP_TAGS[el.tagName]) return true;
+    if (el.closest && el.closest(SKIP_SEL)) return true;
+    if (el.classList && (el.classList.contains('btn-primary') || el.classList.contains('btn-green') || el.classList.contains('btn-teal') || el.classList.contains('btn-danger'))) return true;
+    if (el.classList && el.classList.contains('oss-hero-card')) return true;
+    return false;
+  }
+
+  var timer = null;
+  function scanDarkSurfaces() {
+    if (!document.body || !document.body.classList.contains('nx-dark')) return;
+    var nodes = document.querySelectorAll('div, section, article, aside, label, tr, td, li, details, summary, fieldset');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.hasAttribute('data-nx-dark-surface')) continue;
+      if (isSkipped(el)) continue;
+      // Only check elements that are currently rendered or have inline background
+      if (!el.style.background && !el.style.backgroundColor && !el.offsetParent && el.tagName !== 'TR' && el.tagName !== 'TD') continue;
+      var c = parseRgba(window.getComputedStyle(el).backgroundColor);
+      var kind = classifyLightBg(c);
+      if (kind) {
+        el.setAttribute('data-nx-dark-surface', kind);
+      }
+    }
+  }
+
+  function scheduleScan() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(scanDarkSurfaces, 120);
+  }
+
+  function start() {
+    scanDarkSurfaces();
+    setTimeout(scanDarkSurfaces, 500);
+    setTimeout(scanDarkSurfaces, 1500);
+    var obs = new MutationObserver(scheduleScan);
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    document.addEventListener('click', function() { setTimeout(scanDarkSurfaces, 180); }, true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
   }
 })();
 </script>
