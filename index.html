@@ -5298,8 +5298,16 @@
           <textarea id="pm-nature" class="textarea" rows="2" placeholder="Description précise des travaux..."></textarea>
         </div>
         <div class="field" style="margin-top:8px;">
-          <label>Équipe d'intervention (Noms)</label>
-          <input type="text" id="pm-equipe" class="input" placeholder="Ex: Ahmed Ben Akkoucht, Ahmed Kharissi...">
+          <label>Équipe d'intervention (1 nom par case — jusqu'à 6)</label>
+          <div id="pm-equipe-slots" class="grid-2" style="gap:6px;">
+            <input type="text" class="input pm-eq-slot" id="pm-eq-1" placeholder="1. Nom & Prénom">
+            <input type="text" class="input pm-eq-slot" id="pm-eq-2" placeholder="2. Nom & Prénom">
+            <input type="text" class="input pm-eq-slot" id="pm-eq-3" placeholder="3. Nom & Prénom">
+            <input type="text" class="input pm-eq-slot" id="pm-eq-4" placeholder="4. Nom & Prénom">
+            <input type="text" class="input pm-eq-slot" id="pm-eq-5" placeholder="5. Nom & Prénom">
+            <input type="text" class="input pm-eq-slot" id="pm-eq-6" placeholder="6. Nom & Prénom">
+          </div>
+          <input type="hidden" id="pm-equipe" value="">
         </div>
 
         <!-- BLOC 2: CHAMPS SPÉCIFIQUES DYNAMIQUES -->
@@ -21198,8 +21206,12 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <div><strong>Travaux exécutés par :</strong> ${FEU_OPTS.travaux.map(lbl => `${hasVal(fTrav, lbl) ? '☑' : '☐'} ${escXml(lbl)}`).join(' &nbsp;&nbsp; ')} &nbsp;&nbsp; ${ex.travauxAutre ? '☑' : '☐'} Autre à préciser : ${escXml(ex.travauxAutre || '')}</div>
         <div style="margin-top:2px;"><strong>Date et heure début :</strong> le ${fmtFrDate(pm.dateDebut)} à ${escXml(pm.heureDebut)} &nbsp;&nbsp;&nbsp; <strong>Date et heure fin :</strong> le ${fmtFrDate(pm.dateFin)} à ${escXml(pm.heureFin)}</div>
         <div><strong>Équipe d'intervention : Nom &amp; Prénom</strong><br>
-          - Mr : ${escXml(eqList[0] || '')} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; - Mr : ${escXml(eqList[1] || '')}<br>
-          - Mr : ${escXml(eqList[2] || '')} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; - Mr : ${escXml(eqList[3] || '')}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-top:3px;">
+            <div>- Mr : <span style="display:inline-block;min-width:155px;border-bottom:1px dotted #334155;padding:0 3px;">${escXml(eqList[0] || '') || '&nbsp;'}</span></div>
+            <div>- Mr : <span style="display:inline-block;min-width:155px;border-bottom:1px dotted #334155;padding:0 3px;">${escXml(eqList[1] || '') || '&nbsp;'}</span></div>
+            <div>- Mr : <span style="display:inline-block;min-width:155px;border-bottom:1px dotted #334155;padding:0 3px;">${escXml(eqList[2] || '') || '&nbsp;'}</span></div>
+            <div>- Mr : <span style="display:inline-block;min-width:155px;border-bottom:1px dotted #334155;padding:0 3px;">${escXml(eqList[3] || '') || '&nbsp;'}</span></div>
+          </div>
         </div>
         <div style="color:#1d4ed8;font-weight:700;text-decoration:underline;margin:5px 0 2px;">SERVICE SECURITE</div>
         <div style="border:1px solid #0f172a;padding:5px 7px;">
@@ -21825,7 +21837,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           <button type="button" class="btn btn-xs btn-primary" data-pm-pdf-id="${pm.id}">Télécharger PDF</button>
           <button type="button" class="btn btn-xs btn-outline" data-pm-word-id="${pm.id}">Word (.docx)</button>
           <button type="button" class="btn btn-xs btn-outline" style="color:#4F46E5;border-color:#C7D2FE;" data-pm-edit-id="${pm.id}">Modifier</button>
-          ${pm.type === 'HAUTEUR' ? `<button type="button" class="btn btn-xs btn-outline" style="color:#0369a1;border-color:#7dd3fc;background:#f0f9ff;" data-pm-harnais-id="${pm.id}">+ Fiche Harnais (FO-34)</button>` : ''}
+          ${pm.type === 'HAUTEUR' ? `<button type="button" class="btn btn-xs btn-outline" style="color:#0369a1;border-color:#7dd3fc;background:#f0f9ff;" data-pm-harnais-id="${pm.id}">🦺 ${(db.permis || []).some(x => x.type === 'HARNAIS' && x.linkedHauteurId === pm.id) ? 'Voir Harnais lié' : '+ Fiche Harnais (FO-34)'}</button>` : ''}
+          ${pm.type === 'HARNAIS' ? `<button type="button" class="btn btn-xs btn-outline" style="color:#1d4ed8;border-color:#93c5fd;background:#eff6ff;" data-pm-parent-hauteur="${pm.linkedHauteurId || pm.id}">🏗️ Permis Hauteur lié</button>` : ''}
           ${!isClosed ? `<button type="button" class="btn btn-xs btn-green" data-pm-close-id="${pm.id}">Clôturer</button>` : `<button type="button" class="btn btn-xs btn-outline" data-pm-reopen-id="${pm.id}">Rouvrir</button>`}
           <button type="button" class="btn btn-xs btn-outline" style="color:#dc2626;" data-pm-del-id="${pm.id}">Supprimer</button>
         </div>
@@ -22130,8 +22143,10 @@ const wB = e.target.closest('[data-pm-word-id]');
     const isList = pmCurrentTab === 'LIST';
     const isKpi = pmCurrentTab === 'KPI';
     document.getElementById('pm-form-wrap').style.display = (!isList && !isKpi) ? '' : 'none';
-    document.getElementById('pm-list-wrap').style.display = isList ? '' : 'none';
+    document.getElementById('pm-list-wrap').style.display = !isKpi ? '' : 'none';
     document.getElementById('pm-kpi-wrap').style.display = isKpi ? '' : 'none';
+    const _ftSel = document.getElementById('pm-f-type');
+    if (_ftSel) _ftSel.value = (!isList && !isKpi && PERMIS_META[pmCurrentTab]) ? pmCurrentTab : 'ALL';
 
     if (!isList && !isKpi) {
       const m = PERMIS_META[pmCurrentTab];
@@ -22444,6 +22459,17 @@ const wB = e.target.closest('[data-pm-word-id]');
   if (typeof updateEnqueteShiftBadge === 'function') window.updateEnqueteShiftBadge = updateEnqueteShiftBadge;
   window.ZONES_TOURNEE = ZONES_TOURNEE;
   window.IMACAB_DB_REF = () => db;
+  window.__IMACAB_API__ = {
+    getDb: () => db,
+    getPmTab: () => pmCurrentTab,
+    renderPermisList,
+    renderPermisView,
+    buildPermisPaperWithPhotosHtml,
+    mountSmartBar,
+    SST_TEMPLATES,
+    resolveSmartVariant,
+    PERMIS_META
+  };
 })();
 </script>
 
@@ -25776,7 +25802,8 @@ function closeFormationAccueil() {
 <script id="imacab-inline-smart-hook">
 (function() {
   function attachInlineSmartBars() {
-    if (typeof mountSmartBar !== 'function' || typeof SST_TEMPLATES === 'undefined') return;
+    var api = window.__IMACAB_API__;
+    if (!api || typeof api.mountSmartBar !== 'function' || !api.SST_TEMPLATES) return;
     var boxes = document.querySelectorAll('[data-inline-box]');
     for (var i = 0; i < boxes.length; i++) {
       var box = boxes[i];
@@ -25786,7 +25813,6 @@ function closeFormationAccueil() {
       wrap.className = 'nx-inl-smart-wrap';
       var mountId = 'nx-inl-smart-' + cid;
       wrap.id = mountId;
-      // Place right before the action buttons row (last div in box)
       var rows = box.children;
       if (rows.length >= 2) {
         box.insertBefore(wrap, rows[rows.length - 1]);
@@ -25794,20 +25820,20 @@ function closeFormationAccueil() {
         box.appendChild(wrap);
       }
       (function(localCid, localMountId) {
-        mountSmartBar(localMountId, {
+        api.mountSmartBar(localMountId, {
           title: 'Insertion rapide (Organe + État → Action)',
           compact: true,
           placeholder: 'Ex: arrêt, interrupteur, prise, palan, fuite, barrière...',
           onSelect: function(id, st) {
-            var t = SST_TEMPLATES[id];
+            var t = api.SST_TEMPLATES[id];
             if (!t) return;
-            var v = (typeof resolveSmartVariant === 'function') ? resolveSmartVariant(t, st) : t;
+            var v = (typeof api.resolveSmartVariant === 'function') ? api.resolveSmartVariant(t, st) : t;
             var elOrg = document.getElementById('inl-org-' + localCid);
             var elAct = document.getElementById('inl-act-' + localCid);
             if (elOrg) elOrg.value = t.label || t.title || id;
             if (elAct) elAct.value = v.action || v.cause || '';
-            if (typeof showToast === 'function') {
-              showToast('Organe & Action remplis (' + (t.label || id) + ')');
+            if (typeof window.showToast === 'function') {
+              window.showToast('Organe & Action remplis (' + (t.label || id) + ')');
             }
           }
         });
@@ -25900,6 +25926,187 @@ function closeFormationAccueil() {
     document.addEventListener('DOMContentLoaded', start);
   } else {
     start();
+  }
+})();
+</script>
+
+
+<script id="imacab-permis-fix50">
+(function() {
+  var _lastLinkedHauteurId = '';
+
+  function getApi() { return window.__IMACAB_API__ || null; }
+  function getDb() {
+    var api = getApi();
+    if (api && typeof api.getDb === 'function') return api.getDb();
+    return (typeof window.IMACAB_DB_REF === 'function') ? window.IMACAB_DB_REF() : null;
+  }
+  function getSlots() {
+    return Array.prototype.slice.call(document.querySelectorAll('.pm-eq-slot'));
+  }
+  function syncSlotsToHidden() {
+    var hidden = document.getElementById('pm-equipe');
+    if (!hidden) return;
+    var vals = getSlots().map(function(i) { return (i.value || '').trim(); }).filter(Boolean);
+    hidden.value = vals.join(', ');
+  }
+  function syncHiddenToSlots() {
+    var hidden = document.getElementById('pm-equipe');
+    if (!hidden) return;
+    var parts = String(hidden.value || '').split(/[,;\n]+/).map(function(s) { return s.trim(); }).filter(Boolean);
+    getSlots().forEach(function(inp, idx) {
+      inp.value = parts[idx] || '';
+    });
+  }
+  function clearPermisSlotsAndFields() {
+    ['pm-lieu','pm-service','pm-demandeur','pm-bon','pm-nature','pm-charge','pm-equipe'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    getSlots().forEach(function(i) { i.value = ''; });
+  }
+
+  document.addEventListener('input', function(e) {
+    if (e.target && e.target.classList && e.target.classList.contains('pm-eq-slot')) {
+      syncSlotsToHidden();
+    }
+  });
+
+  function patchHiddenEquipe() {
+    var hiddenEl = document.getElementById('pm-equipe');
+    if (!hiddenEl || hiddenEl.dataset.nxPatched) return;
+    hiddenEl.dataset.nxPatched = '1';
+    var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    if (desc && desc.get && desc.set) {
+      Object.defineProperty(hiddenEl, 'value', {
+        get: function() { return desc.get.call(this); },
+        set: function(v) {
+          desc.set.call(this, v);
+          var parts = String(v || '').split(/[,;\n]+/).map(function(s) { return s.trim(); }).filter(Boolean);
+          getSlots().forEach(function(inp, idx) {
+            if (document.activeElement !== inp) inp.value = parts[idx] || '';
+          });
+        }
+      });
+    }
+  }
+
+  document.addEventListener('click', function(e) {
+    var api = getApi();
+    var db = getDb();
+
+    // Handle "Permis Hauteur lié" button on HARNAIS cards
+    var phBtn = e.target.closest('[data-pm-parent-hauteur]');
+    if (phBtn && db && Array.isArray(db.permis)) {
+      var targetId = phBtn.getAttribute('data-pm-parent-hauteur');
+      var cur = db.permis.find(function(x) { return x.id === targetId; });
+      var parent = (cur && cur.type === 'HAUTEUR') ? cur : db.permis.find(function(x) {
+        return x.type === 'HAUTEUR' && cur && (
+          (x.id === cur.linkedHauteurId) ||
+          ((x.dateDebut || '') === (cur.dateDebut || '') && (x.lieu || '').toLowerCase() === (cur.lieu || '').toLowerCase())
+        );
+      });
+      if (parent && api && typeof api.buildPermisPaperWithPhotosHtml === 'function') {
+        var titleEl = document.getElementById('fo02-modal-title');
+        var printEl = document.getElementById('fo02-print-area');
+        var modalEl = document.getElementById('fo02-modal');
+        if (titleEl) titleEl.textContent = 'Permis de travail en hauteur lié';
+        if (printEl) printEl.innerHTML = api.buildPermisPaperWithPhotosHtml(parent);
+        if (modalEl) modalEl.classList.add('open');
+      } else if (typeof window.showToast === 'function') {
+        window.showToast('Aucun permis Hauteur lié trouvé.');
+      }
+      return;
+    }
+
+    // Track when user clicks "+ Fiche Harnais (FO-34)" from a HAUTEUR card
+    var hBtn = e.target.closest('[data-pm-harnais-id]');
+    if (hBtn && db && Array.isArray(db.permis)) {
+      _lastLinkedHauteurId = hBtn.getAttribute('data-pm-harnais-id') || '';
+      setTimeout(syncHiddenToSlots, 80);
+    }
+
+    // Keep slots synced when clicking Modifier on any permit card
+    if (e.target.closest('[data-pm-edit-id]')) {
+      setTimeout(syncHiddenToSlots, 90);
+    }
+
+    // Sync slots before clicking Save
+    if (e.target.closest('#pm-form-wrap button')) {
+      syncSlotsToHidden();
+    }
+  }, true);
+
+  // After saving a NEW permit inside #pm-form-wrap
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('#pm-form-wrap button');
+    if (!btn) return;
+    var txt = (btn.textContent || '').trim().toLowerCase();
+    if (txt.indexOf('enregistrer') === -1) return;
+    var dbBefore = getDb();
+    var beforeCount = (dbBefore && Array.isArray(dbBefore.permis)) ? dbBefore.permis.length : 0;
+    var snapshot = {
+      dateDebut: (document.getElementById('pm-date-deb') || {}).value || '',
+      dateFin: (document.getElementById('pm-date-fin') || {}).value || '',
+      heureDebut: (document.getElementById('pm-h-deb') || {}).value || '08:00',
+      heureFin: (document.getElementById('pm-h-fin') || {}).value || '18:00',
+      lieu: (document.getElementById('pm-lieu') || {}).value || '',
+      service: (document.getElementById('pm-service') || {}).value || '',
+      demandeur: (document.getElementById('pm-demandeur') || {}).value || '',
+      bon: (document.getElementById('pm-bon') || {}).value || '',
+      nature: (document.getElementById('pm-nature') || {}).value || '',
+      equipe: (document.getElementById('pm-equipe') || {}).value || ''
+    };
+    setTimeout(function() {
+      var api = getApi();
+      var db = getDb();
+      var afterCount = (db && Array.isArray(db.permis)) ? db.permis.length : 0;
+      if (afterCount > beforeCount && db && db.permis[0]) {
+        var newest = db.permis[0];
+        if (newest.type === 'HARNAIS' && _lastLinkedHauteurId && !newest.linkedHauteurId) {
+          newest.linkedHauteurId = _lastLinkedHauteurId;
+          _lastLinkedHauteurId = '';
+          if (typeof window.saveDB === 'function') window.saveDB();
+        }
+        if (newest.type === 'HAUTEUR' && txt.indexOf('pdf') === -1 && txt.indexOf('word') === -1) {
+          _lastLinkedHauteurId = newest.id;
+          var hTab = document.querySelector('#pm-type-tabs .kpi-mtab[data-pmtab="HARNAIS"]');
+          if (hTab) {
+            hTab.click();
+            setTimeout(function() {
+              var s = function(id, v) { var el = document.getElementById(id); if (el) el.value = v; };
+              s('pm-date-deb', snapshot.dateDebut);
+              s('pm-date-fin', snapshot.dateFin);
+              s('pm-h-deb', snapshot.heureDebut);
+              s('pm-h-fin', snapshot.heureFin);
+              s('pm-lieu', snapshot.lieu);
+              s('pm-service', snapshot.service);
+              s('pm-demandeur', snapshot.demandeur);
+              s('pm-bon', snapshot.bon);
+              s('pm-nature', snapshot.nature);
+              s('pm-equipe', snapshot.equipe);
+              syncHiddenToSlots();
+              if (typeof window.showToast === 'function') {
+                window.showToast('Permis Hauteur enregistré ✓ — Fiche Harnais pré-remplie');
+              }
+            }, 120);
+          }
+        } else if (txt.indexOf('pdf') === -1 && txt.indexOf('word') === -1) {
+          clearPermisSlotsAndFields();
+        }
+        if (api && typeof api.renderPermisList === 'function') api.renderPermisList();
+      }
+    }, 260);
+  });
+
+  function init() {
+    patchHiddenEquipe();
+    syncHiddenToSlots();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();
 </script>
