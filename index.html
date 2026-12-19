@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" id="app-viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>IMACAB SST • Saisie Terrain & Export Excel — v2.0-beta</title>
-<meta name="theme-color" content="#1e1b4b">
+<meta name="theme-color" content="#0a2540">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2422,9 +2422,374 @@
   @media (max-width: 560px) {
     .extra-crit-row { grid-template-columns: 1fr; }
   }
+
+/* --- ASSISTANT RAPIDE / SMART KEYWORD AUTO-FILL (fix38) --- */
+.smart-bar {
+  background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 100%);
+  border: 1.5px solid #bae6fd;
+  border-radius: 12px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
+}
+.smart-bar.compact {
+  padding: 7px 9px;
+  margin-bottom: 6px;
+}
+.smart-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.smart-bar-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #0c4a6e;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.smart-mode-toggle {
+  display: inline-flex;
+  background: #e0f2fe;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.smart-mode-btn {
+  border: none;
+  background: transparent;
+  color: #0369a1;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.smart-mode-btn.active {
+  background: #0284c7;
+  color: #fff;
+}
+.smart-input-wrap {
+  position: relative;
+}
+.smart-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #7dd3fc;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  background: #fff;
+  color: #0f172a;
+  outline: none;
+}
+.smart-input:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2,132,199,0.14);
+}
+.smart-results {
+  margin-top: 6px;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.smart-results.open { display: flex; }
+.smart-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  border-radius: 9px;
+  padding: 6px 9px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.smart-item:hover, .smart-item:active {
+  background: #e0f2fe;
+  border-color: #38bdf8;
+}
+.smart-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px;
+}
+.smart-item-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.smart-item-cat {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #e2e8f0;
+  color: #334155;
+  white-space: nowrap;
+}
+.smart-item-sub {
+  font-size: 10.5px;
+  color: #475569;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+.smart-cats {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 5px 0 2px;
+  scrollbar-width: none;
+}
+.smart-cats::-webkit-scrollbar { display: none; }
+.smart-cat-btn {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  border-radius: 99px;
+  padding: 3px 9px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.smart-states-wrap {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.smart-states-wrap::-webkit-scrollbar { display: none; }
+.smart-states-lbl {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #0369a1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding-right: 2px;
+}
+.smart-state-btn {
+  border: 1px dashed #7dd3fc;
+  background: #f0f9ff;
+  color: #0369a1;
+  border-radius: 7px;
+  padding: 2.5px 7px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.smart-state-btn.active {
+  background: #0284c7;
+  border-style: solid;
+  border-color: #0284c7;
+  color: #fff;
+}
+.smart-item-state {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #0284c7;
+  margin-left: 4px;
+}
+.smart-cat-btn.active {
+  background: #0c4a6e;
+  border-color: #0c4a6e;
+  color: #fff;
+}
+
+/* --- DIGITAL SPLASH SCREEN (2s) (fix41) --- */
+#imacab-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 42%, #13406e 0%, #0a2540 52%, #051322 100%);
+  overflow: hidden;
+  transition: opacity 0.45s cubic-bezier(.4,0,.2,1), transform 0.45s cubic-bezier(.4,0,.2,1);
+}
+#imacab-splash.splash-hide {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+#imacab-splash::before {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  background-image:
+    linear-gradient(rgba(56,189,248,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56,189,248,0.06) 1px, transparent 1px);
+  background-size: 38px 38px;
+  transform: perspective(500px) rotateX(22deg);
+  animation: splashGridMove 2.2s linear infinite;
+}
+@keyframes splashGridMove {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 38px; }
+}
+.splash-core {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 170px;
+  height: 170px;
+  z-index: 2;
+}
+.splash-ring {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.splash-ring.r1 {
+  inset: 0;
+  border: 2px solid transparent;
+  border-top-color: #38bdf8;
+  border-right-color: #f97316;
+  animation: splashSpin 1.3s linear infinite;
+  filter: drop-shadow(0 0 10px rgba(56,189,248,0.45));
+}
+.splash-ring.r2 {
+  inset: 11px;
+  border: 1.5px dashed rgba(125,211,252,0.45);
+  animation: splashSpinRev 2.6s linear infinite;
+}
+@keyframes splashSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes splashSpinRev {
+  to { transform: rotate(-360deg); }
+}
+.splash-logo-box {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 14px 40px rgba(0,0,0,0.5), 0 0 28px rgba(56,189,248,0.28);
+  animation: splashPop 0.65s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes splashPop {
+  0% { opacity: 0; transform: scale(0.72); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.splash-logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.splash-scan {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  height: 36px;
+  background: linear-gradient(180deg, transparent, rgba(56,189,248,0.38), rgba(255,255,255,0.55), transparent);
+  transform: translateY(-140px);
+  animation: splashScan 1.15s ease-in-out 0.35s 1 forwards;
+}
+@keyframes splashScan {
+  0% { transform: translateY(-140px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(150px); opacity: 0; }
+}
+.splash-text {
+  position: relative;
+  z-index: 2;
+  margin-top: 22px;
+  text-align: center;
+  animation: splashFadeUp 0.55s ease 0.2s both;
+}
+@keyframes splashFadeUp {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.splash-title {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 2.5px;
+  color: #f8fafc;
+  text-shadow: 0 2px 14px rgba(56,189,248,0.35);
+}
+.splash-sub {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  color: #7dd3fc;
+  text-transform: uppercase;
+}
+.splash-bar {
+  position: relative;
+  z-index: 2;
+  width: 168px;
+  height: 3.5px;
+  background: rgba(255,255,255,0.14);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 18px;
+}
+.splash-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #38bdf8, #f97316);
+  box-shadow: 0 0 10px rgba(56,189,248,0.65);
+  animation: splashProgress 1.6s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes splashProgress {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
 </style>
 </head>
 <body>
+<div id="imacab-splash" role="status" aria-label="Chargement IMACAB SST">
+  <div class="splash-core">
+    <div class="splash-ring r1"></div>
+    <div class="splash-ring r2"></div>
+    <div class="splash-logo-box">
+      <img src="data:image/jpeg;base64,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" alt="Logo SST">
+      <div class="splash-scan"></div>
+    </div>
+  </div>
+  <div class="splash-text">
+    <div class="splash-title">IMACAB SST</div>
+    <div class="splash-sub">Sécurité &bull; Terrain &bull; Énergie</div>
+  </div>
+  <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+</div>
+<script>
+(function(){
+  var sp = document.getElementById('imacab-splash');
+  if (!sp) return;
+  function hideSplash() {
+    if (sp.classList.contains('splash-hide')) return;
+    sp.classList.add('splash-hide');
+    setTimeout(function() { if (sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 500);
+  }
+  sp.addEventListener('click', hideSplash);
+  setTimeout(hideSplash, 1950);
+})();
+</script>
+
 <div id="app-lock-overlay" role="dialog" aria-modal="true" aria-label="Accès sécurisé IMACAB SST">
   <div class="app-lock-card" id="app-lock-card">
     <div class="app-lock-shield">
@@ -2612,6 +2977,7 @@
         <div id="t-criteria-container"></div>
         <div class="field" style="margin-top:12px;">
           <label for="t-obs">Observations / N° de Bon</label>
+          <div id="smart-tournee-mount"></div>
           <textarea id="t-obs" placeholder="Ex: Absence de linguet de sécurité sur le crochet du palan (Bon 1016208)..."></textarea>
         </div>
         <button type="button" class="btn btn-primary btn-block" id="btn-save-tournee" style="margin-top:12px;">
@@ -3061,12 +3427,16 @@
         <input type="hidden" id="e-risque">
 
         <div class="field" style="margin-top:10px;">
-          <label>Modèle rapide IMACAB (Risque &rarr; Cause &rarr; Action)</label>
-          <div class="chips-scroll" id="e-tpl-chips">
-            <button type="button" class="chip" data-etpl="au">Arrêt d'urgence HS</button>
-            <button type="button" class="chip" data-etpl="interr">Interrupteur sécurité HS</button>
-            <button type="button" class="chip" data-etpl="barriere">Barrière / Garde-corps cassé</button>
-            <button type="button" class="chip" data-etpl="palan">Palan / Linguet HS</button>
+          <label>Assistant rapide IMACAB (Mot-clé &rarr; Risque + Cause + Action 1-à-1)</label>
+          <div id="smart-fo02-mount"></div>
+          <div class="chips-scroll" id="e-tpl-chips" style="margin-top:5px;">
+            <button type="button" class="chip" data-etpl="au">Arrêt d'urgence</button>
+            <button type="button" class="chip" data-etpl="interr">Interrupteur sécu.</button>
+            <button type="button" class="chip" data-etpl="carter">Carter / Patte</button>
+            <button type="button" class="chip" data-etpl="prise">Prise cassée</button>
+            <button type="button" class="chip" data-etpl="linguet">Linguet palan</button>
+            <button type="button" class="chip" data-etpl="acide">Bac / Acide</button>
+            <button type="button" class="chip" data-etpl="encombrement">Encombrement 5S</button>
           </div>
         </div>
         <div class="field" style="margin-top:10px;">
@@ -3210,7 +3580,7 @@
         <div class="field"><label for="f4-temoins">Témoins — Nom(s) et fonction(s)</label><input type="text" id="f4-temoins" class="input" placeholder="Ex: H. BENALI (Chef équipe), K. RADI (Opérateur)"></div>
 
         <div class="cat-header"><span>4. Résultat de l'enquête CHS (Page 2/2)</span></div>
-        <div class="field"><label for="f4-causes">Analyse des causes de l'accident</label><textarea id="f4-causes" placeholder="- Cause 1...&#10;- Cause 2..."></textarea></div>
+        <div class="field"><label for="f4-causes">Analyse des causes de l'accident</label><div id="smart-fo04-mount"></div><textarea id="f4-causes" placeholder="- Cause 1...&#10;- Cause 2..."></textarea></div>
 
         <div class="cat-header">
           <span>Dispositions prises pour éviter un accident similaire</span>
@@ -4082,6 +4452,7 @@
 
       <div class="field" style="margin-top:10px;">
         <label for="soin-causes">Causes / Motif (optionnel, 1 ligne par cause)</label>
+        <div id="smart-soin-mount"></div>
         <textarea id="soin-causes" class="input" rows="2" placeholder="Ex: Décrochage du levier lors du pompage rapide&#10;Absence de goupille de blocage"></textarea>
       </div>
 
@@ -4356,12 +4727,16 @@
       <div id="m-ec-perbon-list" style="display:none;flex-direction:column;gap:5px;"></div>
     </div>
     <div class="field" style="margin-top:8px;">
-      <label>Modèle rapide (Risque &rarr; Cause &rarr; Action)</label>
-      <div class="chips-scroll" id="m-ec-tpl-chips">
-        <button type="button" class="chip" data-mtpl="au">Arrêt d'urgence hors service</button>
-        <button type="button" class="chip" data-mtpl="interr">Interrupteur HS</button>
-        <button type="button" class="chip" data-mtpl="barriere">Barrière / Garde-corps</button>
-        <button type="button" class="chip" data-mtpl="palan">Palan / Linguet</button>
+      <label>Assistant rapide (Mot-clé &rarr; Risque + Cause + Action)</label>
+      <div id="smart-mec-mount"></div>
+      <div class="chips-scroll" id="m-ec-tpl-chips" style="margin-top:5px;">
+        <button type="button" class="chip" data-mtpl="au">Arrêt d'urgence</button>
+        <button type="button" class="chip" data-mtpl="interr">Interrupteur sécu.</button>
+        <button type="button" class="chip" data-mtpl="carter">Carter</button>
+        <button type="button" class="chip" data-mtpl="prise">Prise cassée</button>
+        <button type="button" class="chip" data-mtpl="linguet">Linguet palan</button>
+        <button type="button" class="chip" data-mtpl="fuite">Fuite</button>
+        <button type="button" class="chip" data-mtpl="sol">Sol glissant</button>
       </div>
     </div>
     <div class="field" style="margin-top:8px;"><label for="m-ec-desc">Description (Risque)</label><input type="text" id="m-ec-desc" class="input" placeholder="Ex: Exposition de l'opérateur à un risque d'accident grave..."></div>
@@ -13803,62 +14178,561 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     }, { title: 'Réinitialiser', okText: 'Réinitialiser', danger: true });
   });
 
-  // --- MODÈLES RAPIDES IMACAB (RISQUE ->CAUSE ->ACTION) ---
+  // --- ASSISTANT RAPIDE OFFLINE IMACAB (MOT-CLÉ + ÉTAT -> RISQUE + CAUSE + ACTION 1-À-1) (fix39) ---
+  const IMACAB_SMART_CATS = [
+    { id: 'all', label: 'Tous' },
+    { id: 'secu', label: 'Organes sécu.' },
+    { id: 'elec', label: 'Électricité' },
+    { id: 'levage', label: 'Levage' },
+    { id: 'chimique', label: 'Chimique' },
+    { id: '5s', label: '5S / Ordre' }
+  ];
+
+  const IMACAB_SMART_STATES = [
+    { id: 'default', label: 'Par défaut' },
+    { id: 'absent', label: 'Absent' },
+    { id: 'endommage', label: 'Endommagé / Cassé' },
+    { id: 'hs', label: 'Non fonctionnel' },
+    { id: 'shunte', label: 'Shunté' },
+    { id: 'malfixe', label: 'Mal fixé / Ouvert' },
+    { id: 'bricolage', label: 'Bricolage / NC' },
+    { id: 'usure', label: 'Usure / Fuite' }
+  ];
+
   const SST_TEMPLATES = {
     au: {
+      cat: 'secu', label: "Arrêt d'urgence", subject: "Arrêt d'urgence",
+      keywords: 'au arret urgence bouton coup poing non fonctionnel hs arrete ديرجونس طوارئ',
       canal: 'Agent Technique', critCat: 'Organes de sécurité',
-      desc: "Exposition de l'opérateur à un risque d'accident grave (impossibilité d'arrêt d'urgence rapide lors d'une intervention sur la machine).",
-      cause: "Arrêt d'urgence défectueux / hors service sur la machine.",
-      action: "Réparation et remplacement du bouton d'arrêt d'urgence."
+      desc: "Exposition des opérateurs à un risque d'accident grave (impossibilité d'arrêt rapide en cas de coincement / écrasement) lors des interventions sur la machine.",
+      cause: "Arrêt d'urgence non fonctionnel / endommagé.",
+      action: "Réparer / remplacer l'arrêt d'urgence et tester son fonctionnement.",
+      variants: {
+        absent: { cause: "Absence du bouton d'arrêt d'urgence au poste de travail.", action: "Installer un bouton d'arrêt d'urgence conforme et tester son fonctionnement." },
+        endommage: { cause: "Bouton d'arrêt d'urgence endommagé / cassé.", action: "Remplacer le bouton d'arrêt d'urgence et vérifier la coupure machine." },
+        hs: { cause: "Arrêt d'urgence non fonctionnel (ne coupe pas la machine).", action: "Réparer le circuit / remplacer l'arrêt d'urgence et effectuer un test d'arrêt." },
+        shunte: { cause: "Circuit de l'arrêt d'urgence shunté / neutralisé.", action: "Supprimer immédiatement le shunt et rétablir le fonctionnement normal de l'arrêt d'urgence." },
+        malfixe: { cause: "Boîtier d'arrêt d'urgence mal fixé / desserré.", action: "Refixer solidement le boîtier d'arrêt d'urgence et vérifier le câblage." },
+        bricolage: { cause: "Arrêt d'urgence réparé de manière non conforme (bricolage).", action: "Supprimer le bricolage et installer un arrêt d'urgence industriel conforme." },
+        usure: { cause: "Bouton d'arrêt d'urgence grippé / usé (retour difficile).", action: "Remplacer l'arrêt d'urgence usé et vérifier la fluidité de déclenchement." }
+      }
     },
     interr: {
+      cat: 'secu', label: 'Interrupteur de sécurité', subject: "Interrupteur de sécurité",
+      keywords: 'inter interr interrupteur fin course capot porte shunt contact securite سويتش',
       canal: 'Agent Technique', critCat: 'Organes de sécurité',
-      desc: "Exposition de l'opérateur à un risque d'entraînement ou d'écrasement lors de l'accès à la zone de travail.",
-      cause: "Interrupteur de sécurité (fin de course / capot) défectueux ou shunté.",
-      action: "Réparation et test fonctionnel de l'interrupteur de sécurité."
+      desc: "Exposition des opérateurs à un risque de coincement / écrasement lors de l'accès aux parties mobiles de la machine.",
+      cause: "Interrupteur de sécurité (porte / capot) défaillant ou shunté.",
+      action: "Réparer / remplacer l'interrupteur de sécurité et vérifier le verrouillage.",
+      variants: {
+        absent: { cause: "Absence d'interrupteur de sécurité sur la porte / le capot.", action: "Installer un interrupteur de sécurité conforme et tester l'asservissement." },
+        endommage: { cause: "Interrupteur de sécurité (fin de course) cassé / endommagé.", action: "Remplacer l'interrupteur de sécurité et vérifier l'arrêt à l'ouverture." },
+        hs: { cause: "Interrupteur de sécurité non fonctionnel (n'arrête pas la machine à l'ouverture).", action: "Réparer / remplacer l'interrupteur de sécurité et réaliser un test fonctionnel." },
+        shunte: { cause: "Interrupteur de sécurité shunté / contourné.", action: "Supprimer immédiatement le shunt et remettre l'interrupteur de sécurité en service." },
+        malfixe: { cause: "Interrupteur de sécurité décalé / mal aligné avec la porte.", action: "Réajuster et fixer l'interrupteur de sécurité pour garantir le déclenchement." },
+        bricolage: { cause: "Interrupteur de sécurité bloqué manuellement (scotch / cale / fil).", action: "Retirer le dispositif de neutralisation et rétablir la sécurité d'origine." },
+        usure: { cause: "Contact de l'interrupteur de sécurité usé / oxydé.", action: "Remplacer l'interrupteur de sécurité dégradé." }
+      }
+    },
+    carter: {
+      cat: 'secu', label: 'Carter de protection', subject: "Carter de protection",
+      keywords: 'carter capot cache grille protection patte metallique absent ouvert كارتير غطاء',
+      canal: 'Agent Technique', critCat: 'Parties tournantes',
+      desc: "Exposition des opérateurs à un risque de happement / coincement lors des interventions près des parties tournantes.",
+      cause: "Carter de protection ouvert / manquant ou ne déclenchant pas l'interrupteur de sécurité.",
+      action: "Remettre en état le carter de protection / ajouter la patte métallique de déclenchement.",
+      variants: {
+        absent: { cause: "Carter de protection manquant sur la zone des parties tournantes.", action: "Fabriquer et installer un carter de protection conforme." },
+        endommage: { cause: "Carter de protection cassé / déformé.", action: "Réparer ou remplacer le carter de protection." },
+        hs: { cause: "Système de fermeture / verrouillage du carter hors service.", action: "Réparer le système de verrouillage du carter et tester." },
+        malfixe: { cause: "Carter ouvert / mal fixé ou n'atteignant pas l'interrupteur de sécurité.", action: "Refixer le carter et ajouter / ajuster la patte métallique de déclenchement." },
+        bricolage: { cause: "Carter maintenu de manière non conforme (fil de fer / corde).", action: "Remettre un système de fixation et de fermeture conforme." },
+        usure: { cause: "Charnières / fixations du carter usées.", action: "Remplacer les charnières et sécuriser la fermeture du carter." }
+      }
     },
     barriere: {
+      cat: 'secu', extraCats: ['5s'], label: 'Barrière / Garde-corps', subject: "Barrière de protection / garde-corps",
+      keywords: 'barriere garde corps gard corps grillage soudure instable acces casse تهرس مهرس بارير كارد حاجز 5s',
       canal: 'Agent 5S', critCat: 'Parties tournantes',
-      desc: "Exposition de l'opérateur à un risque d'entraînement / happement par les parties tournantes + accès non sécurisé aux zones à risques.",
-      cause: "Barrière de protection grillagée / garde-corps cassé ou dessoudé au sol.",
-      action: "Redresser, ressouder et fixer la barrière de protection / garde-corps."
+      desc: "Exposition des opérateurs à un risque de chute de barrière et d'accès non sécurisé aux parties tournantes.",
+      cause: "Barrière de protection / garde-corps endommagé ou fixation dessoudée au sol.",
+      action: "Redresser, ressouder et renforcer la fixation de la barrière / garde-corps.",
+      variants: {
+        absent: { cause: "Absence de barrière / garde-corps autour de la zone dangereuse.", action: "Installer une barrière / garde-corps conforme et fixé au sol." },
+        endommage: { cause: "Barrière de protection / garde-corps cassé, tordu ou endommagé.", action: "Réparer / redresser ou remplacer la barrière de protection / garde-corps et renforcer sa fixation." },
+        malfixe: { cause: "Fixation de la barrière / garde-corps dessoudée au sol (instable).", action: "Ressouder et ancrer solidement la barrière au sol." },
+        bricolage: { cause: "Barrière maintenue provisoirement (palette / ruban / fil).", action: "Installer une barrière rigide réglementaire." },
+        usure: { cause: "Corrosion / dégradation avancée du garde-corps.", action: "Remplacer l'élément corrodé et appliquer une protection anti-rouille." }
+      }
+    },
+    prise: {
+      cat: 'elec', label: 'Prise électrique', subject: "Prise électrique",
+      keywords: 'prise femelle male fiche cassee bricolage electrique etanche بريس بريز',
+      canal: 'Agent Technique', critCat: 'Électricité',
+      desc: "Exposition des opérateurs à un risque d'électrisation / court-circuit lors du branchement ou de l'utilisation de l'équipement.",
+      cause: "Prise électrique femelle cassée / réparée de manière non conforme (artisanale).",
+      action: "Remplacer par une prise électrique industrielle étanche conforme.",
+      variants: {
+        absent: { cause: "Absence de couvercle / fiche de prise conforme.", action: "Installer une prise industrielle étanche complète avec capot." },
+        endommage: { cause: "Prise électrique cassée / fissurée (parties actives accessibles).", action: "Remplacer par une prise électrique industrielle étanche conforme." },
+        hs: { cause: "Prise électrique hors service / faux contact.", action: "Vérifier la ligne et remplacer la prise électrique." },
+        malfixe: { cause: "Prise électrique descellée / arrachée du mur ou coffret.", action: "Refixer solidement la prise électrique et vérifier le serrage des fils." },
+        bricolage: { cause: "Prise réparée de manière artisanale (scotch / raccord direct sans fiche).", action: "Supprimer le bricolage et poser une prise industrielle étanche conforme." },
+        usure: { cause: "Traces d'échauffement / oxydation / câble dénudé à l'entrée de la prise.", action: "Couper la partie abîmée et remplacer par une prise neuve conforme." }
+      }
+    },
+    cable: {
+      cat: 'elec', label: 'Câbles sous tension', subject: "Câbles électriques",
+      keywords: 'cable fil denude tension electrique gaine isole apparent كابل خيوط',
+      canal: 'Agent Technique', critCat: 'Électricité',
+      desc: "Exposition des opérateurs à un risque d'électrisation ou d'électrocution lors des interventions à proximité de la zone électrique.",
+      cause: "Câbles électriques sous tension accessibles / isolation endommagée.",
+      action: "Sécuriser, isoler et protéger les câbles sous tension dans un conduit conforme.",
+      variants: {
+        absent: { cause: "Absence de gaine / conduit de protection sur les câbles sous tension.", action: "Installer une gaine / goulotte de protection conforme." },
+        endommage: { cause: "Câble électrique écrasé / gaine coupée laissant apparaître les conducteurs.", action: "Remplacer le câble endommagé et protéger le passage." },
+        malfixe: { cause: "Câbles électriques pendants / traînant au sol dans le passage.", action: "Fixer les câbles en hauteur ou poser un passe-câble conforme." },
+        bricolage: { cause: "Raccordement de câbles effectué au scotch (sans boîte de dérivation).", action: "Supprimer le raccordement artisanal et poser une boîte de dérivation étanche." },
+        usure: { cause: "Isolation des câbles usée / vieillie par la chaleur ou le frottement.", action: "Remplacer les câbles dégradés et vérifier le cheminement." }
+      }
+    },
+    boitier: {
+      cat: 'elec', label: 'Boîtier moteur / Armoire', subject: "Boîtier électrique / armoire",
+      keywords: 'boitier moteur armoire coffret electrique ouvert casse porte بواطيي ارموار',
+      canal: 'Agent Technique', critCat: 'Électricité',
+      desc: "Exposition des opérateurs à un risque d'électrisation et d'intrusion de poussière/eau au niveau de l'alimentation moteur.",
+      cause: "Boîtier de raccordement moteur cassé / coffret électrique ouvert.",
+      action: "Réparer / remplacer le boîtier électrique et vérifier sa fermeture étanche.",
+      variants: {
+        absent: { cause: "Absence de couvercle / porte sur le boîtier moteur ou l'armoire.", action: "Remettre un couvercle / une porte étanche conforme." },
+        endommage: { cause: "Boîtier de raccordement moteur cassé / fissuré.", action: "Remplacer le boîtier électrique et assurer son étanchéité." },
+        hs: { cause: "Serrure / système de fermeture de l'armoire hors service.", action: "Réparer / remplacer la serrure et fermer l'armoire." },
+        malfixe: { cause: "Boîtier / armoire électrique laissé ouvert ou mal fixé.", action: "Fermer et verrouiller l'armoire / refixer le boîtier solidement." },
+        bricolage: { cause: "Boîtier maintenu fermé de façon artisanale (fil / scotch).", action: "Réparer la fixation d'origine pour garantir la fermeture étanche." },
+        usure: { cause: "Joint d'étanchéité du boîtier usé / présence de poussière interne.", action: "Nettoyer l'intérieur et remplacer le joint d'étanchéité." }
+      }
     },
     palan: {
+      cat: 'levage', label: 'Palan', subject: "Palan de levage",
+      keywords: 'palan potence axe galet alignement chaine levage bobine بالان',
       canal: 'Agent Technique', critCat: 'Palan / Levage',
-      desc: "Exposition de l'opérateur à un risque de chute de charge (bobine) lors de la manutention au palan.",
-      cause: "Linguet de sécurité absent/cassé ou câble/potence endommagé sur le palan.",
-      action: "Remplacement du linguet de sécurité et vérification du palan."
+      desc: "Exposition des opérateurs à un risque de basculement ou de chute de charge (bobine) lors des opérations de levage.",
+      cause: "Palan éloigné de la zone active / non-alignement entre l'axe du galet et le crochet.",
+      action: "Repositionner le palan dans l'axe de levage et vérifier la stabilité de la charge.",
+      variants: {
+        endommage: { cause: "Structure / boîte à boutons / chaîne du palan endommagée.", action: "Mettre le palan hors service et procéder à la réparation / au remplacement." },
+        hs: { cause: "Palan / commande de levage hors service ou bouton coincé.", action: "Réviser le boîtier de commande / réparer le palan avant remise en service." },
+        malfixe: { cause: "Palan éloigné de la zone active / désalignement entre l'axe du galet et le crochet.", action: "Changer l'emplacement du palan pour l'aligner avec la zone de levage." },
+        usure: { cause: "Usure du câble / chaîne / galet du palan.", action: "Remplacer les pièces usées et réaliser un contrôle de levage." }
+      }
+    },
+    linguet: {
+      cat: 'levage', label: 'Linguet de sécurité', subject: "Linguet de sécurité du crochet",
+      keywords: 'linguet crochet palan securite absent casse charge لانغي',
+      canal: 'Agent Technique', critCat: 'Palan / Levage',
+      desc: "Exposition des opérateurs à un risque grave de décrochage et de chute de charge lors de la manutention au palan.",
+      cause: "Absence de linguet de sécurité sur le crochet du palan.",
+      action: "Installer un linguet de sécurité conforme sur le crochet du palan.",
+      variants: {
+        absent: { cause: "Absence de linguet de sécurité sur le crochet du palan.", action: "Installer un linguet de sécurité conforme sur le crochet du palan." },
+        endommage: { cause: "Linguet de sécurité tordu / cassé.", action: "Remplacer le linguet de sécurité endommagé." },
+        hs: { cause: "Ressort du linguet de sécurité hors service (ne revient pas en place).", action: "Remplacer le linguet et son ressort de rappel." },
+        bricolage: { cause: "Linguet remplacé / maintenu de manière non conforme.", action: "Installer un linguet de sécurité certifié d'origine." }
+      }
+    },
+    goupille: {
+      cat: 'levage', label: 'Goupille / Levier cric', subject: "Goupille de sécurité du levier cric",
+      keywords: 'goupille cric levier blocage mmh manutention كريك كوبيل',
+      canal: 'Agent Technique', critCat: 'Palan / Levage',
+      desc: "Exposition des opérateurs à un risque de choc ou de coincement en cas de décrochage du levier lors de la manutention.",
+      cause: "Absence de goupille de blocage / sécurité au niveau du levier de cric.",
+      action: "Ajouter une goupille de sécurité conforme sur le levier de cric.",
+      variants: {
+        absent: { cause: "Absence de goupille de sécurité au niveau du levier de cric.", action: "Ajouter une goupille de sécurité conforme sur le levier de cric." },
+        endommage: { cause: "Goupille / axe du levier de cric tordu ou cassé.", action: "Remplacer la goupille de sécurité endommagée." },
+        bricolage: { cause: "Goupille remplacée par un clou / fil de fer non conforme.", action: "Retirer le bricolage et poser une goupille de sécurité conforme." },
+        usure: { cause: "Jeu important / usure au niveau du trou de goupille.", action: "Réparer l'axe et installer une goupille neuve." }
+      }
+    },
+    sangle: {
+      cat: 'levage', label: 'Sangle / Élingue', subject: "Sangle / élingue de levage",
+      keywords: 'sangle elingue chaine usure dechirure levage سانكل',
+      canal: 'Agent Technique', critCat: 'Palan / Levage',
+      desc: "Exposition des opérateurs à un risque de rupture et de chute de charge lors de la manutention.",
+      cause: "Sangle / élingue de levage usée ou endommagée.",
+      action: "Mettre hors service la sangle endommagée et la remplacer par une neuve certifiée.",
+      variants: {
+        absent: { cause: "Étiquette CMU / plaque de contrôle absente sur l'élingue.", action: "Retirer du service et utiliser un accessoire certifié avec CMU lisible." },
+        endommage: { cause: "Sangle déchirée / coupée ou maillon d'élingue déformé.", action: "Réformer immédiatement et remplacer par une neuve certifiée." },
+        usure: { cause: "Sangle / élingue fortement effilochée / usée.", action: "Retirer du service et remplacer par une sangle neuve certifiée." },
+        bricolage: { cause: "Sangle nouée ou raccordée de manière non conforme.", action: "Interdire l'utilisation et remplacer par un accessoire adapté." }
+      }
+    },
+    fuite: {
+      cat: 'chimique', label: "Fuite d'huile / produit", subject: "Fuite d'huile / produit",
+      keywords: 'fuite huile graisse produit suintement goutte sol فويت زيت',
+      canal: 'Agent Technique', critCat: 'Environnement / Chimique',
+      desc: "Exposition des opérateurs à un risque de glissade / chute de plain-pied et de pollution de la zone de travail.",
+      cause: "Fuite d'huile / produit au niveau de l'équipement ou de la canalisation.",
+      action: "Réparer l'origine de la fuite et nettoyer immédiatement la zone souillée.",
+      variants: {
+        endommage: { cause: "Flexible / joint / raccord fissuré provoquant une fuite.", action: "Remplacer le flexible / joint défectueux et nettoyer le sol." },
+        malfixe: { cause: "Raccord / bouchon desserré provoquant un suintement.", action: "Resserrer le raccord, vérifier l'étanchéité et nettoyer la zone." },
+        usure: { cause: "Fuite d'huile / produit due à l'usure du joint / tuyauterie.", action: "Réparer l'origine de la fuite, absorber et dégraisser le sol." }
+      }
+    },
+    bac: {
+      cat: 'chimique', label: 'Bac de rétention', subject: "Bac de rétention",
+      keywords: 'bac retention etanche debordement cuve bidon باك',
+      canal: 'Agent 5S', critCat: 'Environnement / Chimique',
+      desc: "Exposition à un risque de déversement chimique, de pollution du sol et de brûlure / glissade.",
+      cause: "Absence ou capacité insuffisante du bac de rétention étanche.",
+      action: "Installer un bac de rétention étanche de capacité réglementaire.",
+      variants: {
+        absent: { cause: "Bidons / fûts stockés directement au sol sans bac de rétention.", action: "Installer un bac de rétention étanche adapté." },
+        endommage: { cause: "Bac de rétention fissuré / percé (non étanche).", action: "Remplacer le bac de rétention par un modèle étanche conforme." },
+        bricolage: { cause: "Bac de rétention insuffisant ou non conforme au produit.", action: "Remplacer par un bac de rétention étanche de capacité réglementaire." },
+        usure: { cause: "Bac de rétention plein / encombré de résidus.", action: "Vidanger et nettoyer le bac de rétention conformément à la consigne." }
+      }
+    },
+    acide: {
+      cat: 'chimique', label: "Bidons d'acide / FDS", subject: "Stockage bidons d'acide",
+      keywords: 'acide bidon chimique etiquette fds pictogramme اسيد حمض',
+      canal: 'Agent 5S', critCat: 'Environnement / Chimique',
+      desc: "Exposition des opérateurs à un risque de brûlure chimique et de contamination en cas de renversement.",
+      cause: "Stockage de bidons d'acide sans rétention adaptée / étiquetage manquant.",
+      action: "Mettre en place un bac de rétention étanche et afficher l'étiquetage / FDS.",
+      variants: {
+        absent: { cause: "Absence d'étiquetage / pictogramme de danger / FDS sur le stockage d'acide.", action: "Étiqueter les bidons et afficher la FDS au poste de stockage." },
+        endommage: { cause: "Bidon d'acide fissuré / déformé.", action: "Transvaser immédiatement dans un contenant étanche compatible et évacuer." },
+        malfixe: { cause: "Bouchon de bidon d'acide manquant / mal fermé.", action: "Fermer hermétiquement ou remplacer le bouchon du bidon." },
+        bricolage: { cause: "Transvasement d'acide dans une bouteille non identifiée / non conforme.", action: "Interdire ce contenant, transvaser dans un bidon homologué et étiqueté." }
+      }
+    },
+    encombrement: {
+      cat: '5s', label: 'Encombrement / Allée', subject: "Allée de circulation / accès",
+      keywords: 'encombrement allee bloque passage palette dechet 5s ordre زحام',
+      canal: 'Agent 5S', critCat: '5S / Ordre',
+      desc: "Exposition des opérateurs à un risque de trébuchement, de choc et d'entrave à l'évacuation d'urgence.",
+      cause: "Encombrement de l'allée de circulation / stockage non autorisé au poste.",
+      action: "Dégager immédiatement l'allée et ranger le matériel dans la zone dédiée.",
+      variants: {
+        malfixe: { cause: "Palettes / matériel dépassant dans l'allée de circulation.", action: "Réaligner le stockage à l'intérieur du marquage au sol." },
+        bricolage: { cause: "Stockage provisoire non autorisé devant l'extincteur / sortie de secours.", action: "Dégager immédiatement l'accès sécurité et rappeler la consigne 5S." }
+      }
+    },
+    sol: {
+      cat: '5s', label: 'Sol glissant / Dégradé', subject: "Sol de la zone de travail",
+      keywords: 'sol glissant chute flaque huile eau debris salete زلق',
+      canal: 'Agent 5S', critCat: '5S / Ordre',
+      desc: "Exposition des opérateurs à un risque de glissade et de chute de plain-pied lors des déplacements.",
+      cause: "Présence d'huile / eau / débris rendant le sol glissant.",
+      action: "Nettoyer et dégraisser le sol immédiatement et poser une signalisation temporaire.",
+      variants: {
+        endommage: { cause: "Sol dégradé / trou / fissure / tôle soulevée dans le passage.", action: "Réparer le sol / refixer la tôle et baliser la zone." },
+        usure: { cause: "Présence d'huile / eau / débris rendant le sol glissant.", action: "Nettoyer et dégraisser immédiatement le sol et poser un panneau temporaire." }
+      }
+    },
+    signal: {
+      cat: '5s', label: 'Signalisation / Traçage', subject: "Signalisation / traçage au sol",
+      keywords: 'signal signalisation tracage panneau marquage affichage بلاكا',
+      canal: 'Agent 5S', critCat: '5S / Ordre',
+      desc: "Exposition des opérateurs à un risque de confusion des zones piéton/chariot et de non-respect des consignes.",
+      cause: "Absence ou dégradation du traçage au sol / panneau de signalisation.",
+      action: "Refaire le marquage au sol et installer la signalisation de sécurité appropriée.",
+      variants: {
+        absent: { cause: "Absence de panneau de signalisation / marquage au sol.", action: "Installer la signalisation et réaliser le traçage au sol." },
+        endommage: { cause: "Panneau de signalisation cassé / tombé / illisible.", action: "Remplacer et refixer le panneau de signalisation." },
+        usure: { cause: "Traçage au sol effacé / dégradé.", action: "Refaire la peinture de marquage au sol." }
+      }
+    },
+    stockage: {
+      cat: '5s', label: 'Stockage / Calage bobine', subject: "Stockage / calage bobine",
+      keywords: 'stock stockage bobine calage arrimage chute hauteur طوكاج',
+      canal: 'Agent 5S', critCat: '5S / Ordre',
+      desc: "Exposition des opérateurs à un risque d'écrasement par renversement ou roulement de bobine.",
+      cause: "Stockage / calage de bobine insuffisant ou instable.",
+      action: "Sécuriser l'arrimage et installer des cales conformes sous les bobines.",
+      variants: {
+        absent: { cause: "Absence de cales de blocage sous les bobines stockées.", action: "Installer immédiatement des cales conformes sous chaque bobine." },
+        malfixe: { cause: "Bobine / charge mal calée ou empilement instable.", action: "Réorganiser le stockage, réduire la hauteur et sécuriser l'arrimage." },
+        bricolage: { cause: "Calage improvisé non conforme (morceaux de bois fragiles).", action: "Remplacer par des cales réglementaires adaptées à la charge." }
+      }
     }
   };
+
+  function resolveSmartVariant(t, stateId) {
+    if (!stateId || stateId === 'default') {
+      return { cause: t.cause, action: t.action, stateLabel: '' };
+    }
+    const stObj = IMACAB_SMART_STATES.find(s => s.id === stateId);
+    const stLabel = stObj ? stObj.label : stateId;
+    if (t.variants && t.variants[stateId]) {
+      return { cause: t.variants[stateId].cause, action: t.variants[stateId].action, stateLabel: stLabel };
+    }
+    const subj = t.subject || t.label;
+    const fallbacks = {
+      absent: { cause: subj + " absent / manquant.", action: "Installer " + subj.toLowerCase() + " conforme." },
+      endommage: { cause: subj + " endommagé / cassé.", action: "Réparer ou remplacer " + subj.toLowerCase() + "." },
+      hs: { cause: subj + " non fonctionnel / hors service.", action: "Réparer / remettre en état " + subj.toLowerCase() + " et tester." },
+      shunte: { cause: subj + " shunté / neutralisé.", action: "Supprimer immédiatement le shunt et rétablir la fonction normale." },
+      malfixe: { cause: subj + " mal fixé / ouvert / instable.", action: "Refixer solidement / ajuster " + subj.toLowerCase() + "." },
+      bricolage: { cause: subj + " réparé de manière non conforme (bricolage).", action: "Supprimer le bricolage et remettre en conformité." },
+      usure: { cause: subj + " usé / dégradé.", action: "Remplacer / remettre en état " + subj.toLowerCase() + "." }
+    };
+    const fb = fallbacks[stateId] || { cause: t.cause, action: t.action };
+    return { cause: fb.cause, action: fb.action, stateLabel: stLabel };
+  }
+
+  function normSmartStr(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  }
+
+  function matchSmartTemplates(query, catId) {
+    const q = normSmartStr(query);
+    const items = Object.entries(SST_TEMPLATES).map(([id, t]) => ({ id, ...t }));
+    return items.filter(t => {
+      if (catId && catId !== 'all' && t.cat !== catId && !(t.extraCats && t.extraCats.includes(catId))) return false;
+      if (!q) return true;
+      const hay = normSmartStr([t.label, t.keywords, t.cause, t.desc, t.action, t.critCat].join(' '));
+      return q.split(/\s+/).every(tok => hay.includes(tok));
+    });
+  }
+
+  function getFo02MachineLabel() {
+    const m = document.getElementById('e-mach-sel') ? document.getElementById('e-mach-sel').value.trim() : '';
+    const z = document.getElementById('e-zone') ? document.getElementById('e-zone').value.trim() : '';
+    return m || z || '';
+  }
+
+  // A3: Auto-fill ONLY Adnan Baaziz (Animateur SST) + blank rows for manual entry
+  function applyFo02SmartParticipants() {
+    state.eParticipants = [
+      { nom: 'Adnan Baaziz', qualite: 'Animateur SST' },
+      { nom: '', qualite: '' },
+      { nom: '', qualite: '' }
+    ];
+    renderEnqueteParticipants();
+  }
+
+  let fo02SmartMode = 'replace'; // 'replace' | 'append'
+
+  function applySmartToFo02(id, stateId, forceMode) {
+    const t = SST_TEMPLATES[id];
+    if (!t) return;
+    const v = resolveSmartVariant(t, stateId);
+    const mode = forceMode || fo02SmartMode;
+    const mach = getFo02MachineLabel();
+    const locSuffix = mach ? (' (' + mach + ')') : '';
+    const descEl = document.getElementById('e-desc');
+    const risqueEl = document.getElementById('e-risque');
+    const causesEl = document.getElementById('e-causes');
+
+    document.getElementById('e-canal').value = t.canal;
+    document.getElementById('e-crit-cat').value = t.critCat;
+
+    if (mode === 'append' && causesEl.value.trim()) {
+      causesEl.value = causesEl.value.trim() + '\n- ' + v.cause;
+      if (!descEl.value.trim()) {
+        descEl.value = t.desc + locSuffix;
+        risqueEl.value = t.desc;
+      }
+      state.eActions = (state.eActions || []).filter(a => a.action.trim() || state.eActions.length === 0);
+      state.eActions.push({ action: v.action, resp: t.canal, datePrevue: '', dateReal: '' });
+      renderEnqueteActions();
+      showToast('Cause + Action ajoutées' + (v.stateLabel ? ' (' + v.stateLabel + ')' : ''));
+    } else {
+      const dText = mach ? t.desc.replace(/\.$/, '') + ' (' + mach + ').' : t.desc;
+      descEl.value = dText;
+      risqueEl.value = t.desc;
+      causesEl.value = '- ' + v.cause;
+      state.eActions = [{ action: v.action, resp: t.canal, datePrevue: '', dateReal: '' }];
+      applyFo02SmartParticipants();
+      renderEnqueteActions();
+      showToast('FO-02 rempli : ' + t.label + (v.stateLabel ? ' • ' + v.stateLabel : ''));
+    }
+  }
+
+  function applySmartToModalEcart(id, stateId) {
+    const t = SST_TEMPLATES[id];
+    if (!t) return;
+    const v = resolveSmartVariant(t, stateId);
+    document.getElementById('m-ec-canal').value = t.canal;
+    document.getElementById('m-ec-crit').value = t.critCat;
+    document.getElementById('m-ec-desc').value = t.desc;
+    document.getElementById('m-ec-risque').value = t.desc;
+    document.getElementById('m-ec-cause').value = v.cause;
+    document.getElementById('m-ec-action').value = v.action;
+    showToast('Écart rempli : ' + t.label + (v.stateLabel ? ' • ' + v.stateLabel : ''));
+  }
+
+  function appendLine(el, line) {
+    if (!el) return;
+    const cur = el.value.trim();
+    el.value = cur ? (cur + '\n' + line) : line;
+  }
+
+  function mountSmartBar(mountId, opts) {
+    const mount = document.getElementById(mountId);
+    if (!mount) return;
+    const compact = !!opts.compact;
+    let activeCat = 'all';
+    let activeState = 'default';
+
+    mount.innerHTML =
+      '<div class="smart-bar' + (compact ? ' compact' : '') + '">' +
+        '<div class="smart-bar-head">' +
+          '<span class="smart-bar-title">✨ ' + (opts.title || 'Assistant rapide') + '</span>' +
+          (opts.showMode ? (
+            '<div class="smart-mode-toggle">' +
+              '<button type="button" class="smart-mode-btn active" data-smode="replace">Remplacer</button>' +
+              '<button type="button" class="smart-mode-btn" data-smode="append">+ Ajouter</button>' +
+            '</div>'
+          ) : '') +
+        '</div>' +
+        '<div class="smart-input-wrap">' +
+          '<input type="text" class="smart-input" placeholder="' + (opts.placeholder || 'Tapez 1 mot : au, carter, prise, linguet, acide, sol...') + '" autocomplete="off">' +
+        '</div>' +
+        '<div class="smart-cats">' +
+          IMACAB_SMART_CATS.map(c => '<button type="button" class="smart-cat-btn' + (c.id === 'all' ? ' active' : '') + '" data-scat="' + c.id + '">' + c.label + '</button>').join('') +
+        '</div>' +
+        '<div class="smart-states-wrap">' +
+          '<span class="smart-states-lbl">État :</span>' +
+          IMACAB_SMART_STATES.map(s => '<button type="button" class="smart-state-btn' + (s.id === 'default' ? ' active' : '') + '" data-sstate="' + s.id + '">' + s.label + '</button>').join('') +
+        '</div>' +
+        '<div class="smart-results"></div>' +
+      '</div>';
+
+    const input = mount.querySelector('.smart-input');
+    const results = mount.querySelector('.smart-results');
+
+    function renderResults(forceOpen) {
+      const q = input.value.trim();
+      if (!forceOpen && !q && activeCat === 'all' && activeState === 'default') {
+        results.classList.remove('open');
+        results.innerHTML = '';
+        return;
+      }
+      const list = matchSmartTemplates(q, activeCat);
+      if (!list.length) {
+        results.innerHTML = '<div style="font-size:11px;color:#64748b;padding:4px 2px;">Aucun modèle trouvé pour « ' + q.replace(/</g, '&lt;') + ' ».</div>';
+        results.classList.add('open');
+        return;
+      }
+      results.innerHTML = list.slice(0, 8).map(t => {
+        const catObj = IMACAB_SMART_CATS.find(c => c.id === t.cat);
+        const v = resolveSmartVariant(t, activeState);
+        return '<button type="button" class="smart-item" data-sid="' + t.id + '">' +
+          '<div class="smart-item-top">' +
+            '<span class="smart-item-label">' + t.label + (v.stateLabel ? '<span class="smart-item-state">• ' + v.stateLabel + '</span>' : '') + '</span>' +
+            '<span class="smart-item-cat">' + (catObj ? catObj.label : t.cat) + '</span>' +
+          '</div>' +
+          '<span class="smart-item-sub">Cause : ' + v.cause + '</span>' +
+        '</button>';
+      }).join('');
+      results.classList.add('open');
+    }
+
+    input.addEventListener('input', () => renderResults(false));
+    input.addEventListener('focus', () => { if (input.value.trim() || activeCat !== 'all' || activeState !== 'default') renderResults(true); });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const first = results.querySelector('.smart-item[data-sid]');
+        if (first) first.click();
+      } else if (e.key === 'Escape') {
+        results.classList.remove('open');
+      }
+    });
+
+    mount.addEventListener('click', e => {
+      const mBtn = e.target.closest('.smart-mode-btn[data-smode]');
+      if (mBtn) {
+        fo02SmartMode = mBtn.dataset.smode;
+        mount.querySelectorAll('.smart-mode-btn').forEach(b => b.classList.toggle('active', b === mBtn));
+        showToast(fo02SmartMode === 'append' ? 'Mode : + Ajouter cause & action' : 'Mode : Remplacer la fiche');
+        return;
+      }
+      const cBtn = e.target.closest('.smart-cat-btn[data-scat]');
+      if (cBtn) {
+        activeCat = cBtn.dataset.scat;
+        mount.querySelectorAll('.smart-cat-btn').forEach(b => b.classList.toggle('active', b === cBtn));
+        renderResults(true);
+        return;
+      }
+      const sBtn = e.target.closest('.smart-state-btn[data-sstate]');
+      if (sBtn) {
+        activeState = sBtn.dataset.sstate;
+        mount.querySelectorAll('.smart-state-btn').forEach(b => b.classList.toggle('active', b === sBtn));
+        renderResults(true);
+        return;
+      }
+      const item = e.target.closest('.smart-item[data-sid]');
+      if (item) {
+        opts.onSelect(item.dataset.sid, activeState);
+        input.value = '';
+        results.classList.remove('open');
+      }
+    });
+  }
+
+  mountSmartBar('smart-fo02-mount', {
+    title: 'Assistant intelligent (1 mot + État = Risque + Cause + Action)',
+    showMode: true,
+    onSelect: (id, st) => applySmartToFo02(id, st)
+  });
+  mountSmartBar('smart-mec-mount', {
+    title: 'Assistant intelligent Écart',
+    compact: true,
+    onSelect: (id, st) => applySmartToModalEcart(id, st)
+  });
+  mountSmartBar('smart-tournee-mount', {
+    title: 'Insertion rapide observation',
+    compact: true,
+    placeholder: 'Ex: palan, linguet, prise, fuite, sol...',
+    onSelect: (id, st) => {
+      const t = SST_TEMPLATES[id];
+      if (!t) return;
+      const v = resolveSmartVariant(t, st);
+      appendLine(document.getElementById('t-obs'), '- ' + v.cause + ' Action : ' + v.action);
+      showToast('Observation ajoutée');
+    }
+  });
+  mountSmartBar('smart-soin-mount', {
+    title: 'Suggestions rapides de cause',
+    compact: true,
+    placeholder: 'Ex: goupille, carter, sol, encombrement...',
+    onSelect: (id, st) => {
+      const t = SST_TEMPLATES[id];
+      if (!t) return;
+      const v = resolveSmartVariant(t, st);
+      appendLine(document.getElementById('soin-causes'), v.cause);
+      showToast('Cause ajoutée');
+    }
+  });
+  mountSmartBar('smart-fo04-mount', {
+    title: 'Suggestions rapides de cause CHS',
+    compact: true,
+    placeholder: 'Ex: au, interr, carter, cable, linguet...',
+    onSelect: (id, st) => {
+      const t = SST_TEMPLATES[id];
+      if (!t) return;
+      const v = resolveSmartVariant(t, st);
+      appendLine(document.getElementById('f4-causes'), '- ' + v.cause);
+      showToast('Cause CHS ajoutée');
+    }
+  });
 
   document.getElementById('e-tpl-chips').addEventListener('click', e => {
     const b = e.target.closest('.chip[data-etpl]');
     if (!b) return;
-    const t = SST_TEMPLATES[b.dataset.etpl];
-    if (!t) return;
-    document.getElementById('e-canal').value = t.canal;
-    document.getElementById('e-crit-cat').value = t.critCat;
-    document.getElementById('e-desc').value = t.desc;
-    document.getElementById('e-risque').value = t.desc;
-    document.getElementById('e-causes').value = '- ' + t.cause;
-    state.eActions = [{ action: t.action, resp: t.canal, datePrevue: '', dateReal: '' }];
-    applyAutoParticipantsForCanal(t.canal);
-    renderEnqueteActions();
-    showToast('Modèle Risque ->Cause ->Action appliqué');
+    applySmartToFo02(b.dataset.etpl, 'default');
   });
 
   document.getElementById('m-ec-tpl-chips').addEventListener('click', e => {
     const b = e.target.closest('.chip[data-mtpl]');
     if (!b) return;
-    const t = SST_TEMPLATES[b.dataset.mtpl];
-    if (!t) return;
-    document.getElementById('m-ec-canal').value = t.canal;
-    document.getElementById('m-ec-crit').value = t.critCat;
-    document.getElementById('m-ec-desc').value = t.cause;
-    document.getElementById('m-ec-risque').value = t.desc;
-    document.getElementById('m-ec-cause').value = t.cause;
-    document.getElementById('m-ec-action').value = t.action;
-    showToast('Modèle appliqué');
+    applySmartToModalEcart(b.dataset.mtpl, 'default');
   });
 
   document.getElementById('btn-share-onedrive').addEventListener('click', shareToOneDrive);
