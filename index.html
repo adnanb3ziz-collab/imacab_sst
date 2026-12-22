@@ -5263,6 +5263,7 @@
             <button type="button" class="ai-scan-btn" id="btn-ai-scan-pp">Galerie (IA)</button>
             <button type="button" class="ai-scan-key-btn" id="btn-ai-scan-pp-cam">Caméra</button>
             <button type="button" class="ai-scan-key-btn" data-ai-proofs-view="pp">Preuves</button>
+            <button type="button" class="ai-scan-btn" id="btn-ai-gen-pp" style="background:linear-gradient(135deg,#0f766e,#0d9488);border-color:#0f766e;">&#10024; Générer IA</button>
             <button type="button" class="ai-scan-key-btn" data-ai-key-cfg="1">Clé IA</button>
           </div>
           <div class="ai-scan-status" id="ai-scan-pp-status"></div>
@@ -28223,6 +28224,190 @@ function closeFormationAccueil() {
   });
   // Migrate any legacy localStorage proofs quietly on boot
   migrateLegacyProofs();
+
+  /* FIX84: Générateur IA — Plan de prévention (Étapes -> Tableau complet OU Description AR/Darija/FR -> Plan complet) */
+  var _aiGenPpMode = 'etapes';
+
+  function _setAiGenPpMode(mode) {
+    _aiGenPpMode = (mode === 'desc') ? 'desc' : 'etapes';
+    var bEt = document.getElementById('aigpp-mode-etapes');
+    var bDe = document.getElementById('aigpp-mode-desc');
+    if (bEt) bEt.classList.toggle('active', _aiGenPpMode === 'etapes');
+    if (bDe) bDe.classList.toggle('active', _aiGenPpMode === 'desc');
+    var hint = document.getElementById('ai-gen-pp-hint');
+    var ta = document.getElementById('ai-gen-pp-input');
+    if (_aiGenPpMode === 'etapes') {
+      if (hint) hint.textContent = 'Collez ou ajustez vos étapes et tâches (une étape par ligne). L\'IA génère automatiquement les situations dangereuses, risques, gravités (1 à 5), moyens de maîtrise (* ) et permis liés.';
+      if (ta) {
+        ta.placeholder = 'Ex:\nAccès du camion pour le déchargement\nAccès de la grue\nÉlimination des anciennes tôles\nMise en place des nouvelles tôles';
+        if (!ta.value.trim()) {
+          var curEt = (document.getElementById('pp-etapes') && document.getElementById('pp-etapes').value) || '';
+          if (curEt.trim()) ta.value = curEt.trim();
+        }
+      }
+    } else {
+      if (hint) hint.textContent = 'اشرح الخدمة بالدارجة أو العربية أو الفرنسية (المكان، المعدات، شنو غادي يدار) والـ IA غادي يصاوب ليك Plan de prévention كامل بالفرنسية المهنية ديال IMACAB.';
+      if (ta) ta.placeholder = 'مثال: غادي نبدلو 3 ديال ليزيموتور فوق السقف فـ Zone métallurgie باستعمال الرافعة والمول، وكاين العمل فـ العلو والكهرباء.';
+    }
+  }
+
+  function _openAiGenPpModal(mode) {
+    var modal = document.getElementById('ai-gen-pp-modal');
+    if (!modal) return;
+    _setAiGenPpMode(mode || 'etapes');
+    setStatus('ai-gen-pp-status', '', '');
+    modal.classList.add('open');
+  }
+  window.__openAiGenPpModal = _openAiGenPpModal;
+
+  function _closeAiGenPpModal() {
+    var modal = document.getElementById('ai-gen-pp-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function _buildAiGenPpPrompt(mode, userText) {
+    var baseRules =
+      'Tu es un expert HSE senior chez IMACAB (Maroc). ' +
+      'Tu dois rédiger un "PV des travaux : Plan de prévention HSE des travaux" (PS-01/FO-18 v05) strictement en FRANÇAIS professionnel HSE, ' +
+      'selon le format EXACT utilisé par IMACAB : ' +
+      '1) "nature": formulation courte et précise de la nature de l\'opération. ' +
+      '2) "lieu": lieu de l\'intervention UNIQUEMENT s\'il est précisé par l\'utilisateur, sinon "". ' +
+      '3) "horaires": horaires UNIQUEMENT si précisés, sinon "". ' +
+      '4) "etapes_desc": texte multi-lignes où chaque titre d\'étape est flush-left sur sa ligne et ses situations dangereuses sont indentées de 2 espaces en dessous. ' +
+      '5) "etapes": tableau JSON d\'objets avec les 5 clés EXACTES : {"etape":"","situation":"","risque":"","gravite":"","maitrise":""}. ' +
+      'RÈGLES STRICTES POUR "etapes" : ' +
+      '- Si une étape a plusieurs situations dangereuses, RÉPÈTE exactement le même nom dans "etape" sur chaque ligne (pour permettre la fusion verticale). ' +
+      '- Respecte l\'échelle de gravité IMACAB (1 à 5) : Mort = 5, Plaie grave = 5, Fracture = 4, Electrisation = 4, Plaie oculaire = 4, Traumatisme = 3, Plaie / Coupure / Brûlure = 2. ' +
+      '- Si une situation a plusieurs risques associés (ex: chute / collision / écrasement), sépare-les par " / " et leurs gravités exactement alignées par " / " (ex: "risque":"Mort / Fracture / Traumatisme","gravite":"5 / 4 / 3"). ' +
+      '- "maitrise" ne doit JAMAIS être vide : liste des mesures concrètes de prévention/protection préfixées par "* " et séparées par "\\n" (inclure permis/contrôle/EPI/balisage/suivi animateur SST quand pertinent). ' +
+      '6) "permis": liste choisie UNIQUEMENT parmi ["HAUTEUR","HARNAIS","FEU","CONSIGNATION","CHIMIQUE","NETTOYAGE"] selon les risques réels de la tâche. ' +
+      'NE JAMAIS inventer ni modifier les numéros d\'urgence IMACAB. ' +
+      'Retourne UNIQUEMENT un objet JSON valide : ' +
+      '{"nature":"","lieu":"","horaires":"","etapes_desc":"","etapes":[],"permis":[]}. ';
+
+    if (mode === 'desc') {
+      return baseRules +
+        '\nMODE DESCRIPTION LIBRE (l\'utilisateur peut écrire en arabe, darija marocaine ou français) : ' +
+        'Traduis et structure l\'ensemble de la prestation en étapes chronologiques complètes (accès/préparation, exécution, fin des travaux/repli). ' +
+        '\nDescription fournie :\n' + userText;
+    }
+    return baseRules +
+      '\nMODE ÉTAPES & TÂCHES : ' +
+      'Garde TOUTES les étapes fournies par l\'utilisateur dans leur ordre exact, enrichis chaque étape avec ses situations dangereuses réalistes, risques, gravités et moyens de maîtrise IMACAB. ' +
+      '\nÉtapes & tâches fournies :\n' + userText;
+  }
+
+  function _applyAiGeneratedPp(d) {
+    if (!d || typeof d !== 'object') return { etapes: 0, permis: 0 };
+    if (d.nature && String(d.nature).trim()) setField('pp-nature', String(d.nature).trim());
+    if (d.lieu && String(d.lieu).trim()) setField('pp-lieu', String(d.lieu).trim());
+    if (d.horaires && String(d.horaires).trim()) setField('pp-horaires', String(d.horaires).trim());
+
+    var nEtapes = 0;
+    var cleaned = [];
+    if (Array.isArray(d.etapes) && d.etapes.length) {
+      var lastEt = '';
+      cleaned = d.etapes.filter(function(r) {
+        return r && (String(r.etape || '').trim() || String(r.situation || '').trim() || String(r.risque || '').trim());
+      }).map(function(r) {
+        var et = String(r.etape || r.tache || '').trim();
+        if (et) lastEt = et; else et = lastEt;
+        var mRaw = r.maitrise || r.moyen_maitrise || r.moyens || r.prevention || r.protection || '';
+        var mTxt = Array.isArray(mRaw)
+          ? mRaw.map(function(x) { return String(x || '').trim(); }).filter(Boolean).join('\n')
+          : String(mRaw || '').trim();
+        return {
+          etape: et,
+          situation: String(r.situation || r.situation_dangereuse || '').trim(),
+          risque: String(r.risque || r.risque_hse || '').trim(),
+          gravite: String(r.gravite !== undefined && r.gravite !== null ? r.gravite : '').trim() || '4',
+          maitrise: mTxt
+        };
+      });
+      if (cleaned.length && typeof window.__setPpRisks === 'function') {
+        nEtapes = window.__setPpRisks(cleaned);
+      }
+    }
+
+    var etDesc = String(d.etapes_desc || '').trim();
+    if (etDesc) {
+      setField('pp-etapes', etDesc);
+      if (typeof window.__setPpEtapesStructured === 'function') {
+        window.__setPpEtapesStructured(etDesc);
+      }
+    } else if (cleaned.length && typeof window.__setPpEtapesStructured === 'function') {
+      window.__setPpEtapesStructured(cleaned);
+    }
+
+    var nPermis = 0;
+    if (Array.isArray(d.permis) && d.permis.length) {
+      var allowed = { HAUTEUR: 1, HARNAIS: 1, FEU: 1, CONSIGNATION: 1, CHIMIQUE: 1, NETTOYAGE: 1 };
+      var wanted = {};
+      d.permis.forEach(function(p) {
+        var k = String(p || '').trim().toUpperCase();
+        if (allowed[k]) wanted[k] = true;
+      });
+      if (wanted.HAUTEUR) wanted.HARNAIS = true;
+      document.querySelectorAll('#pp-linked-permis-chks input[type="checkbox"]').forEach(function(chk) {
+        var v = String(chk.value || '').toUpperCase();
+        if (wanted[v]) { chk.checked = true; nPermis++; }
+      });
+    }
+    return { etapes: nEtapes, permis: nPermis };
+  }
+  window.__applyAiGeneratedPp = _applyAiGeneratedPp;
+
+  async function _runAiGenPp() {
+    var ta = document.getElementById('ai-gen-pp-input');
+    var runBtn = document.getElementById('btn-ai-gen-pp-run');
+    var text = ta ? ta.value.trim() : '';
+    if (!text) {
+      setStatus('ai-gen-pp-status', 'Veuillez saisir vos étapes ou décrire la prestation.', 'err');
+      if (ta) ta.focus();
+      return;
+    }
+    if (runBtn) runBtn.disabled = true;
+    setStatus('ai-gen-pp-status', 'Génération IA en cours selon le format IMACAB...', '');
+    try {
+      var promptText = _buildAiGenPpPrompt(_aiGenPpMode, text);
+      var out = await callGeminiVision([], promptText, 'ai-gen-pp-status');
+      var d = out.parsed || {};
+      var res = _applyAiGeneratedPp(d);
+      setStatus('ai-gen-pp-status', 'OK : ' + res.etapes + ' ligne(s) générée(s), ' + res.permis + ' permis coché(s).', 'ok');
+      if (typeof showToast === 'function') {
+        showToast('Plan généré par IA (' + res.etapes + ' ligne(s), ' + res.permis + ' permis)');
+      }
+      setTimeout(function() {
+        _closeAiGenPpModal();
+        var step3 = document.querySelector('#pp-steps-bar .pp-step-btn[data-ppstep="3"]');
+        if (step3) step3.click();
+      }, 450);
+    } catch (e) {
+      setStatus('ai-gen-pp-status', 'Erreur : ' + (e && e.message ? e.message : String(e)), 'err');
+    } finally {
+      if (runBtn) runBtn.disabled = false;
+    }
+  }
+
+  // Delegated click handler so listeners work regardless of modal position in DOM!
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.id === 'ai-gen-pp-modal') { _closeAiGenPpModal(); return; }
+    if (t.closest('#btn-ai-gen-pp')) { _openAiGenPpModal('etapes'); return; }
+    if (t.closest('#btn-ai-gen-pp-close') || t.closest('#btn-ai-gen-pp-cancel')) { _closeAiGenPpModal(); return; }
+    if (t.closest('#aigpp-mode-etapes')) { _setAiGenPpMode('etapes'); return; }
+    if (t.closest('#aigpp-mode-desc')) { _setAiGenPpMode('desc'); return; }
+    if (t.closest('#btn-ai-gen-pp-run')) { _runAiGenPp(); return; }
+    if (t.closest('#btn-ai-gen-pp-example')) {
+      var ta = document.getElementById('ai-gen-pp-input');
+      if (!ta) return;
+      ta.value = _aiGenPpMode === 'desc'
+        ? 'غادي نبدلو 3 ديال ليزيموتور فوق السقف فـ Zone métallurgie باستعمال الرافعة والمول والفيسوز، ومن بعد نردو الماطريال للورشة بالشاريو إليفاتور.'
+        : 'Accès du camion pour le déchargement\nAccès de la grue\nÉlimination des anciennes tôles et translucides\nMise en place des nouvelles tôles\nFin des travaux et repli avec chariot élévateur';
+    }
+  });
+
 })();
 </script>
 
@@ -28531,6 +28716,36 @@ function closeFormationAccueil() {
   renderEtapesBuilder();
 })();
 </script>
+
+<!-- FIX84: Générateur IA Plan de prévention (Étapes -> Tableau complet OU Description AR/FR -> Plan complet) -->
+<div class="modal" id="ai-gen-pp-modal" style="z-index:9999;">
+  <div class="modal-card" style="max-width:560px;width:95%;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+      <div>
+        <div style="font-weight:800;font-size:15px;">&#10024; Générer un Plan de prévention par IA</div>
+        <div style="font-size:12px;color:var(--muted,#64748b);">Format officiel IMACAB (fusionné + gravités 1&#8804;G&#8804;5 + moyens * )</div>
+      </div>
+      <button type="button" class="btn btn-sm" id="btn-ai-gen-pp-close" style="padding:4px 10px;">&#10005;</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" class="chip active" id="aigpp-mode-etapes" data-aigpp-mode="etapes">1. Étapes &amp; tâches &#8594; Tableau</button>
+      <button type="button" class="chip" id="aigpp-mode-desc" data-aigpp-mode="desc">2. Description (العربية / FR) &#8594; Plan complet</button>
+    </div>
+    <div id="ai-gen-pp-hint" style="font-size:12px;color:var(--muted,#475569);margin-bottom:6px;line-height:1.45;">
+      Collez ou ajustez vos étapes et tâches (une étape par ligne). L'IA génère automatiquement les situations dangereuses, risques, gravités (1 à 5), moyens de maîtrise (* ) et permis liés.
+    </div>
+    <textarea id="ai-gen-pp-input" dir="auto" rows="7" placeholder="Ex:&#10;Accès du camion pour le déchargement&#10;Accès de la grue&#10;Élimination des anciennes tôles&#10;Mise en place des nouvelles tôles" style="width:100%;box-sizing:border-box;border:1px solid var(--border,#cbd5e1);border-radius:10px;padding:10px;font-size:13px;line-height:1.45;background:var(--card,#fff);color:var(--txt,#0f172a);resize:vertical;"></textarea>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm" id="btn-ai-gen-pp-example" style="font-size:12px;">Exemple</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-sm" id="btn-ai-gen-pp-cancel">Annuler</button>
+        <button type="button" class="ai-scan-btn" id="btn-ai-gen-pp-run" style="background:linear-gradient(135deg,#0f766e,#0d9488);border-color:#0f766e;padding:8px 14px;">&#10024; Générer maintenant</button>
+      </div>
+    </div>
+    <div class="ai-scan-status" id="ai-gen-pp-status" style="margin-top:8px;"></div>
+  </div>
+</div>
+
 
 </body>
 </html>
