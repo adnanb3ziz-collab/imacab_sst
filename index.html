@@ -5306,7 +5306,7 @@
           </div>
           <div class="grid-2" style="margin-top:8px;">
             <div class="field"><label>Date &amp; heure début</label><div style="display:flex;gap:6px;"><input type="date" id="pp-d-deb" class="input"><input type="time" id="pp-h-deb" class="input" value="08:00"></div></div>
-            <div class="field"><label>Date &amp; heure fin (approx.)</label><div style="display:flex;gap:6px;"><input type="date" id="pp-d-fin" class="input"><input type="time" id="pp-h-fin" class="input" value="18:00"></div></div>
+            <div class="field"><label>Date &amp; heure fin (approx.)</label><div style="display:flex;gap:6px;"><input type="date" id="pp-d-fin" class="input"><input type="time" id="pp-h-fin" class="input"></div></div>
           </div>
           <div class="grid-2" style="margin-top:8px;">
             <div class="field"><label>Contact urgence (Sous-traitant)</label><input type="text" id="pp-urg-nom" class="input" placeholder="Nom / Prénom"></div>
@@ -20499,8 +20499,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         '{{PP_DDEB}}': fmtFrDate(pp.dateDebut),
         '{{PP_DFIN}}': fmtFrDate(pp.dateFin),
         '{{PP_HDEB}}': pp.heureDebut || '08:00',
-        '{{PP_HFIN}}': pp.heureFin || '18:00',
-        '{{PP_HOR}}': (pp.heureDebut || '08:00') + ' à ' + (pp.heureFin || '18:00'),
+        '{{PP_HFIN}}': pp.heureFin || '',
+        '{{PP_HOR}}': (pp.heureDebut || '08:00') + (pp.heureFin ? ' à ' + pp.heureFin : ' (en cours)'),
         '{{PP_ENT}}': pp.entreprise || '',
         '{{PP_REP}}': pp.representant || '',
         '{{PP_CHARGE}}': pp.charge || '',
@@ -21052,8 +21052,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       nature: document.getElementById('pp-nature').value.trim(),
       dateDebut: document.getElementById('pp-d-deb').value || TODAY,
       heureDebut: document.getElementById('pp-h-deb').value || '08:00',
-      dateFin: document.getElementById('pp-d-fin').value || TODAY,
-      heureFin: document.getElementById('pp-h-fin').value || '18:00',
+      dateFin: document.getElementById('pp-d-fin').value || '',
+      heureFin: document.getElementById('pp-h-fin').value || '',
       urgNom: document.getElementById('pp-urg-nom').value.trim(),
       urgTel: document.getElementById('pp-urg-tel').value.trim(),
       personnel: document.getElementById('pp-personnel').value.trim(),
@@ -21093,8 +21093,8 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         </div>
         <div style="margin:5px 0;"><strong>Date :</strong> ${escXml(fmtFrDate(pp.date))} &nbsp;&nbsp;&nbsp;&nbsp; <strong>Lieu de l'intervention :</strong> ${escXml(pp.lieu)}</div>
         <div style="margin:5px 0;"><strong>Nature de l'opération :</strong> ${escXml(pp.nature)}</div>
-        <div style="margin:5px 0;"><strong>Durée de l'opération :</strong> Du : ${escXml(fmtFrDate(pp.dateDebut))} &nbsp;&nbsp; Au : ${escXml(fmtFrDate(pp.dateFin))}</div>
-        <div style="margin:4px 0 6px;"><strong>Horaires normaux de travail :</strong> ${escXml((pp.heureDebut||'08:00') + ' à ' + (pp.heureFin||'18:00'))}</div>
+        <div style="margin:5px 0;"><strong>Durée de l'opération :</strong> Du : ${escXml(fmtFrDate(pp.dateDebut))} &nbsp;&nbsp; Au : ${pp.dateFin ? escXml(fmtFrDate(pp.dateFin)) : '— (en cours)'}</div>
+        <div style="margin:4px 0 6px;"><strong>Horaires normaux de travail :</strong> ${escXml((pp.heureDebut||'08:00') + (pp.heureFin ? ' à ' + pp.heureFin : ' (en cours)'))}</div>
         <table class="fo02-tbl">
           <thead><tr><th colspan="2" style="text-align:center;">Sous-traitant</th></tr></thead>
           <tbody>
@@ -21153,7 +21153,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           <thead><tr><th colspan="3" style="text-align:center;">Personnel intervenant</th></tr></thead>
           <tbody>${p9.join('')}</tbody>
         </table>
-        <div style="text-align:center;color:#dc2626;font-weight:700;margin:5px 0;">Horaires de travail : ${escXml(pp.heureDebut || '08:00')} à ${escXml(pp.heureFin || '18:00')} &nbsp;|&nbsp; Du ${fmtFrDate(pp.dateDebut)} au ${fmtFrDate(pp.dateFin)}</div>
+        <div style="text-align:center;color:#dc2626;font-weight:700;margin:5px 0;">Horaires de travail : ${escXml(pp.heureDebut || '08:00')}${pp.heureFin ? ' à ' + escXml(pp.heureFin) : ''} &nbsp;|&nbsp; Du ${fmtFrDate(pp.dateDebut)}${pp.dateFin ? ' au ' + fmtFrDate(pp.dateFin) : ' (en cours)'}</div>
         <table class="fo02-tbl">
           <tbody>
             <tr><td><strong>Autorisation de conduite</strong></td><td>${escXml(pp.conduite || '—')}</td></tr>
@@ -21358,7 +21358,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (ppCurrentTab === 'form') {
       if (!document.getElementById('pp-date').value) document.getElementById('pp-date').value = TODAY;
       if (!document.getElementById('pp-d-deb').value) document.getElementById('pp-d-deb').value = TODAY;
-      if (!document.getElementById('pp-d-fin').value) document.getElementById('pp-d-fin').value = TODAY;
+      // FIX63: Leave pp-d-fin and pp-h-fin empty until the intervention is actually finished (audit compliance)
       renderPpRisksEditor();
       if (typeof renderPpDossier === 'function') { if (!Object.keys(ppDossierData || {}).length) resetPpDossier({}); else renderPpDossier(); }
     } else if (ppCurrentTab === 'list') {
@@ -27022,7 +27022,7 @@ function closeFormationAccueil() {
     setStatus('ai-scan-pp-status', 'Analyse IA des champs, signatures et cachet (' + files.length + ' photo(s))...', '');
     try {
       var prompt = 'Analyse ces photos d\'un Plan de prévention HSE IMACAB (PS-01/FO-18) rempli. ' +
-        'Vérifie AUSSI chaque case de signature du tableau Validation (Chargé d\'opération, Représentant ST, Animateur SST, Responsable SST) et la présence d\'un cachet. ' +
+        'IMPORTANT: Si la date/heure de fin n\'est PAS écrite sur le document, laisse "d_fin":"" et "h_fin":"" VIDES (ne JAMAIS inventer ni recopier la date de début ou 18:00). Vérifie AUSSI chaque case de signature du tableau Validation (Chargé d\'opération, Représentant ST, Animateur SST, Responsable SST) et la présence d\'un cachet. ' +
         'Retourne UNIQUEMENT un objet JSON : ' +
         '{"date":"YYYY-MM-DD","organisme":"Sous-traitant ou IMACAB","entreprise":"","rep":"","charge":"","lieu":"","nature":"","personnel":"noms séparés par virgule","d_deb":"YYYY-MM-DD","h_deb":"HH:MM","d_fin":"YYYY-MM-DD","h_fin":"HH:MM","conduite":"","hab":"","conformite":"","urg_nom":"","urg_tel":"","anim":"","resp_sst":"","signatures_completes":false,"cachet_present":false,"signatures_manquantes":["liste exacte des signatures ou cachet manquants"]}.';
       var out = await callGeminiVision(files, prompt, 'ai-scan-pp-status');
@@ -27038,8 +27038,10 @@ function closeFormationAccueil() {
       if (setField('pp-personnel', d.personnel)) n++;
       if (setField('pp-d-deb', d.d_deb)) n++;
       if (setField('pp-h-deb', d.h_deb)) n++;
-      if (setField('pp-d-fin', d.d_fin)) n++;
-      if (setField('pp-h-fin', d.h_fin)) n++;
+      if (d.d_fin && String(d.d_fin).trim()) { if (setField('pp-d-fin', d.d_fin)) n++; }
+      else { var elDf = document.getElementById('pp-d-fin'); if (elDf) elDf.value = ''; }
+      if (d.h_fin && String(d.h_fin).trim()) { if (setField('pp-h-fin', d.h_fin)) n++; }
+      else { var elHf = document.getElementById('pp-h-fin'); if (elHf) elHf.value = ''; }
       if (setField('pp-conduite', d.conduite)) n++;
       if (setField('pp-hab', d.hab)) n++;
       if (setField('pp-conformite', d.conformite)) n++;
