@@ -27265,51 +27265,132 @@ function closeFormationAccueil() {
       contents: [{ parts: parts }],
       generationConfig: { responseMimeType: 'application/json' }
     });
-    var models = await getCandidateModels(apiKey);
-    var res = null;
-    var usedModel = '';
-    var lastErrText = '';
-    var lastStatus = 0;
+    var candidates = getModelCandidates();
     var RETRYABLE = { 404: 1, 429: 1, 500: 1, 502: 1, 503: 1, 504: 1 };
-
-    for (var m = 0; m < models.length; m++) {
-      usedModel = models[m];
-      if (m > 0 && statusId) {
-        setStatus(statusId, 'Serveur occupé, bascule auto vers ' + usedModel + '...', '');
-      }
-      var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(usedModel) + ':generateContent?key=' + encodeURIComponent(apiKey);
-      res = await fetch(url, {
+    var res = null, lastErr = '', usedModel = '';
+    var tried = {};
+    async function tryModel(modelName) {
+      tried[modelName] = true;
+      var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(apiKey);
+      var r = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: payload
       });
-      if (res.ok) {
-        saveModel(usedModel);
-        break;
+      if (r.ok) return { ok: true, res: r, err: '' };
+      var et = await r.text();
+      return { ok: false, res: r, err: et };
+    }
+    for (var mIdx = 0; mIdx < candidates.length; mIdx++) {
+      var modelName = candidates[mIdx];
+      if (mIdx > 0 && statusId) {
+        setStatus(statusId, 'Serveur occupé, bascule auto vers ' + modelName + '...', '');
       }
-      lastStatus = res.status;
-      lastErrText = await res.text().catch(function() { return ''; });
+      var outTry = await tryModel(modelName);
+      res = outTry.res;
+      if (outTry.ok) { usedModel = modelName; break; }
+      lastErr = outTry.err;
       if (!RETRYABLE[res.status]) {
-        throw new Error('Erreur API Gemini (' + res.status + ') : ' + lastErrText.slice(0, 180));
+        throw new Error('Erreur API Gemini (' + res.status + ') : ' + lastErr.slice(0, 180));
       }
       if (res.status === 503 || res.status === 429) {
         await new Promise(function(r) { setTimeout(r, 600); });
       }
     }
     if (!res || !res.ok) {
-      saveModel('');
-      throw new Error('Tous les modèles Gemini sont temporairement saturés (' + lastStatus + '). Réessayez dans quelques secondes.');
+      var discovered = await discoverGeminiModel(apiKey);
+      if (discovered && !tried[discovered]) {
+        if (statusId) setStatus(statusId, 'Essai automatique sur ' + discovered + '...', '');
+        var outDisc = await tryModel(discovered);
+        res = outDisc.res;
+        if (outDisc.ok) usedModel = discovered;
+        else lastErr = outDisc.err;
+      }
     }
-    var json = await res.json();
-    var text = (((json.candidates || [])[0] || {}).content || {}).parts;
-    var raw = (text && text[0] && text[0].text) ? text[0].text : '{}';
-    var parsed = {};
-    try { parsed = JSON.parse(raw); } catch (e) {
-      var mm = raw.match(/\{[\s\S]*\}/);
-      if (mm) parsed = JSON.parse(mm[0]);
+    if (!res || !res.ok) {
+      try { localStorage.removeItem(MODEL_STORE); } catch (e) {}
+      throw new Error('Serveurs Gemini saturés (' + (res ? res.status : 'ERR') + ') sur tous les modèles essayés. Réessayez dans 10 secondes.');
     }
-    return { parsed: parsed, images: allDataUrls };
+    try { if (usedModel) localStorage.setItem(MODEL_STORE, usedModel); } catch (e) {}
+    var data = await res.json();
+    var txt = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '{}';
+    txt = txt.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+    return { parsed: JSON.parse(txt), images: allDataUrls };
   }
+
+  async function openProofsModal(kind) {
+    var list = await loadProofs(kind);
+    var sizeMB = estimateSizeMB(list);
+    var title = kind === 'pp' ? 'Preuves archivées — Plan de prévention' : 'Preuves archivées — Permis de travail';
+    var esc = function(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+    var toolbar = list.length
+      ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;background:rgba(15,23,42,.04);">' +
+          '<span style="font-size:12px;font-weight:700;">Stockage IndexedDB : <b>' + sizeMB + ' MB</b> (' + list.length + ' dossier(s))</span>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="ai-scan-btn" id="btn-proofs-export">Exporter pour Drive (.html / PDF)</button>' +
+            '<button type="button" class="ai-scan-key-btn" id="btn-proofs-clear" style="color:#b91c1c;border-color:#fca5a5;">Libérer l\'espace</button>' +
+          '</div>' +
+        '</div>'
+      : '';
+    var body = toolbar + (list.length
+      ? list.map(function(p) {
+          var imgs = (p.images || []).map(function(src, j) {
+            return '<img src="' + src + '" data-proof-zoom="1" alt="Page ' + (j+1) + '" style="width:120px;height:160px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;margin:4px;cursor:zoom-in;">';
+          }).join('');
+          return '<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:10px;">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">' +
+              '<div style="font-weight:800;font-size:13px;">' + esc(p.label || 'Document signé') + ' <span class="kpi-dd-badge ok">Signatures + Cachet OK</span></div>' +
+              '<button type="button" class="ai-scan-key-btn" data-del-proof="' + esc(p.id) + '" style="padding:3px 8px;font-size:11px;color:#b91c1c;">Supprimer</button>' +
+            '</div>' +
+            '<div style="font-size:11px;color:#64748b;margin:2px 0 6px;">Date : ' + esc(p.date || '') + ' • ' + (p.images ? p.images.length : 0) + ' page(s)</div>' +
+            '<div>' + imgs + '</div></div>';
+        }).join('')
+      : '<div class="kpi-dd-empty">Aucune preuve complète archivée pour le moment (les photos incomplètes ne sont pas archivées).</div>');
+    if (typeof window.openKpiDrillModal === 'function') {
+      window.openKpiDrillModal(title + ' (' + list.length + ')', 'IndexedDB haute capacité • Export Drive + libération d\'espace', body, function(wrap) {
+        var expBtn = wrap.querySelector('#btn-proofs-export');
+        if (expBtn) expBtn.addEventListener('click', function() { exportProofsFile(list, kind); });
+        var clrBtn = wrap.querySelector('#btn-proofs-clear');
+        if (clrBtn) clrBtn.addEventListener('click', async function() {
+          if (window.confirm('Avez-vous déjà exporté et déposé le fichier sur Google Drive / OneDrive ?\nCliquez OK pour supprimer ces ' + list.length + ' archive(s) locales et libérer ' + sizeMB + ' MB.')) {
+            await clearProofs(kind);
+            openProofsModal(kind);
+          }
+        });
+        wrap.querySelectorAll('[data-proof-zoom]').forEach(function(im) {
+          im.addEventListener('click', function() {
+            var ov = document.createElement('div');
+            ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(2,6,23,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;';
+            var cl = document.createElement('button');
+            cl.type = 'button';
+            cl.textContent = 'Fermer ×';
+            cl.style.cssText = 'position:fixed;top:14px;right:14px;padding:8px 14px;border:none;border-radius:9px;background:#fff;color:#0f172a;font-weight:800;font-size:13px;cursor:pointer;z-index:100002;';
+            var big = document.createElement('img');
+            big.src = im.src;
+            big.alt = im.alt || 'Preuve';
+            big.style.cssText = 'max-width:96vw;max-height:88vh;object-fit:contain;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.6);';
+            var closeOv = function() { ov.remove(); document.removeEventListener('keydown', onEsc); };
+            var onEsc = function(e) { if (e.key === 'Escape') closeOv(); };
+            cl.addEventListener('click', closeOv);
+            ov.addEventListener('click', function(e) { if (e.target === ov) closeOv(); });
+            document.addEventListener('keydown', onEsc);
+            ov.appendChild(cl);
+            ov.appendChild(big);
+            document.body.appendChild(ov);
+          });
+        });
+        wrap.querySelectorAll('[data-del-proof]').forEach(function(btn) {
+          btn.addEventListener('click', async function() {
+            if (window.confirm('Supprimer cette preuve de l\'appareil ?')) {
+              await deleteProof(btn.getAttribute('data-del-proof'));
+              openProofsModal(kind);
+            }
+          });
+        });
+      });
+    }
+  }
+
 
   var DOC_LABELS_FULL = {
     PLAN_PREVENTION: 'Plan de prévention',
