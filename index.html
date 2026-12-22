@@ -4345,7 +4345,7 @@
           <div class="field"><label for="rt-epi-manq">Manque EPI</label><input type="number" min="0" id="rt-epi-manq" class="input" value="0"></div>
         </div>
 
-        <div class="cat-header"><span>Permis – Formation – Sensibilisation</span></div>
+        <div class="cat-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><span>Permis – Formation – Sensibilisation</span><button type="button" class="btn btn-xs btn-outline" id="btn-rap-sync-permis" style="background:#fff;">Sync. depuis Permis</button></div>
         <div class="grid-3" id="rap-permis-grid">
           <div class="field"><label for="rp-feu">Permis de feu</label><input type="number" min="0" id="rp-feu" class="input" value="0"></div>
           <div class="field"><label for="rp-haut">Permis travail en hauteur</label><input type="number" min="0" id="rp-haut" class="input" value="0"></div>
@@ -5254,7 +5254,7 @@
         <div class="ai-scan-bar" id="ai-scan-pp-bar">
           <div class="ai-scan-bar-info">
             <span class="ai-scan-bar-title">Scanner IA — Plan de prévention (FO-18)</span>
-            <span class="ai-scan-bar-sub">Galerie ou caméra (1 à 5 pages) : remplissage automatique</span>
+            <span class="ai-scan-bar-sub">Galerie ou caméra (1 à 10 photos) : tri &amp; rangement auto</span>
           </div>
           <div class="ai-scan-actions">
             <input type="file" id="ai-scan-pp-inp" accept="image/*" multiple style="display:none;">
@@ -5303,6 +5303,14 @@
           <div class="field" style="margin-top:8px;">
             <label>Nature de l'opération</label>
             <textarea id="pp-nature" class="textarea" rows="2" placeholder="Description de l'opération à effectuer..."></textarea>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label>Étapes et tâches de travail (description générale — page 1)</label>
+            <textarea id="pp-etapes" class="textarea" rows="3" placeholder="Ex: 1. Balisage de la zone  2. Déchargement des tôles..."></textarea>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label>Horaires de travail</label>
+            <input type="text" id="pp-horaires" class="input" value="Horaire normal" placeholder="Ex: Horaire normal (08h00-12h00 / 14h00-18h00)">
           </div>
           <div class="grid-2" style="margin-top:8px;">
             <div class="field"><label>Date &amp; heure début</label><div style="display:flex;gap:6px;"><input type="date" id="pp-d-deb" class="input"><input type="time" id="pp-h-deb" class="input" value="08:00"></div></div>
@@ -5383,11 +5391,66 @@
 
         <!-- STEP 4 -->
         <div class="pp-step-pane" data-pppane="4">
-          <div class="grid-2">
-            <div class="field"><label>Animateur SST</label><input type="text" id="pp-anim" class="input" value="BAAZIZ Adnan"></div>
-            <div class="field"><label>Responsable SST</label><input type="text" id="pp-resp-sst" class="input" value="RHAZI Marouane"></div>
+          <div style="font-size:13px;font-weight:800;color:var(--navy);margin-bottom:6px;">Validation de l'identification des dangers et de l'évaluation des risques HSE</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:12px;color:#0f172a;">1. Chargé d'opération</strong>
+                <label class="chk-pill" style="padding:3px 9px;font-size:11.5px;margin:0;"><input type="checkbox" id="pp-val-charge-sig"> Signé</label>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>Date</label><input type="date" id="pp-val-charge-date" class="input"></div>
+                <div class="field"><label>Organisme</label><input type="text" id="pp-val-charge-org" class="input" value="IMACAB"></div>
+              </div>
+              <div class="field" style="margin-top:6px;"><label>Nom / Prénom</label><input type="text" id="pp-val-charge-nom" class="input" placeholder="Nom et Prénom"></div>
+            </div>
+
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:12px;color:#0f172a;">2. Représentant de sous-traitant</strong>
+                <label class="chk-pill" style="padding:3px 9px;font-size:11.5px;margin:0;"><input type="checkbox" id="pp-val-rep-sig"> Signé</label>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>Date</label><input type="date" id="pp-val-rep-date" class="input"></div>
+                <div class="field"><label>Organisme</label><input type="text" id="pp-val-rep-org" class="input" placeholder="Sous-traitant"></div>
+              </div>
+              <div class="field" style="margin-top:6px;"><label>Nom / Prénom</label><input type="text" id="pp-val-rep-nom" class="input" placeholder="Nom et Prénom"></div>
+            </div>
+
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:12px;color:#0f172a;">3. Animateur SST</strong>
+                <label class="chk-pill" style="padding:3px 9px;font-size:11.5px;margin:0;"><input type="checkbox" id="pp-val-anim-sig"> Signé</label>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>Date</label><input type="date" id="pp-val-anim-date" class="input"></div>
+                <div class="field"><label>Organisme</label><input type="text" id="pp-val-anim-org" class="input" value="IMACAB"></div>
+              </div>
+              <div class="field" style="margin-top:6px;"><label>Nom / Prénom</label><input type="text" id="pp-anim" class="input" value="BAAZIZ Adnan"></div>
+            </div>
+
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:12px;color:#0f172a;">4. Responsable SST</strong>
+                <label class="chk-pill" style="padding:3px 9px;font-size:11.5px;margin:0;"><input type="checkbox" id="pp-val-resp-sig"> Signé</label>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>Date</label><input type="date" id="pp-val-resp-date" class="input"></div>
+                <div class="field"><label>Organisme</label><input type="text" id="pp-val-resp-org" class="input" value="IMACAB"></div>
+              </div>
+              <div class="field" style="margin-top:6px;"><label>Nom / Prénom</label><input type="text" id="pp-resp-sst" class="input" value="RHAZI Marouane"></div>
+            </div>
           </div>
-          <div class="grid-2" style="margin-top:8px;">
+
+          <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:9px 10px;margin-top:10px;">
+            <strong style="font-size:12px;color:#92400e;">Engagement du sous-traitant — Visa &amp; Cachet</strong>
+            <div class="grid-2" style="margin-top:6px;align-items:end;">
+              <div class="field"><label>Date d'engagement</label><input type="date" id="pp-eng-date" class="input"></div>
+              <label class="chk-pill" style="padding:8px 10px;font-size:12px;margin:0;justify-content:center;"><input type="checkbox" id="pp-eng-cachet"> Visa et cachet présents</label>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top:10px;">
             <div class="field"><label>Statut du dossier</label>
               <select id="pp-statut" class="select">
                 <option value="En cours">En cours</option>
@@ -5454,7 +5517,7 @@
         <div class="ai-scan-bar" id="ai-scan-pm-bar">
           <div class="ai-scan-bar-info">
             <span class="ai-scan-bar-title">Scanner IA — Permis de travail (FO-03 / Feu / etc.)</span>
-            <span class="ai-scan-bar-sub">Galerie ou caméra : extraction automatique des champs</span>
+            <span class="ai-scan-bar-sub">Galerie ou caméra (1 à 10 photos) : tri &amp; rangement auto</span>
           </div>
           <div class="ai-scan-actions">
             <input type="file" id="ai-scan-pm-inp" accept="image/*" multiple style="display:none;">
@@ -5475,6 +5538,10 @@
           <select id="pm-import-plan" class="select" style="max-width:260px;font-size:12px;">
             <option value="">-- Importer depuis un Plan de prévention --</option>
           </select>
+        </div>
+        <div id="pm-harnais-link-bar" style="display:none;margin:6px 0 8px;padding:7px 10px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:11.5px;color:#3730a3;font-weight:700;">Travail en hauteur : lier la Fiche de vérification harnais</span>
+          <button type="button" class="btn btn-xs btn-primary" id="btn-pm-link-harnais">Ouvrir &amp; copier vers Harnais &rarr;</button>
         </div>
 
         <!-- BLOC 1: IDENTIFICATION -->
@@ -20504,13 +20571,13 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         '{{PP_ENT}}': pp.entreprise || '',
         '{{PP_REP}}': pp.representant || '',
         '{{PP_CHARGE}}': pp.charge || '',
-        '{{PP_URG_NOM}}': pp.contactUrgence || '',
-        '{{PP_URG_TEL}}': pp.telUrgence || '',
+        '{{PP_URG_NOM}}': pp.contactUrgence || pp.urgNom || '',
+        '{{PP_URG_TEL}}': pp.telUrgence || pp.urgTel || '',
         '{{PP_CONDUITE}}': pp.conduite || '—',
         '{{PP_HABIL}}': pp.habilitation || '—',
         '{{PP_CONFORM}}': pp.conformite || '—',
         '{{PP_ANIM}}': pp.animateur || 'BAAZIZ Adnan',
-        '{{PP_RESP_SST}}': 'Responsable SST',
+        '{{PP_RESP_SST}}': pp.respSst || 'RHAZI Marouane',
         '{{CHK_IMACAB}}': pp.organisme === 'IMACAB' ? '[X]' : '[ ]',
         '{{CHK_ST}}': pp.organisme !== 'IMACAB' ? '[X]' : '[ ]',
         '{{PP_ETAPES}}': (pp.etapes || '').replace(/\n+/g, ' • ') || '—',
@@ -20976,6 +21043,22 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <div class="field" style="margin-top:6px;"><label>Moyens de maîtrise</label><textarea class="textarea" rows="2" data-ppr="${i}" data-ppf="maitrise">${escXml(r.maitrise)}</textarea></div>
       </div>`).join('');
   }
+  window.__setPpRisks = function(list) {
+    if (!Array.isArray(list)) return 0;
+    ppRisks = list.map(function(r) {
+      var g = Number(r.gravite);
+      if (!(g >= 1 && g <= 5)) g = 4;
+      return {
+        etape: String(r.etape || '').trim(),
+        situation: String(r.situation || '').trim(),
+        risque: String(r.risque || '').trim(),
+        gravite: g,
+        maitrise: String(r.maitrise || '').trim()
+      };
+    });
+    renderPpRisksEditor();
+    return ppRisks.length;
+  };
 
   document.getElementById('pp-risks-list')?.addEventListener('input', e => {
     const el = e.target.closest('[data-ppr]');
@@ -21050,12 +21133,16 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       charge: document.getElementById('pp-charge').value.trim(),
       lieu: document.getElementById('pp-lieu').value.trim() || 'IMACAB',
       nature: document.getElementById('pp-nature').value.trim(),
+      etapes: (document.getElementById('pp-etapes')?.value || '').trim(),
+      horaires: (document.getElementById('pp-horaires')?.value || '').trim() || 'Horaire normal',
       dateDebut: document.getElementById('pp-d-deb').value || TODAY,
       heureDebut: document.getElementById('pp-h-deb').value || '08:00',
       dateFin: document.getElementById('pp-d-fin').value || '',
       heureFin: document.getElementById('pp-h-fin').value || '',
       urgNom: document.getElementById('pp-urg-nom').value.trim(),
       urgTel: document.getElementById('pp-urg-tel').value.trim(),
+      contactUrgence: document.getElementById('pp-urg-nom').value.trim(),
+      telUrgence: document.getElementById('pp-urg-tel').value.trim(),
       personnel: document.getElementById('pp-personnel').value.trim(),
       conduite: document.getElementById('pp-conduite').value.trim(),
       habilitation: document.getElementById('pp-hab').value.trim(),
@@ -21065,6 +21152,34 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       dossierPrealable: JSON.parse(JSON.stringify(ppDossierData || {})),
       animateur: document.getElementById('pp-anim').value.trim() || 'BAAZIZ Adnan',
       respSst: document.getElementById('pp-resp-sst').value.trim() || 'RHAZI Marouane',
+      validation: {
+        charge: {
+          date: document.getElementById('pp-val-charge-date')?.value || '',
+          nom: (document.getElementById('pp-val-charge-nom')?.value || '').trim() || document.getElementById('pp-charge').value.trim(),
+          org: (document.getElementById('pp-val-charge-org')?.value || '').trim() || 'IMACAB',
+          signe: !!document.getElementById('pp-val-charge-sig')?.checked
+        },
+        rep_st: {
+          date: document.getElementById('pp-val-rep-date')?.value || '',
+          nom: (document.getElementById('pp-val-rep-nom')?.value || '').trim() || document.getElementById('pp-rep').value.trim(),
+          org: (document.getElementById('pp-val-rep-org')?.value || '').trim() || document.getElementById('pp-entreprise').value.trim(),
+          signe: !!document.getElementById('pp-val-rep-sig')?.checked
+        },
+        anim_sst: {
+          date: document.getElementById('pp-val-anim-date')?.value || '',
+          nom: (document.getElementById('pp-anim')?.value || '').trim() || 'BAAZIZ Adnan',
+          org: (document.getElementById('pp-val-anim-org')?.value || '').trim() || 'IMACAB',
+          signe: !!document.getElementById('pp-val-anim-sig')?.checked
+        },
+        resp_sst: {
+          date: document.getElementById('pp-val-resp-date')?.value || '',
+          nom: (document.getElementById('pp-resp-sst')?.value || '').trim() || 'RHAZI Marouane',
+          org: (document.getElementById('pp-val-resp-org')?.value || '').trim() || 'IMACAB',
+          signe: !!document.getElementById('pp-val-resp-sig')?.checked
+        }
+      },
+      engDate: document.getElementById('pp-eng-date')?.value || '',
+      engCachet: !!document.getElementById('pp-eng-cachet')?.checked,
       statut: document.getElementById('pp-statut').value || 'En cours',
       photoSigne: ppPhotoSigne
     };
@@ -21164,7 +21279,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         <div style="border:1px solid #0f172a;padding:6px;margin-top:6px;">
           <div style="text-align:center;font-weight:700;">En cas d'incendie, Incident ou d'accident</div>
           <div style="display:flex;justify-content:space-between;margin-top:3px;"><strong>Responsable sécurité : 8085 / 654 (06-60-11-58-49)</strong><strong>Infirmier : 8101 / 670</strong></div>
-          <div style="color:#dc2626;margin-top:3px;"><strong>Personne à contacter en cas d'urgences :</strong> ${escXml(pp.contactUrgence)} &nbsp;&nbsp; <strong>Tél :</strong> ${escXml(pp.telUrgence)}</div>
+          <div style="color:#dc2626;margin-top:3px;"><strong>Personne à contacter en cas d'urgences :</strong> ${escXml(pp.contactUrgence || pp.urgNom || '')} &nbsp;&nbsp; <strong>Tél :</strong> ${escXml(pp.telUrgence || pp.urgTel || '')}</div>
         </div>
         </div>
         <div class="pp-page-break"></div>
@@ -21183,16 +21298,22 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           <thead><tr><th colspan="5" style="text-align:center;">Validation de l'identification des dangers et de l'évaluation des risques HSE</th></tr>
           <tr><th>Date</th><th>Nom/Prénom</th><th>Organisme</th><th>Qualité</th><th>Signature</th></tr></thead>
           <tbody>
-            <tr><td>${fmtFrDate(pp.date)}</td><td>${escXml(pp.charge)}</td><td>IMACAB</td><td><strong>Chargé d'opération</strong></td><td></td></tr>
-            <tr><td>${fmtFrDate(pp.date)}</td><td>${escXml(pp.representant)}</td><td>${escXml(pp.entreprise)}</td><td><strong>Représentant de sous-traitant</strong></td><td></td></tr>
-            <tr><td>${fmtFrDate(pp.date)}</td><td>BAAZIZ Adnan</td><td>IMACAB</td><td><strong>Animateur SST</strong></td><td></td></tr>
-            <tr><td>${fmtFrDate(pp.date)}</td><td></td><td>IMACAB</td><td><strong>Responsable SST</strong></td><td></td></tr>
+            ${(() => {
+              const v = pp.validation || {};
+              const rows = [
+                { r: v.charge || {}, defNom: pp.charge, defOrg: 'IMACAB', q: "Chargé d'opération" },
+                { r: v.rep_st || {}, defNom: pp.representant, defOrg: pp.entreprise, q: "Représentant de sous-traitant" },
+                { r: v.anim_sst || {}, defNom: pp.animateur || 'BAAZIZ Adnan', defOrg: 'IMACAB', q: "Animateur SST" },
+                { r: v.resp_sst || {}, defNom: pp.respSst || 'RHAZI Marouane', defOrg: 'IMACAB', q: "Responsable SST" }
+              ];
+              return rows.map(x => `<tr><td>${escXml(x.r.date ? fmtFrDate(x.r.date) : (pp.date ? fmtFrDate(pp.date) : ''))}</td><td>${escXml(x.r.nom || x.defNom || '')}</td><td>${escXml(x.r.org || x.defOrg || '')}</td><td><strong>${x.q}</strong></td><td style="text-align:center;">${x.r.signe ? '<strong>&#10003; Signé</strong>' : ''}</td></tr>`).join('');
+            })()}
           </tbody>
         </table>
         <div style="margin-top:6px;font-size:9.5px;line-height:1.35;">
           <strong>Je soussigné Monsieur</strong> ${escXml(pp.representant)} <strong>Représentant de l'entreprise</strong> ${escXml(pp.entreprise)}<br>
           Je m'engage à : Respecter les règles SST conformément au Code du travail marocain ; Appliquer les exigences du standard HSE d'IMACAB ; Mettre en œuvre les modalités convenues dans le présent plan de prévention.
-          <div class="fo02-sign-bottom" style="display:flex;justify-content:space-between;margin-top:12px;padding-bottom:20px;"><strong>Date : ${fmtFrDate(pp.date)}</strong><strong>Visa et cachet</strong></div>
+          <div class="fo02-sign-bottom" style="display:flex;justify-content:space-between;margin-top:12px;padding-bottom:20px;"><strong>Date : ${escXml(pp.engDate ? fmtFrDate(pp.engDate) : fmtFrDate(pp.date))}</strong><strong>Visa et cachet${pp.engCachet ? ' &#10003;' : ''}</strong></div>
         </div>
         </div>
       </div>`;
@@ -21229,7 +21350,14 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     });
     ppEditingId = '';
     if (typeof resetPpDossier === 'function') resetPpDossier({});
+    ['pp-etapes','pp-val-charge-date','pp-val-rep-date','pp-val-anim-date','pp-val-resp-date','pp-eng-date'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+    ['pp-val-charge-sig','pp-val-rep-sig','pp-val-anim-sig','pp-val-resp-sig','pp-eng-cachet'].forEach(id => {
+      const cb = document.getElementById(id); if (cb) cb.checked = false;
+    });
     saveDB();
+    if (typeof window.__syncPermisToRapport === 'function') window.__syncPermisToRapport(pp.dateDebut || pp.date);
     showToast('Plan de prévention enregistré' + (pp.linkedPermisTypes.length ? ` (+ ${pp.linkedPermisTypes.length} permis liés)` : ''));
     if (andPrintOrWord === 'pdf') {
       currentPreviewTournee = null; currentPreviewFo21 = null; currentPreviewFo02 = null; currentPreviewFlash = null; currentPreviewPermis = null; currentPreviewPp = pp; const _dbx = document.getElementById('btn-modal-docx-fo02'); if (_dbx) _dbx.style.display = '';
@@ -21243,6 +21371,28 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     renderPlansPrevView();
   }
 
+  
+  document.getElementById('btn-pm-link-harnais')?.addEventListener('click', () => {
+    const snap = {
+      dd: document.getElementById('pm-date-deb')?.value || '',
+      hd: document.getElementById('pm-h-deb')?.value || '',
+      df: document.getElementById('pm-date-fin')?.value || '',
+      hf: document.getElementById('pm-h-fin')?.value || '',
+      dem: document.getElementById('pm-demandeur')?.value || '',
+      srv: document.getElementById('pm-service')?.value || '',
+      lieu: document.getElementById('pm-lieu')?.value || '',
+      chg: document.getElementById('pm-charge')?.value || '',
+      eq: [1,2,3,4,5,6].map(i => document.getElementById('pm-eq-' + i)?.value || '')
+    };
+    const btn = document.querySelector('#pm-type-tabs [data-pmtab="HARNAIS"]');
+    if (btn) btn.click();
+    const s = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+    s('pm-date-deb', snap.dd); s('pm-h-deb', snap.hd); s('pm-date-fin', snap.df); s('pm-h-fin', snap.hf);
+    s('pm-demandeur', snap.dem); s('pm-service', snap.srv); s('pm-lieu', snap.lieu); s('pm-charge', snap.chg);
+    snap.eq.forEach((v, i) => s('pm-eq-' + (i + 1), v));
+    showToast('Équipe & lieu copiés vers la Fiche de vérification harnais');
+  });
+
   document.getElementById('btn-pp-save')?.addEventListener('click', () => saveCurrentPlan(''));
   document.getElementById('btn-pp-pdf')?.addEventListener('click', () => saveCurrentPlan('pdf'));
   document.getElementById('btn-pp-word')?.addEventListener('click', () => saveCurrentPlan('word'));
@@ -21255,6 +21405,49 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   });
   document.getElementById('pp-search')?.addEventListener('input', renderPlansPrevList);
   document.getElementById('pp-f-statut')?.addEventListener('change', renderPlansPrevList);
+
+  window.__syncPermisToRapport = function(dateStr, scannedTabKey, labelTxt) {
+    const targetDate = String(dateStr || document.getElementById('r-date')?.value || TODAY || '').slice(0, 10);
+    const mapId = { HAUTEUR: 'rp-haut', FEU: 'rp-feu', CHIMIQUE: 'rp-chim', NETTOYAGE: 'rp-nett' };
+    // Count saved permits matching this date (from Plan de prévention OR standalone interventions)
+    const counts = { HAUTEUR: 0, FEU: 0, CHIMIQUE: 0, NETTOYAGE: 0 };
+    (db.permis || []).forEach(pm => {
+      if (!pm || !mapId[pm.type]) return;
+      const dDeb = String(pm.dateDebut || '').slice(0, 10);
+      if (!targetDate || dDeb === targetDate) counts[pm.type]++;
+    });
+    let updated = 0;
+    Object.keys(mapId).forEach(t => {
+      const el = document.getElementById(mapId[t]);
+      if (!el) return;
+      const cur = parseInt(el.value || '0', 10) || 0;
+      let next = Math.max(cur, counts[t]);
+      if (scannedTabKey && scannedTabKey === t && next === cur) next = cur + 1;
+      if (next !== cur) {
+        el.value = String(next);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        updated++;
+      }
+    });
+    if (labelTxt) {
+      const hid = document.getElementById('r-permis');
+      if (hid) {
+        const curTxt = String(hid.value || '').trim();
+        if (curTxt.indexOf(labelTxt) === -1) {
+          hid.value = curTxt ? (curTxt + ' • ' + labelTxt) : labelTxt;
+        }
+      }
+    }
+    return { counts, updated };
+  };
+
+  document.getElementById('btn-rap-sync-permis')?.addEventListener('click', () => {
+    const dStr = document.getElementById('r-date')?.value || '';
+    const res = window.__syncPermisToRapport(dStr);
+    const tot = Object.values(res.counts).reduce((a, b) => a + b, 0);
+    showToast(tot ? (`${tot} permis synchronisé(s) dans le Rapport journalier SST`) : 'Aucun permis enregistré pour cette date');
+  });
 
   function renderPlansPrevList() {
     const wrap = document.getElementById('pp-list-wrap');
@@ -22613,6 +22806,7 @@ const wB = e.target.closest('[data-pm-word-id]');
     if (!isList && !isKpi) {
       const m = PERMIS_META[pmCurrentTab];
       document.getElementById('pm-form-title').textContent = m ? m.title : 'Permis';
+      const _hlb = document.getElementById('pm-harnais-link-bar'); if (_hlb) _hlb.style.display = (pmCurrentTab === 'HAUTEUR') ? 'flex' : 'none';
       const imp = document.getElementById('pm-import-plan');
       if (imp) {
         imp.innerHTML = '<option value="">-- Importer depuis un Plan de prévention --</option>' +
@@ -22758,6 +22952,16 @@ const wB = e.target.closest('[data-pm-word-id]');
   let ppDossierData = {};
   let ppDpActiveKey = '';
 
+  window.__setPpDossierItem = function(key, photoDataUrl) {
+    if (!ppDossierData || !ppDossierData[key]) {
+      if (!ppDossierData) ppDossierData = {};
+      ppDossierData[key] = { checked: false, photo: '' };
+    }
+    ppDossierData[key].checked = true;
+    if (photoDataUrl) ppDossierData[key].photo = photoDataUrl;
+    if (typeof renderPpDossier === 'function') renderPpDossier();
+    return true;
+  };
   function resetPpDossier(data) {
     ppDossierData = {};
     DP_ITEMS.forEach(it => {
@@ -26866,6 +27070,176 @@ function closeFormationAccueil() {
     return true;
   }
 
+  var DOC_LABELS = {
+    PLAN_PREVENTION: 'Plan de prévention',
+    PERMIS_HAUTEUR: 'Permis de travail en hauteur',
+    PERMIS_FEU: 'Permis de feu',
+    PERMIS_AUTRE: 'Permis de travail',
+    FICHE_HARNAIS: 'Fiche de vérification harnais',
+    AUTRE: 'Autre document'
+  };
+  function detectMismatchMsg(expectedKind, d) {
+    // Legacy compatibility helper: kept for unit tests and info banners
+    var dt = String((d && d.doc_type) || '').trim().toUpperCase();
+    if (!dt) return '';
+    if (expectedKind === 'pp' && dt !== 'PLAN_PREVENTION') {
+      return 'Redirection automatique : « ' + (DOC_LABELS[dt] || dt) + ' » détecté — ouverture de la bonne rubrique sans modifier le Plan de prévention.';
+    }
+    if (expectedKind === 'pm' && dt === 'PLAN_PREVENTION') {
+      return 'Redirection automatique : « Plan de prévention » détecté — ouverture de la rubrique Plan de prévention.';
+    }
+    return '';
+  }
+
+  function docTypeToPermisTab(dt) {
+    dt = String(dt || '').trim().toUpperCase();
+    if (dt === 'PERMIS_HAUTEUR') return 'HAUTEUR';
+    if (dt === 'PERMIS_FEU') return 'FEU';
+    if (dt === 'FICHE_HARNAIS') return 'HARNAIS';
+    if (dt === 'PERMIS_CONSIGNATION') return 'CONSIGNATION';
+    if (dt === 'PERMIS_CHIMIQUE') return 'CHIMIQUE';
+    if (dt === 'PERMIS_NETTOYAGE') return 'NETTOYAGE';
+    return '';
+  }
+
+  function checkPpLinkedPermis(tabKey) {
+    if (!tabKey) return;
+    var want = [tabKey];
+    if (tabKey === 'HAUTEUR') want.push('HARNAIS');
+    document.querySelectorAll('#pp-linked-permis-chks input[type="checkbox"]').forEach(function(chk) {
+      if (want.indexOf(String(chk.value || '').toUpperCase()) !== -1) {
+        chk.checked = true;
+      }
+    });
+  }
+
+  function openPermisTabDirect(tabKey) {
+    var navBtn = document.querySelector('[data-nav="permis"]');
+    if (navBtn) navBtn.click();
+    if (tabKey) {
+      var tabBtn = document.querySelector('#pm-type-tabs [data-pmtab="' + tabKey + '"]');
+      if (tabBtn) tabBtn.click();
+    }
+  }
+
+  function openPpViewDirect() {
+    var navBtn = document.querySelector('[data-nav="plansprev"]');
+    if (navBtn) navBtn.click();
+  }
+
+  function applyPpData(d) {
+    var n = 0;
+    if (setField('pp-date', d.date)) n++;
+    if (setField('pp-organisme', d.organisme)) n++;
+    if (setField('pp-entreprise', d.entreprise)) n++;
+    if (setField('pp-rep', d.rep)) n++;
+    if (setField('pp-charge', d.charge)) n++;
+    if (setField('pp-lieu', d.lieu)) n++;
+    if (setField('pp-nature', d.nature)) n++;
+    if (setField('pp-etapes', d.etapes_desc)) n++;
+    if (setField('pp-horaires', d.horaires)) n++;
+    if (setField('pp-personnel', d.personnel)) n++;
+    if (setField('pp-d-deb', d.d_deb)) n++;
+    if (setField('pp-h-deb', d.h_deb)) n++;
+    if (d.d_fin && String(d.d_fin).trim()) { if (setField('pp-d-fin', d.d_fin)) n++; }
+    else { var elDf = document.getElementById('pp-d-fin'); if (elDf) elDf.value = ''; }
+    if (d.h_fin && String(d.h_fin).trim()) { if (setField('pp-h-fin', d.h_fin)) n++; }
+    else { var elHf = document.getElementById('pp-h-fin'); if (elHf) elHf.value = ''; }
+    if (setField('pp-conduite', d.conduite)) n++;
+    if (setField('pp-hab', d.hab)) n++;
+    if (setField('pp-conformite', d.conformite)) n++;
+    if (setField('pp-urg-nom', d.urg_nom)) n++;
+    if (setField('pp-urg-tel', d.urg_tel)) n++;
+
+    var nEtapes = 0;
+    if (Array.isArray(d.etapes) && d.etapes.length) {
+      var cleaned = d.etapes.filter(function(r) {
+        return r && (String(r.etape || '').trim() || String(r.risque || '').trim() || String(r.maitrise || '').trim());
+      }).map(function(r) {
+        var g = Number(r.gravite);
+        if (!(g >= 1 && g <= 5)) g = 4;
+        return {
+          etape: String(r.etape || '').trim(),
+          situation: String(r.situation || '').trim(),
+          risque: String(r.risque || '').trim(),
+          gravite: g,
+          maitrise: String(r.maitrise || '').trim()
+        };
+      });
+      if (cleaned.length && typeof window.__setPpRisks === 'function') {
+        nEtapes = window.__setPpRisks(cleaned);
+      }
+    }
+
+    var nPermis = 0;
+    if (Array.isArray(d.permis) && d.permis.length) {
+      var allowed = { HAUTEUR: 1, HARNAIS: 1, FEU: 1, CONSIGNATION: 1, CHIMIQUE: 1, NETTOYAGE: 1 };
+      var wanted = {};
+      d.permis.forEach(function(p) {
+        var key = String(p || '').trim().toUpperCase();
+        if (allowed[key]) wanted[key] = true;
+      });
+      if (wanted.HAUTEUR) wanted.HARNAIS = true;
+      document.querySelectorAll('#pp-linked-permis-chks input[type="checkbox"]').forEach(function(chk) {
+        var val = String(chk.value || '').toUpperCase();
+        if (wanted[val]) { chk.checked = true; nPermis++; }
+      });
+    }
+
+    var v = d.validation || {};
+    var nSignes = 0;
+    function fillValRow(row, idDate, idNom, idOrg, idSig, fallbackNom, fallbackOrg) {
+      if (!row || typeof row !== 'object') row = {};
+      if (row.date) setField(idDate, row.date);
+      else if (d.date) setField(idDate, d.date);
+      if (row.nom) { setField(idNom, row.nom); n++; }
+      else if (fallbackNom) setField(idNom, fallbackNom);
+      if (row.org) setField(idOrg, row.org);
+      else if (fallbackOrg) setField(idOrg, fallbackOrg);
+      var cb = document.getElementById(idSig);
+      if (cb) { cb.checked = !!row.signe; if (cb.checked) nSignes++; }
+    }
+    fillValRow(v.charge, 'pp-val-charge-date', 'pp-val-charge-nom', 'pp-val-charge-org', 'pp-val-charge-sig', d.charge, 'IMACAB');
+    fillValRow(v.rep_st, 'pp-val-rep-date', 'pp-val-rep-nom', 'pp-val-rep-org', 'pp-val-rep-sig', d.rep, d.entreprise);
+    fillValRow(v.anim_sst, 'pp-val-anim-date', 'pp-anim', 'pp-val-anim-org', 'pp-val-anim-sig', d.anim || '', 'IMACAB');
+    fillValRow(v.resp_sst, 'pp-val-resp-date', 'pp-resp-sst', 'pp-val-resp-org', 'pp-val-resp-sig', d.resp_sst || '', 'IMACAB');
+    if (d.eng_date) setField('pp-eng-date', d.eng_date);
+    else if (d.date) setField('pp-eng-date', d.date);
+    var cbCachet = document.getElementById('pp-eng-cachet');
+    if (cbCachet) cbCachet.checked = !!d.cachet_present;
+
+    var parts = ['Champs (' + n + ')'];
+    if (nEtapes) parts.push(nEtapes + ' étape(s)');
+    if (nPermis) parts.push(nPermis + ' permis coché(s)');
+    parts.push('Validation (' + nSignes + '/4 signé(s))');
+    return parts.join(' • ');
+  }
+
+  function applyPmData(d, out) {
+    var n = 0;
+    if (setField('pm-service', d.service)) n++;
+    if (setField('pm-demandeur', d.demandeur)) n++;
+    if (setField('pm-lieu', d.lieu)) n++;
+    if (setField('pm-nature', d.nature)) n++;
+    if (setField('pm-date-deb', d.date_deb)) n++;
+    if (setField('pm-h-deb', d.h_deb)) n++;
+    if (setField('pm-date-fin', d.date_fin)) n++;
+    if (setField('pm-h-fin', d.h_fin)) n++;
+    if (setField('pm-charge', d.charge)) n++;
+    if (Array.isArray(d.equipe)) {
+      for (var i = 0; i < 6 && i < d.equipe.length; i++) {
+        if (setField('pm-eq-' + (i + 1), d.equipe[i])) n++;
+      }
+    }
+    if (out && out.images && out.images[0]) {
+      var imgEl = document.getElementById('pm-photo-signe-img');
+      var prevEl = document.getElementById('pm-photo-signe-prev');
+      if (imgEl) imgEl.src = out.images[0];
+      if (prevEl) prevEl.style.display = 'block';
+    }
+    return n;
+  }
+
   function shouldArchiveProof(kind, d) {
     var missing = Array.isArray(d.signatures_manquantes) ? d.signatures_manquantes.filter(function(x) { return String(x || '').trim(); }) : [];
     var sigsOk = (d.signatures_completes === true) && missing.length === 0;
@@ -26891,247 +27265,242 @@ function closeFormationAccueil() {
       contents: [{ parts: parts }],
       generationConfig: { responseMimeType: 'application/json' }
     });
-    var candidates = getModelCandidates();
+    var models = await getCandidateModels(apiKey);
+    var res = null;
+    var usedModel = '';
+    var lastErrText = '';
+    var lastStatus = 0;
     var RETRYABLE = { 404: 1, 429: 1, 500: 1, 502: 1, 503: 1, 504: 1 };
-    var res = null, lastErr = '', usedModel = '';
-    var tried = {};
-    async function tryModel(modelName) {
-      tried[modelName] = true;
-      var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(apiKey);
-      var r = await fetch(url, {
+
+    for (var m = 0; m < models.length; m++) {
+      usedModel = models[m];
+      if (m > 0 && statusId) {
+        setStatus(statusId, 'Serveur occupé, bascule auto vers ' + usedModel + '...', '');
+      }
+      var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(usedModel) + ':generateContent?key=' + encodeURIComponent(apiKey);
+      res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: payload
       });
-      if (r.ok) return { ok: true, res: r, err: '' };
-      var et = await r.text();
-      return { ok: false, res: r, err: et };
-    }
-    for (var mIdx = 0; mIdx < candidates.length; mIdx++) {
-      var modelName = candidates[mIdx];
-      if (mIdx > 0 && statusId) {
-        setStatus(statusId, 'Serveur occupé, bascule auto vers ' + modelName + '...', '');
+      if (res.ok) {
+        saveModel(usedModel);
+        break;
       }
-      var outTry = await tryModel(modelName);
-      res = outTry.res;
-      if (outTry.ok) { usedModel = modelName; break; }
-      lastErr = outTry.err;
+      lastStatus = res.status;
+      lastErrText = await res.text().catch(function() { return ''; });
       if (!RETRYABLE[res.status]) {
-        throw new Error('Erreur API Gemini (' + res.status + ') : ' + lastErr.slice(0, 180));
+        throw new Error('Erreur API Gemini (' + res.status + ') : ' + lastErrText.slice(0, 180));
       }
       if (res.status === 503 || res.status === 429) {
         await new Promise(function(r) { setTimeout(r, 600); });
       }
     }
     if (!res || !res.ok) {
-      var discovered = await discoverGeminiModel(apiKey);
-      if (discovered && !tried[discovered]) {
-        if (statusId) setStatus(statusId, 'Essai automatique sur ' + discovered + '...', '');
-        var outDisc = await tryModel(discovered);
-        res = outDisc.res;
-        if (outDisc.ok) usedModel = discovered;
-        else lastErr = outDisc.err;
-      }
+      saveModel('');
+      throw new Error('Tous les modèles Gemini sont temporairement saturés (' + lastStatus + '). Réessayez dans quelques secondes.');
     }
-    if (!res || !res.ok) {
-      try { localStorage.removeItem(MODEL_STORE); } catch (e) {}
-      throw new Error('Serveurs Gemini saturés (' + (res ? res.status : 'ERR') + ') sur tous les modèles essayés. Réessayez dans 10 secondes.');
+    var json = await res.json();
+    var text = (((json.candidates || [])[0] || {}).content || {}).parts;
+    var raw = (text && text[0] && text[0].text) ? text[0].text : '{}';
+    var parsed = {};
+    try { parsed = JSON.parse(raw); } catch (e) {
+      var mm = raw.match(/\{[\s\S]*\}/);
+      if (mm) parsed = JSON.parse(mm[0]);
     }
-    try { if (usedModel) localStorage.setItem(MODEL_STORE, usedModel); } catch (e) {}
-    var data = await res.json();
-    var txt = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '{}';
-    txt = txt.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    return { parsed: JSON.parse(txt), images: allDataUrls };
+    return { parsed: parsed, images: allDataUrls };
   }
 
-  async function openProofsModal(kind) {
-    var list = await loadProofs(kind);
-    var sizeMB = estimateSizeMB(list);
-    var title = kind === 'pp' ? 'Preuves archivées — Plan de prévention' : 'Preuves archivées — Permis de travail';
-    var esc = function(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
-    var toolbar = list.length
-      ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;background:rgba(15,23,42,.04);">' +
-          '<span style="font-size:12px;font-weight:700;">Stockage IndexedDB : <b>' + sizeMB + ' MB</b> (' + list.length + ' dossier(s))</span>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-            '<button type="button" class="ai-scan-btn" id="btn-proofs-export">Exporter pour Drive (.html / PDF)</button>' +
-            '<button type="button" class="ai-scan-key-btn" id="btn-proofs-clear" style="color:#b91c1c;border-color:#fca5a5;">Libérer l\'espace</button>' +
-          '</div>' +
-        '</div>'
-      : '';
-    var body = toolbar + (list.length
-      ? list.map(function(p) {
-          var imgs = (p.images || []).map(function(src, j) {
-            return '<img src="' + src + '" data-proof-zoom="1" alt="Page ' + (j+1) + '" style="width:120px;height:160px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;margin:4px;cursor:zoom-in;">';
-          }).join('');
-          return '<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:10px;">' +
-            '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">' +
-              '<div style="font-weight:800;font-size:13px;">' + esc(p.label || 'Document signé') + ' <span class="kpi-dd-badge ok">Signatures + Cachet OK</span></div>' +
-              '<button type="button" class="ai-scan-key-btn" data-del-proof="' + esc(p.id) + '" style="padding:3px 8px;font-size:11px;color:#b91c1c;">Supprimer</button>' +
-            '</div>' +
-            '<div style="font-size:11px;color:#64748b;margin:2px 0 6px;">Date : ' + esc(p.date || '') + ' • ' + (p.images ? p.images.length : 0) + ' page(s)</div>' +
-            '<div>' + imgs + '</div></div>';
-        }).join('')
-      : '<div class="kpi-dd-empty">Aucune preuve complète archivée pour le moment (les photos incomplètes ne sont pas archivées).</div>');
-    if (typeof window.openKpiDrillModal === 'function') {
-      window.openKpiDrillModal(title + ' (' + list.length + ')', 'IndexedDB haute capacité • Export Drive + libération d\'espace', body, function(wrap) {
-        var expBtn = wrap.querySelector('#btn-proofs-export');
-        if (expBtn) expBtn.addEventListener('click', function() { exportProofsFile(list, kind); });
-        var clrBtn = wrap.querySelector('#btn-proofs-clear');
-        if (clrBtn) clrBtn.addEventListener('click', async function() {
-          if (window.confirm('Avez-vous déjà exporté et déposé le fichier sur Google Drive / OneDrive ?\nCliquez OK pour supprimer ces ' + list.length + ' archive(s) locales et libérer ' + sizeMB + ' MB.')) {
-            await clearProofs(kind);
-            openProofsModal(kind);
+  var DOC_LABELS_FULL = {
+    PLAN_PREVENTION: 'Plan de prévention',
+    PERMIS_HAUTEUR: 'Permis de travail en hauteur',
+    PERMIS_FEU: 'Permis de feu',
+    FICHE_HARNAIS: 'Fiche de vérification harnais',
+    PERMIS_CONSIGNATION: 'Permis de consignation / déconsignation',
+    PERMIS_CHIMIQUE: 'Permis produits chimiques',
+    PERMIS_NETTOYAGE: 'Permis de nettoyage',
+    CARTE_GRISE: 'Carte grise',
+    PERMIS_CONDUIRE: 'Permis de conduire',
+    ASSURANCE: "Attestation d'assurance",
+    CONTROLE_TECHNIQUE: 'Rapport de contrôle / conformité',
+    HABILITATION: 'Autorisation / Habilitation',
+    ENGAGEMENT_HSE: 'Engagement Standard HSE',
+    LISTE_PERSONNEL: 'Liste du personnel',
+    AUTRE: 'Autre document'
+  };
+
+  var SMART_ROUTER_PROMPT =
+    'Analyse le TYPE EXACT du document sur cette photo. ' +
+    'Choisis "doc_type" UNIQUEMENT parmi : ' +
+    '"PLAN_PREVENTION" (PV / Plan de prévention des travaux), ' +
+    '"PERMIS_HAUTEUR" (Permis de travail en hauteur), ' +
+    '"PERMIS_FEU" (Permis de feu), ' +
+    '"FICHE_HARNAIS" (Fiche de vérification harnais), ' +
+    '"PERMIS_CONSIGNATION" (Permis de consignation/déconsignation), ' +
+    '"PERMIS_CHIMIQUE" (Permis produits chimiques), ' +
+    '"PERMIS_NETTOYAGE" (Permis de nettoyage), ' +
+    '"CARTE_GRISE" (Carte grise / certificat d\'immatriculation d\'un véhicule ou engin), ' +
+    '"PERMIS_CONDUIRE" (Permis de conduire ou CACES / autorisation de conduite), ' +
+    '"ASSURANCE" (Attestation d\'assurance RC / véhicule / engin), ' +
+    '"CONTROLE_TECHNIQUE" (Rapport / certificat de contrôle technique ou de conformité d\'une grue, nacelle, échafaudage ou engin), ' +
+    '"HABILITATION" (Titre d\'habilitation électrique ou certification), ' +
+    '"ENGAGEMENT_HSE" (Engagement écrit au Standard HSE), ' +
+    '"LISTE_PERSONNEL" (Liste du personnel intervenant), ' +
+    'ou "AUTRE". ' +
+    'Règles strictes : ' +
+    '1) Si "PLAN_PREVENTION" : extrais tous les champs disponibles (page 1 et/ou page 2). Si date/heure de fin absentes, laisse "d_fin":"" et "h_fin":"" VIDES. Dans "urg_tel", mets UNIQUEMENT le téléphone d\'urgence du SOUS-TRAITANT (jamais 8085/4025/8104/4030/8029/8018/654/670/8101). Extrais texte étapes page 1 dans "etapes_desc", tableau risques dans "etapes", permis dans "permis", et les 4 lignes Validation dans "validation" + "eng_date" + "cachet_present". ' +
+    '2) Si PERMIS ("PERMIS_HAUTEUR","PERMIS_FEU","FICHE_HARNAIS","PERMIS_CONSIGNATION","PERMIS_CHIMIQUE","PERMIS_NETTOYAGE") : extrais service, demandeur, lieu, nature, date_deb, h_deb, date_fin, h_fin, charge, equipe (max 6 noms), signatures_completes, cachet_present, signatures_manquantes. ' +
+    '3) Si pièce justificative ("CARTE_GRISE","PERMIS_CONDUIRE","ASSURANCE","CONTROLE_TECHNIQUE","HABILITATION","ENGAGEMENT_HSE","LISTE_PERSONNEL") : mets un résumé court dans "resume_piece" (ex: "KRUPP KMK3045 | 24272-A-55" ou "Mohamed BENCHOUHA | Permis B") et la date de validité/contrôle si visible dans "date". ' +
+    'Retourne UNIQUEMENT un objet JSON : ' +
+    '{"doc_type":"PLAN_PREVENTION","resume_piece":"","date":"YYYY-MM-DD","organisme":"","entreprise":"","rep":"","charge":"","lieu":"","nature":"","etapes_desc":"","horaires":"","personnel":"","d_deb":"YYYY-MM-DD","h_deb":"HH:MM","d_fin":"YYYY-MM-DD","h_fin":"HH:MM","conduite":"","hab":"","conformite":"","urg_nom":"","urg_tel":"","etapes":[],"permis":[],"validation":{},"eng_date":"","service":"","demandeur":"","date_deb":"YYYY-MM-DD","date_fin":"YYYY-MM-DD","equipe":[],"signatures_completes":false,"cachet_present":false,"signatures_manquantes":[]}.';
+
+  function appendTextareaLine(id, line) {
+    line = String(line || '').trim();
+    if (!line) return false;
+    var el = document.getElementById(id);
+    if (!el) return false;
+    var cur = String(el.value || '').trim();
+    if (cur.indexOf(line) !== -1) return false;
+    el.value = cur ? (cur + '\n' + line) : line;
+    return true;
+  }
+
+  async function runSmartScan(originKind, files) {
+    if (!files || !files.length) return;
+    var list = Array.prototype.slice.call(files, 0, 10);
+    var originStatusId = originKind === 'pp' ? 'ai-scan-pp-status' : 'ai-scan-pm-status';
+    var summary = [];
+    var ppImages = [];
+    var ppMerged = null;
+    var lastPermisTab = '';
+    var hadHauteur = false;
+    var hasErr = false;
+
+    for (var i = 0; i < list.length; i++) {
+      setStatus(originStatusId, 'Analyse photo ' + (i + 1) + '/' + list.length + ' (classification & rangement auto)...', '');
+      try {
+        var out = await callGeminiVision([list[i]], SMART_ROUTER_PROMPT, originStatusId);
+        var d = out.parsed || {};
+        var dt = String(d.doc_type || '').trim().toUpperCase();
+        var lbl = DOC_LABELS_FULL[dt] || dt || 'Inconnu';
+        var img0 = (out.images && out.images[0]) || '';
+
+        if (dt === 'PLAN_PREVENTION') {
+          if (!ppMerged) ppMerged = d;
+          else {
+            // Merge non-empty fields from page 2 into page 1
+            Object.keys(d).forEach(function(k) {
+              if (k === 'etapes' && Array.isArray(d.etapes) && d.etapes.length) {
+                ppMerged.etapes = (ppMerged.etapes || []).concat(d.etapes);
+              } else if (k === 'permis' && Array.isArray(d.permis) && d.permis.length) {
+                ppMerged.permis = (ppMerged.permis || []).concat(d.permis);
+              } else if (k === 'validation' && d.validation && typeof d.validation === 'object') {
+                ppMerged.validation = Object.assign({}, ppMerged.validation || {}, d.validation);
+              } else if (d[k] && (!ppMerged[k] || String(ppMerged[k]).trim() === '')) {
+                ppMerged[k] = d[k];
+              }
+            });
+            if (d.cachet_present === true) ppMerged.cachet_present = true;
+            if (d.signatures_completes === true) ppMerged.signatures_completes = true;
           }
-        });
-        wrap.querySelectorAll('[data-proof-zoom]').forEach(function(im) {
-          im.addEventListener('click', function() {
-            var ov = document.createElement('div');
-            ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(2,6,23,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;';
-            var cl = document.createElement('button');
-            cl.type = 'button';
-            cl.textContent = 'Fermer ×';
-            cl.style.cssText = 'position:fixed;top:14px;right:14px;padding:8px 14px;border:none;border-radius:9px;background:#fff;color:#0f172a;font-weight:800;font-size:13px;cursor:pointer;z-index:100002;';
-            var big = document.createElement('img');
-            big.src = im.src;
-            big.alt = im.alt || 'Preuve';
-            big.style.cssText = 'max-width:96vw;max-height:88vh;object-fit:contain;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.6);';
-            var closeOv = function() { ov.remove(); document.removeEventListener('keydown', onEsc); };
-            var onEsc = function(e) { if (e.key === 'Escape') closeOv(); };
-            cl.addEventListener('click', closeOv);
-            ov.addEventListener('click', function(e) { if (e.target === ov) closeOv(); });
-            document.addEventListener('keydown', onEsc);
-            ov.appendChild(cl);
-            ov.appendChild(big);
-            document.body.appendChild(ov);
+          if (img0) ppImages.push(img0);
+          summary.push('Plan de prévention (p.' + ppImages.length + ')');
+          continue;
+        }
+
+        var tabKey = docTypeToPermisTab(dt);
+        if (tabKey) {
+          checkPpLinkedPermis(tabKey);
+          if (tabKey === 'HAUTEUR') hadHauteur = true;
+          lastPermisTab = tabKey;
+          openPermisTabDirect(tabKey);
+          var nPm = applyPmData(d, out);
+          await saveProof({
+            kind: 'pm',
+            date: d.date_deb || d.date || new Date().toISOString().slice(0, 10),
+            label: lbl + ' — ' + (d.service || 'ST') + ' — ' + (d.lieu || ''),
+            images: out.images
           });
-        });
-        wrap.querySelectorAll('[data-del-proof]').forEach(function(btn) {
-          btn.addEventListener('click', async function() {
-            if (window.confirm('Supprimer cette preuve de l\'appareil ?')) {
-              await deleteProof(btn.getAttribute('data-del-proof'));
-              openProofsModal(kind);
-            }
+          if (typeof window.__syncPermisToRapport === 'function') {
+            window.__syncPermisToRapport(d.date_deb || d.date || '', tabKey, lbl + (d.service ? ' (' + d.service + ')' : ''));
+          }
+          summary.push(lbl + ' (' + nPm + ' champs, archivé + Rapport journalier SST)');
+          continue;
+        }
+
+        // Dossier préalable pieces (Carte grise, Permis de conduire, Assurance, Rapport de contrôle, Habilitation, etc.)
+        var dpKey = '';
+        if (dt === 'CARTE_GRISE' || dt === 'CONTROLE_TECHNIQUE') {
+          dpKey = 'conformite';
+          appendTextareaLine('pp-conformite', lbl + (d.resume_piece ? ' : ' + d.resume_piece : ''));
+        } else if (dt === 'PERMIS_CONDUIRE') {
+          dpKey = 'habilitations';
+          appendTextareaLine('pp-conduite', d.resume_piece || lbl);
+        } else if (dt === 'HABILITATION') {
+          dpKey = 'habilitations';
+          appendTextareaLine('pp-hab', d.resume_piece || lbl);
+        } else if (dt === 'ASSURANCE') {
+          dpKey = 'assurances';
+        } else if (dt === 'ENGAGEMENT_HSE') {
+          dpKey = 'engagement';
+        } else if (dt === 'LISTE_PERSONNEL') {
+          dpKey = 'liste';
+        }
+
+        if (dpKey) {
+          if (typeof window.__setPpDossierItem === 'function') {
+            window.__setPpDossierItem(dpKey, img0);
+          }
+          await saveProof({
+            kind: 'dossier',
+            date: d.date || new Date().toISOString().slice(0, 10),
+            label: lbl + (d.resume_piece ? ' — ' + d.resume_piece : ''),
+            images: out.images
           });
-        });
-      });
+          summary.push(lbl + ' → Dossier préalable (' + dpKey + ')');
+        } else {
+          await saveProof({
+            kind: 'autre',
+            date: d.date || new Date().toISOString().slice(0, 10),
+            label: lbl + (d.resume_piece ? ' — ' + d.resume_piece : ''),
+            images: out.images
+          });
+          summary.push(lbl + ' → archivé dans Preuves');
+        }
+      } catch (err) {
+        hasErr = true;
+        summary.push('Photo ' + (i + 1) + ' : erreur (' + (err.message || 'scan échoué') + ')');
+      }
     }
+
+    // Apply merged Plan de prévention last (so single-batch PP + Permis + Dossier stays consistent!)
+    if (ppMerged) {
+      var ppTxt = applyPpData(ppMerged);
+      await saveProof({
+        kind: 'pp',
+        date: ppMerged.date || new Date().toISOString().slice(0, 10),
+        label: (ppMerged.entreprise || 'ST') + ' — ' + (ppMerged.lieu || 'Plan de prévention'),
+        images: ppImages
+      });
+      summary.unshift('Plan de prévention (' + ppTxt + ')');
+      if (originKind === 'pp' || !lastPermisTab) openPpViewDirect();
+    }
+
+    if (hadHauteur) {
+      summary.push('Fiche de vérification harnais liée automatiquement');
+    }
+
+    var finalMsg = list.length + ' photo(s) traitée(s) : ' + summary.join(' • ');
+    setStatus('ai-scan-pp-status', finalMsg, hasErr ? 'warn' : 'ok');
+    setStatus('ai-scan-pm-status', finalMsg, hasErr ? 'warn' : 'ok');
   }
 
   async function scanPlanPrevention(files) {
-    if (!files || !files.length) return;
-    setStatus('ai-scan-pp-status', 'Analyse IA des champs, signatures et cachet (' + files.length + ' photo(s))...', '');
-    try {
-      var prompt = 'Analyse ces photos d\'un Plan de prévention HSE IMACAB (PS-01/FO-18) rempli. ' +
-        'IMPORTANT: Si la date/heure de fin n\'est PAS écrite sur le document, laisse "d_fin":"" et "h_fin":"" VIDES (ne JAMAIS inventer ni recopier la date de début ou 18:00). Vérifie AUSSI chaque case de signature du tableau Validation (Chargé d\'opération, Représentant ST, Animateur SST, Responsable SST) et la présence d\'un cachet. ' +
-        'Retourne UNIQUEMENT un objet JSON : ' +
-        '{"date":"YYYY-MM-DD","organisme":"Sous-traitant ou IMACAB","entreprise":"","rep":"","charge":"","lieu":"","nature":"","personnel":"noms séparés par virgule","d_deb":"YYYY-MM-DD","h_deb":"HH:MM","d_fin":"YYYY-MM-DD","h_fin":"HH:MM","conduite":"","hab":"","conformite":"","urg_nom":"","urg_tel":"","anim":"","resp_sst":"","signatures_completes":false,"cachet_present":false,"signatures_manquantes":["liste exacte des signatures ou cachet manquants"]}.';
-      var out = await callGeminiVision(files, prompt, 'ai-scan-pp-status');
-      var d = out.parsed || {};
-      var n = 0;
-      if (setField('pp-date', d.date)) n++;
-      if (setField('pp-organisme', d.organisme)) n++;
-      if (setField('pp-entreprise', d.entreprise)) n++;
-      if (setField('pp-rep', d.rep)) n++;
-      if (setField('pp-charge', d.charge)) n++;
-      if (setField('pp-lieu', d.lieu)) n++;
-      if (setField('pp-nature', d.nature)) n++;
-      if (setField('pp-personnel', d.personnel)) n++;
-      if (setField('pp-d-deb', d.d_deb)) n++;
-      if (setField('pp-h-deb', d.h_deb)) n++;
-      if (d.d_fin && String(d.d_fin).trim()) { if (setField('pp-d-fin', d.d_fin)) n++; }
-      else { var elDf = document.getElementById('pp-d-fin'); if (elDf) elDf.value = ''; }
-      if (d.h_fin && String(d.h_fin).trim()) { if (setField('pp-h-fin', d.h_fin)) n++; }
-      else { var elHf = document.getElementById('pp-h-fin'); if (elHf) elHf.value = ''; }
-      if (setField('pp-conduite', d.conduite)) n++;
-      if (setField('pp-hab', d.hab)) n++;
-      if (setField('pp-conformite', d.conformite)) n++;
-      if (setField('pp-urg-nom', d.urg_nom)) n++;
-      if (setField('pp-urg-tel', d.urg_tel)) n++;
-      if (setField('pp-anim', d.anim)) n++;
-      if (setField('pp-resp-sst', d.resp_sst)) n++;
-
-      var gate = shouldArchiveProof('pp', d);
-      if (gate.ok) {
-        var saved = await saveProof({
-          kind: 'pp',
-          date: d.date || new Date().toISOString().slice(0, 10),
-          label: (d.entreprise || 'ST') + ' — ' + (d.lieu || 'Plan de prévention'),
-          images: out.images
-        });
-        setStatus(
-          'ai-scan-pp-status',
-          'Champs remplis (' + n + ') • Complet (toutes signatures + cachet détectés) : ' +
-            (saved ? out.images.length + ' photo(s) archivée(s) dans IndexedDB (voir "Preuves").' : 'erreur d\'archivage.'),
-          saved ? 'ok' : 'warn'
-        );
-      } else {
-        setStatus(
-          'ai-scan-pp-status',
-          'Champs remplis (' + n + ') • Photos NON archivées (dossier incomplet) — Manque : ' + (gate.missing.join(', ') || 'signatures / cachet') + '.',
-          'warn'
-        );
-      }
-    } catch (err) {
-      setStatus('ai-scan-pp-status', err.message || 'Erreur lors du scan IA.', 'err');
-    }
+    return runSmartScan('pp', files);
   }
 
   async function scanPermis(files) {
-    if (!files || !files.length) return;
-    setStatus('ai-scan-pm-status', 'Analyse IA du permis et vérification des visas...', '');
-    try {
-      var prompt = 'Analyse cette photo d\'un Permis de travail IMACAB (ex: PS-01/FO-03 Permis de travail en hauteur). ' +
-        'Vérifie AUSSI chaque case Visa (Visa demandeur des travaux, Visa du Chargé de l\'opération, Visa service sécurité). ' +
-        'Retourne UNIQUEMENT un objet JSON : ' +
-        '{"service":"","demandeur":"","lieu":"","nature":"","date_deb":"YYYY-MM-DD","h_deb":"HH:MM","date_fin":"YYYY-MM-DD","h_fin":"HH:MM","charge":"","equipe":["nom1","nom2","nom3","nom4","nom5","nom6"],"signatures_completes":false,"cachet_present":false,"signatures_manquantes":["liste des visas manquants"]}.';
-      var out = await callGeminiVision(files, prompt, 'ai-scan-pm-status');
-      var d = out.parsed || {};
-      var n = 0;
-      if (setField('pm-service', d.service)) n++;
-      if (setField('pm-demandeur', d.demandeur)) n++;
-      if (setField('pm-lieu', d.lieu)) n++;
-      if (setField('pm-nature', d.nature)) n++;
-      if (setField('pm-date-deb', d.date_deb)) n++;
-      if (setField('pm-h-deb', d.h_deb)) n++;
-      if (setField('pm-date-fin', d.date_fin)) n++;
-      if (setField('pm-h-fin', d.h_fin)) n++;
-      if (setField('pm-charge', d.charge)) n++;
-      if (Array.isArray(d.equipe)) {
-        for (var i = 0; i < 6 && i < d.equipe.length; i++) {
-          if (setField('pm-eq-' + (i + 1), d.equipe[i])) n++;
-        }
-      }
-
-      var gate = shouldArchiveProof('pm', d);
-      if (gate.ok) {
-        if (out.images[0]) {
-          var imgEl = document.getElementById('pm-photo-signe-img');
-          var prevEl = document.getElementById('pm-photo-signe-prev');
-          if (imgEl) imgEl.src = out.images[0];
-          if (prevEl) prevEl.style.display = 'block';
-        }
-        var saved = await saveProof({
-          kind: 'pm',
-          date: d.date_deb || new Date().toISOString().slice(0, 10),
-          label: (d.service || 'ST') + ' — ' + (d.lieu || 'Permis de travail'),
-          images: out.images
-        });
-        setStatus(
-          'ai-scan-pm-status',
-          'Champs remplis (' + n + ') • Complet (tous les visas détectés) : ' +
-            (saved ? 'photo archivée dans IndexedDB (voir "Preuves").' : 'erreur d\'archivage.'),
-          saved ? 'ok' : 'warn'
-        );
-      } else {
-        setStatus(
-          'ai-scan-pm-status',
-          'Champs remplis (' + n + ') • Photo NON archivée (visas incomplets) — Manque : ' + (gate.missing.join(', ') || 'visa(s)') + '.',
-          'warn'
-        );
-      }
-    } catch (err) {
-      setStatus('ai-scan-pm-status', err.message || 'Erreur lors du scan IA.', 'err');
-    }
+    return runSmartScan('pm', files);
   }
 
   document.addEventListener('click', function(ev) {
