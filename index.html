@@ -26627,7 +26627,7 @@ function closeFormationAccueil() {
   var IDB_NAME = 'imacab_sst_ai_proofs_idb';
   var IDB_STORE = 'proofs';
   var MODEL_STORE = 'imacab_sst_gemini_model';
-  var DEFAULT_MODELS = ['gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash'];
+  var DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
 
   function getModelCandidates() {
     var list = [];
@@ -26874,7 +26874,7 @@ function closeFormationAccueil() {
     return { ok: sigsOk && cachetOk, missing: missing };
   }
 
-  async function callGeminiVision(files, promptText) {
+  async function callGeminiVision(files, promptText, statusId) {
     var apiKey = getApiKey();
     if (!apiKey) apiKey = configureApiKey();
     if (!apiKey) throw new Error('Clé API Gemini manquante (cliquez sur "Clé IA").');
@@ -26892,36 +26892,50 @@ function closeFormationAccueil() {
       generationConfig: { responseMimeType: 'application/json' }
     });
     var candidates = getModelCandidates();
+    var RETRYABLE = { 404: 1, 429: 1, 500: 1, 502: 1, 503: 1, 504: 1 };
     var res = null, lastErr = '', usedModel = '';
-    for (var mIdx = 0; mIdx < candidates.length; mIdx++) {
-      var modelName = candidates[mIdx];
+    var tried = {};
+    async function tryModel(modelName) {
+      tried[modelName] = true;
       var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(apiKey);
-      res = await fetch(url, {
+      var r = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: payload
       });
-      if (res.ok) { usedModel = modelName; break; }
-      lastErr = await res.text();
-      if (res.status !== 404) {
+      if (r.ok) return { ok: true, res: r, err: '' };
+      var et = await r.text();
+      return { ok: false, res: r, err: et };
+    }
+    for (var mIdx = 0; mIdx < candidates.length; mIdx++) {
+      var modelName = candidates[mIdx];
+      if (mIdx > 0 && statusId) {
+        setStatus(statusId, 'Serveur occupé, bascule auto vers ' + modelName + '...', '');
+      }
+      var outTry = await tryModel(modelName);
+      res = outTry.res;
+      if (outTry.ok) { usedModel = modelName; break; }
+      lastErr = outTry.err;
+      if (!RETRYABLE[res.status]) {
         throw new Error('Erreur API Gemini (' + res.status + ') : ' + lastErr.slice(0, 180));
+      }
+      if (res.status === 503 || res.status === 429) {
+        await new Promise(function(r) { setTimeout(r, 600); });
       }
     }
     if (!res || !res.ok) {
       var discovered = await discoverGeminiModel(apiKey);
-      if (discovered && candidates.indexOf(discovered) === -1) {
-        var dUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(discovered) + ':generateContent?key=' + encodeURIComponent(apiKey);
-        res = await fetch(dUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload
-        });
-        if (res.ok) usedModel = discovered;
-        else lastErr = await res.text();
+      if (discovered && !tried[discovered]) {
+        if (statusId) setStatus(statusId, 'Essai automatique sur ' + discovered + '...', '');
+        var outDisc = await tryModel(discovered);
+        res = outDisc.res;
+        if (outDisc.ok) usedModel = discovered;
+        else lastErr = outDisc.err;
       }
     }
     if (!res || !res.ok) {
-      throw new Error('Erreur API Gemini (' + (res ? res.status : 'ERR') + ') : ' + String(lastErr).slice(0, 180));
+      try { localStorage.removeItem(MODEL_STORE); } catch (e) {}
+      throw new Error('Serveurs Gemini saturés (' + (res ? res.status : 'ERR') + ') sur tous les modèles essayés. Réessayez dans 10 secondes.');
     }
     try { if (usedModel) localStorage.setItem(MODEL_STORE, usedModel); } catch (e) {}
     var data = await res.json();
@@ -27011,7 +27025,7 @@ function closeFormationAccueil() {
         'Vérifie AUSSI chaque case de signature du tableau Validation (Chargé d\'opération, Représentant ST, Animateur SST, Responsable SST) et la présence d\'un cachet. ' +
         'Retourne UNIQUEMENT un objet JSON : ' +
         '{"date":"YYYY-MM-DD","organisme":"Sous-traitant ou IMACAB","entreprise":"","rep":"","charge":"","lieu":"","nature":"","personnel":"noms séparés par virgule","d_deb":"YYYY-MM-DD","h_deb":"HH:MM","d_fin":"YYYY-MM-DD","h_fin":"HH:MM","conduite":"","hab":"","conformite":"","urg_nom":"","urg_tel":"","anim":"","resp_sst":"","signatures_completes":false,"cachet_present":false,"signatures_manquantes":["liste exacte des signatures ou cachet manquants"]}.';
-      var out = await callGeminiVision(files, prompt);
+      var out = await callGeminiVision(files, prompt, 'ai-scan-pp-status');
       var d = out.parsed || {};
       var n = 0;
       if (setField('pp-date', d.date)) n++;
@@ -27068,7 +27082,7 @@ function closeFormationAccueil() {
         'Vérifie AUSSI chaque case Visa (Visa demandeur des travaux, Visa du Chargé de l\'opération, Visa service sécurité). ' +
         'Retourne UNIQUEMENT un objet JSON : ' +
         '{"service":"","demandeur":"","lieu":"","nature":"","date_deb":"YYYY-MM-DD","h_deb":"HH:MM","date_fin":"YYYY-MM-DD","h_fin":"HH:MM","charge":"","equipe":["nom1","nom2","nom3","nom4","nom5","nom6"],"signatures_completes":false,"cachet_present":false,"signatures_manquantes":["liste des visas manquants"]}.';
-      var out = await callGeminiVision(files, prompt);
+      var out = await callGeminiVision(files, prompt, 'ai-scan-pm-status');
       var d = out.parsed || {};
       var n = 0;
       if (setField('pm-service', d.service)) n++;
