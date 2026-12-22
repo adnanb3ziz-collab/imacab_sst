@@ -281,6 +281,13 @@
   .fo02-paper {
     border: 1.5px solid #0f172a; padding: 14px; font-size: 12px; color: #0f172a; background: #fff;
   }
+  .fo02-paper.fo02-enq-paper {
+    border: none !important;
+    padding: 8px 10px;
+    font-family: Calibri, "Segoe UI", Arial, sans-serif;
+    font-size: 12.5px;
+    box-shadow: none;
+  }
   .fo02-head {
     display: grid; grid-template-columns: 110px 1fr 150px; border: 1px solid #0f172a; margin-bottom: 10px;
   }
@@ -297,6 +304,9 @@
     .fo02-head > div { border-right: none; border-bottom: 1px solid #0f172a; }
     .fo02-head > div:last-child { border-bottom: none; }
   }
+  .xl-tbl tbody tr[data-xl-rap-id] { transition: background 0.15s ease; }
+  .xl-tbl tbody tr[data-xl-rap-id]:hover { background: #e0f2fe !important; }
+  .xl-tbl tbody tr[data-xl-rap-id]:hover td { color: #0c4a6e !important; font-weight: 600; }
   #print-root { display: none; }
   .fo21-tbl { width: 100%; border-collapse: collapse; font-size: 9.5px; }
   .fo21-tbl th, .fo21-tbl td { border: 1px solid #0f172a; padding: 3px 5px; vertical-align: middle; }
@@ -354,6 +364,17 @@
     #print-root .fo02-paper.pp-multi-paper {
       border: none !important;
       padding: 0 !important;
+    }
+    #print-root .fo02-paper.fo02-enq-paper {
+      border: none !important;
+      padding: 4px 6px !important;
+      font-family: Calibri, "Segoe UI", Arial, sans-serif !important;
+      font-size: 11.5pt !important;
+      min-height: auto !important;
+    }
+    #print-root .fo02-paper.fo02-enq-paper .fo02-sign-bottom {
+      margin-top: 38px !important;
+      padding: 10px 28px 80px !important;
     }
     #print-root .pp-page {
       min-height: 274mm !important;
@@ -11696,15 +11717,100 @@
 
     const kpiEl = document.getElementById('rap-kpis');
     if (kpiEl) {
-      const totMaj = raps.reduce((s, r) =>s + (Number(r.ncMaj) || 0), 0);
-      const totMin = raps.reduce((s, r) =>s + (Number(r.ncMin) || 0), 0);
-      const totPlan = raps.reduce((s, r) =>s + (Number(r.actPlan) || 0), 0);
-      const totReal = raps.reduce((s, r) =>s + (Number(r.actReal) || 0), 0);
+      // FIX52: Déduplication des écarts récurrents encore ouverts (cycle de vie Ouvert -> Fermé -> Réouverture)
+      const dedupRes = (() => {
+        const sortedT = filteredTournees.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        const openState = new Map(); // key: machine|critId -> { grav: 'MAJ'|'MIN', closed: false }
+        let uMaj = 0, uMin = 0, rawOcc = 0;
+
+        sortedT.forEach(tr => {
+          const z = (typeof findZoneForTournee === 'function') ? findZoneForTournee(tr) : null;
+          if (!z || !Array.isArray(z.criteria)) return;
+          const eff = (typeof getEffectiveTourneeScores === 'function') ? getEffectiveTourneeScores(tr).scores : (tr.scores || {});
+          const mKey = (typeof normMach === 'function') ? normMach(tr.machine) : String(tr.machine || '').toLowerCase();
+          z.criteria.forEach(c => {
+            const val = eff[c.id];
+            if (val === 'NA' || val === undefined || val === '') return;
+            const num = Number(val);
+            if (Number.isNaN(num)) return;
+            const cat = (typeof matchCritCat === 'function') ? matchCritCat(c.label) : 'Autre';
+            const grav = (cat === 'Traçage / 5S' || cat === 'Fuites / Propreté')
+              ? 'MIN'
+              : ((typeof inferGravite === 'function') ? inferGravite(cat, c.label) : 'MIN');
+            const key = mKey + '|' + (c.id || cat);
+            const cur = openState.get(key);
+            if (num >= c.max) {
+              // Critère corrigé / revenu conforme -> clôture l'écart ouvert
+              if (cur && cur.open) cur.open = false;
+            } else {
+              rawOcc++;
+              if (!cur || !cur.open) {
+                // Nouvel écart unique (jamais ouvert ou déjà clôturé auparavant)
+                openState.set(key, { open: true, grav, mKey, critId: String(c.id || '').trim(), cat: String(cat || '').trim().toLowerCase(), label: String(c.label || '').trim().toLowerCase() });
+                if (grav === 'MAJ') uMaj++; else uMin++;
+              } else if (cur.grav === 'MIN' && grav === 'MAJ') {
+                // Même écart dont la gravité s'aggrave (1 -> 0): reclassement sans doublon
+                cur.grav = 'MAJ';
+                uMin = Math.max(0, uMin - 1);
+                uMaj++;
+              }
+            }
+          });
+        });
+
+        // Fallback/complément pour les écarts saisis hors check-list dans la période
+        const rapDates = new Set(raps.map(r => r.date));
+        const standaloneEcs = (db.ecarts || []).filter(e => {
+          if (typeof inferActionNature === 'function' && inferActionNature(e) === 'Amélioration') return false;
+          if (!matchPerPos(e.date, e.poste)) return false;
+          if (fZone !== 'ALL' && e.zoneId !== fZone && !(zoneMachNorms && zoneMachNorms.has(normMach(e.machine)))) return false;
+          if (fMach !== 'ALL' && normMach(e.machine) !== fMach) return false;
+          return true;
+        });
+        const ecSeen = new Set();
+        standaloneEcs.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(e => {
+          const emKey = normMach(e.machine);
+          const eCritId = String(e.critId || '').trim();
+          const eCat = String(e.critCat || '').trim().toLowerCase();
+          const eOrgane = String(e.organe || e.desc || '').trim().toLowerCase();
+          const eKey = emKey + '|' + (eCritId || eCat || eOrgane);
+          if (e.statut === 'Réalisé') {
+            ecSeen.delete(eKey);
+            return;
+          }
+          if (ecSeen.has(eKey)) return;
+          // FIX52: Ne pas compter deux fois uniquement si le MÊME critère (critId ou même catégorie) est déjà ouvert sur cette machine
+          const alreadyFromT = Array.from(openState.values()).some(st => {
+            if (!st.open || st.mKey !== emKey) return false;
+            if (eCritId && st.critId) return st.critId === eCritId;
+            if (eCat && eCat !== 'autre' && st.cat) return st.cat === eCat;
+            return false;
+          });
+          if (sortedT.length > 0 && alreadyFromT && rapDates.has(e.date)) return;
+          ecSeen.add(eKey);
+          const g = (typeof inferGravite === 'function') ? inferGravite(e.critCat, e.organe || e.desc) : (e.gravite || 'MIN');
+          if (g === 'MAJ') uMaj++; else uMin++;
+        });
+
+        const rawMaj = raps.reduce((s, r) => s + (Number(r.ncMaj) || 0), 0);
+        const rawMin = raps.reduce((s, r) => s + (Number(r.ncMin) || 0), 0);
+        // Si aucune tournée filtrée n'est présente, utiliser les totaux des rapports
+        if (sortedT.length === 0 && standaloneEcs.length === 0) {
+          return { maj: rawMaj, min: rawMin, rawMaj, rawMin, deduped: false };
+        }
+        return { maj: uMaj, min: uMin, rawMaj, rawMin, deduped: (uMaj + uMin) < (rawMaj + rawMin) };
+      })();
+
+      const totPlan = raps.reduce((s, r) => s + (Number(r.actPlan) || 0), 0);
+      const totReal = raps.reduce((s, r) => s + (Number(r.actReal) || 0), 0);
       const totDenom = (totReal > totPlan) ? (totReal + totPlan) : totPlan;
       const taux = totDenom ? Math.min(100, Math.round(totReal * 100 / totDenom)) : (raps.length ? 100 : 0);
+      const ncSub = dedupRes.deduped
+        ? `NC MAJ / MIN uniques (sans doublons • brut: ${dedupRes.rawMaj}/${dedupRes.rawMin})`
+        : `NC MAJ / MIN (sans doublons)`;
       kpiEl.innerHTML = `
         <div class="kpi-box"><div class="kpi-val">${raps.length}</div><div class="kpi-lbl">Rapports FO-21</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:var(--red);">${totMaj} / ${totMin}</div><div class="kpi-lbl">NC MAJ / MIN</div></div>
+        <div class="kpi-box" title="Écarts uniques dédupliqués : un écart déjà ouvert reste compté 1 seule fois jusqu'à sa clôture / remise en conformité."><div class="kpi-val" style="color:var(--red);">${dedupRes.maj} / ${dedupRes.min}</div><div class="kpi-lbl">${ncSub}</div></div>
         <div class="kpi-box"><div class="kpi-val" style="color:var(--green);">${taux}%</div><div class="kpi-lbl">Actions réalisées (${totReal}/${totDenom})</div></div>
         <div class="kpi-box"><div class="kpi-val" style="color:var(--indigo);">${filteredTournees.length}</div><div class="kpi-lbl">Relevés Check-lists</div></div>
       `;
@@ -14587,20 +14693,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       if (uniq.includes(prev)) sel.value = prev;
     };
 
-    const dateMode = document.getElementById('xl-f-date-mode')?.value || '';
-    const dvWrap = document.getElementById('xl-f-date-val-wrap');
-    const dvLbl = document.getElementById('xl-f-date-val-lbl');
-    if (dvWrap) {
-      if (!dateMode) {
-        dvWrap.style.display = 'none';
-      } else {
-        dvWrap.style.display = '';
-        if (dvLbl) dvLbl.textContent = dateMode === 'jour' ? 'Choisir Jour' : (dateMode === 'semaine' ? 'Choisir Semaine' : 'Choisir Mois');
-        const dateVals = rows.map(r => dateMode === 'jour' ? r.date : (dateMode === 'semaine' ? r.semaine : r.mois));
-        fillSelect('xl-f-date-val', dateVals, 'Tous');
-      }
-    }
-
+    // FIX51: Zone & Machine first so CHOISIR JOUR/SEMAINE/MOIS only lists dates with data for the selected zone/machine
     fillSelect('xl-f-zone', rows.map(r => r.zone), 'Toutes les zones');
 
     const selZone = document.getElementById('xl-f-zone')?.value || '';
@@ -14611,6 +14704,29 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       mWrap.style.display = machines.length ? '' : 'none';
     }
     fillSelect('xl-f-machine', machines, 'Toutes les machines');
+
+    const selMach = document.getElementById('xl-f-machine')?.value || '';
+    const dRows = selMach ? mRows.filter(r => r.machine === selMach) : mRows;
+
+    const dateMode = document.getElementById('xl-f-date-mode')?.value || '';
+    const dvWrap = document.getElementById('xl-f-date-val-wrap');
+    const dvLbl = document.getElementById('xl-f-date-val-lbl');
+    if (dvWrap) {
+      if (!dateMode) {
+        dvWrap.style.display = 'none';
+      } else {
+        dvWrap.style.display = '';
+        if (dvLbl) dvLbl.textContent = dateMode === 'jour' ? 'Choisir Jour' : (dateMode === 'semaine' ? 'Choisir Semaine' : 'Choisir Mois');
+        const dateVals = dRows.map(r => dateMode === 'jour' ? r.date : (dateMode === 'semaine' ? r.semaine : r.mois)).filter(Boolean);
+        const dvSel = document.getElementById('xl-f-date-val');
+        const prevDv = dvSel ? dvSel.value : '';
+        fillSelect('xl-f-date-val', dateVals, 'Tous');
+        // Si la date précédemment choisie n'existe pas pour cette zone/machine, réinitialiser à Tous
+        if (dvSel && prevDv && !dateVals.includes(prevDv)) {
+          dvSel.value = '';
+        }
+      }
+    }
     fillSelect('xl-f-crit', rows.map(r => r.crit), 'Tous');
     fillSelect('xl-f-statut', rows.map(r => r.statut), 'Tous');
 
@@ -14743,7 +14859,11 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
     const headers = getExcelSheetHeaders(sheet);
     const thead = `<thead><tr>${headers.map(h => `<th>${escXml(h)}</th>`).join('')}</tr></thead>`;
-    const tbody = `<tbody>${filtered.map(r => `<tr>${r.cells.map(c => {
+    const tbody = `<tbody>${filtered.map(r => {
+      const trAttr = (sheet === 'rapports' && r.raw)
+        ? ` data-xl-rap-id="${escXml(String(r.raw.id || ''))}" data-xl-rap-date="${escXml(String(r.date || ''))}" data-xl-rap-horaire="${escXml(String(r.raw.horaire || ''))}" title="Cliquer pour ouvrir ce Rapport Journalier FO-21 détaillé" style="cursor:pointer;"`
+        : '';
+      return `<tr${trAttr}>${r.cells.map(c => {
       const s = String(c ?? '—');
       if (s === 'Réalisé' || s === 'Conforme' || s === '100% OK' || s === 'Oui') {
         return `<td><span class="badge badge-ok">${escXml(s)}</span></td>`;
@@ -14756,8 +14876,31 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       }
       const isWide = s.length > 28;
       return `<td${isWide ? ' class="xl-wide"' : ''}>${escXml(s)}</td>`;
-    }).join('')}</tr>`).join('')}</tbody>`;
+    }).join('')}</tr>`;
+    }).join('')}</tbody>`;
     wrap.innerHTML = `<table class="xl-tbl">${thead}${tbody}</table>`;
+    // FIX51: Liaison clic sur une ligne Rapports_FO21 -> ouvre le rapport détaillé
+    if (sheet === 'rapports') {
+      wrap.querySelectorAll('tr[data-xl-rap-id]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const rid = tr.dataset.xlRapId || '';
+          const rdate = tr.dataset.xlRapDate || '';
+          const rhor = tr.dataset.xlRapHoraire || '';
+          const rap = (db.rapports || []).find(x => (rid && String(x.id) === rid) || (x.date === rdate && (x.horaire || '') === rhor));
+          if (!rap) return;
+          if (typeof goToTab === 'function') goToTab('rapport');
+          if (typeof loadRapportIntoForm === 'function') {
+            loadRapportIntoForm(rap, { silent: false });
+          } else {
+            const rd = document.getElementById('r-date');
+            if (rd) rd.value = rap.date || TODAY;
+            const rh = document.getElementById('r-horaire');
+            if (rh && rap.horaire) rh.value = rap.horaire;
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
   }
 
   document.querySelectorAll('#xl-sheet-tabs .xl-tab').forEach(btn => {
@@ -14775,7 +14918,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   ['xl-f-date-mode', 'xl-f-date-val', 'xl-f-zone', 'xl-f-machine', 'xl-f-crit', 'xl-f-statut'].forEach(id => {
     document.getElementById(id)?.addEventListener('change', () => {
-      if (id === 'xl-f-date-mode' || id === 'xl-f-zone') {
+      if (id === 'xl-f-date-mode' || id === 'xl-f-zone' || id === 'xl-f-machine') {
         populateExcelFilters();
       }
       renderExcelTable();
@@ -16463,13 +16606,13 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           <thead><tr><th>Nom</th><th>Qualité</th><th>Signature</th></tr></thead>
           <tbody>${partRows.join('')}</tbody>
         </table>
-        <div style="font-weight:700;text-decoration:underline;margin:12px 0 4px;">Analyse des causes :</div>
-        <div style="white-space:pre-line;margin-bottom:12px;padding:6px 8px;min-height:85px;border:1px solid #cbd5e1;">${escXml(f.causes || '—')}</div>
+        <div style="font-weight:700;text-decoration:underline;margin:14px 0 6px;">Analyse des causes :</div>
+        <div style="white-space:pre-line;margin-bottom:16px;padding:4px 2px;min-height:88px;border:none;line-height:1.45;">${escXml(f.causes || '—')}</div>
         <table class="fo02-tbl">
           <thead><tr><th style="width:52%;">Les actions correctives et/ou préventives engagées</th><th>Responsable</th><th>Date prévue</th><th>Date de réalisation</th></tr></thead>
           <tbody>${actRows}</tbody>
         </table>
-        <div class="fo02-sign-bottom" style="display:flex;justify-content:space-between;margin-top:24px;padding:8px 14px 28px;font-weight:700;text-decoration:underline;">
+        <div class="fo02-sign-bottom" style="display:flex;justify-content:space-between;margin-top:34px;padding:10px 26px 76px;font-weight:700;font-style:italic;text-decoration:underline;page-break-inside:avoid;">
           <span>Animateur sécurité de la filière</span>
           <span>Responsable Sécurité</span>
         </div>
