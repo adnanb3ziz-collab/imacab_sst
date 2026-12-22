@@ -3927,6 +3927,44 @@
     }
   }
 
+
+  /* FIX56: AI Vision Document Scanner Bar (Plan de prévention & Permis) */
+  .ai-scan-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: linear-gradient(135deg, rgba(79,70,229,.08), rgba(16,185,129,.08));
+    border: 1.5px dashed rgba(79,70,229,.45); border-radius: 12px;
+    padding: 9px 12px; margin-bottom: 12px;
+  }
+  .ai-scan-bar-info { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
+  .ai-scan-bar-title { font-size: 12.5px; font-weight: 900; color: #312e81; }
+  .ai-scan-bar-sub { font-size: 11px; color: #475569; font-weight: 600; }
+  .ai-scan-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .ai-scan-btn {
+    border: none; border-radius: 9px; padding: 7px 12px; font-size: 12px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    background: linear-gradient(135deg, #4f46e5, #059669); color: #fff;
+    box-shadow: 0 3px 10px rgba(79,70,229,.25);
+  }
+  .ai-scan-btn:hover { filter: brightness(1.06); }
+  .ai-scan-key-btn {
+    border: 1px solid #cbd5e1; background: #fff; color: #334155;
+    border-radius: 9px; padding: 6px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .ai-scan-status {
+    width: 100%; font-size: 11.5px; font-weight: 700; color: #0f766e; margin-top: 2px; display: none;
+  }
+  .ai-scan-status.err { color: #b91c1c; }
+  .ai-scan-status.warn { color: #b45309; background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35); padding: 6px 9px; border-radius: 8px; }
+  .ai-scan-status.ok { color: #166534; background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.35); padding: 6px 9px; border-radius: 8px; }
+  body.dark-mode .ai-scan-bar, body.nx-dark .ai-scan-bar {
+    background: rgba(79,70,229,.16); border-color: rgba(129,140,248,.55);
+  }
+  body.dark-mode .ai-scan-bar-title, body.nx-dark .ai-scan-bar-title { color: #c7d2fe; }
+  body.dark-mode .ai-scan-bar-sub, body.nx-dark .ai-scan-bar-sub { color: #cbd5e1; }
+  body.dark-mode .ai-scan-key-btn, body.nx-dark .ai-scan-key-btn {
+    background: #1e293b; color: #e2e8f0; border-color: #475569;
+  }
+
 </style>
 
 
@@ -5213,6 +5251,19 @@
 
       <!-- TAB 1: FORMULAIRE -->
       <div id="pp-pane-form" class="card" style="padding:12px 14px;">
+        <div class="ai-scan-bar" id="ai-scan-pp-bar">
+          <div class="ai-scan-bar-info">
+            <span class="ai-scan-bar-title">Scanner IA — Plan de prévention (FO-18)</span>
+            <span class="ai-scan-bar-sub">Prenez en photo 1 ou plusieurs pages : remplissage automatique</span>
+          </div>
+          <div class="ai-scan-actions">
+            <input type="file" id="ai-scan-pp-inp" accept="image/*" multiple capture="environment" style="display:none;">
+            <button type="button" class="ai-scan-btn" id="btn-ai-scan-pp">Scanner photo(s) IA</button>
+            <button type="button" class="ai-scan-key-btn" data-ai-proofs-view="pp">Preuves</button>
+            <button type="button" class="ai-scan-key-btn" data-ai-key-cfg="1">Clé IA</button>
+          </div>
+          <div class="ai-scan-status" id="ai-scan-pp-status"></div>
+        </div>
         <div class="field" style="margin-bottom:10px;">
           <label>Type de Plan de prévention</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -5398,6 +5449,19 @@
       </div>
 
       <div id="pm-form-wrap" class="card" style="padding:12px 14px;">
+        <div class="ai-scan-bar" id="ai-scan-pm-bar">
+          <div class="ai-scan-bar-info">
+            <span class="ai-scan-bar-title">Scanner IA — Permis de travail (FO-03 / Feu / etc.)</span>
+            <span class="ai-scan-bar-sub">Photo du permis rempli : extraction automatique des champs</span>
+          </div>
+          <div class="ai-scan-actions">
+            <input type="file" id="ai-scan-pm-inp" accept="image/*" capture="environment" style="display:none;">
+            <button type="button" class="ai-scan-btn" id="btn-ai-scan-pm">Scanner photo IA</button>
+            <button type="button" class="ai-scan-key-btn" data-ai-proofs-view="pm">Preuves</button>
+            <button type="button" class="ai-scan-key-btn" data-ai-key-cfg="1">Clé IA</button>
+          </div>
+          <div class="ai-scan-status" id="ai-scan-pm-status"></div>
+        </div>
         <div id="pm-editing-banner" style="display:none;align-items:center;justify-content:space-between;gap:8px;background:#eef2ff;border:1.5px solid #818cf8;color:#312e81;padding:8px 10px;border-radius:8px;margin-bottom:10px;font-size:12px;font-weight:700;">
           <span id="pm-editing-label">Mode modification</span>
           <button type="button" class="btn btn-xs btn-outline" id="btn-pm-cancel-edit" style="background:#fff;color:#3730a3;border-color:#a5b4fc;">Annuler</button>
@@ -26549,6 +26613,456 @@ function closeFormationAccueil() {
 })();
 </script>
 
+
+
+<script>
+/* FIX58: Gemini Vision AI Scanner + Signature/Cachet Gate + IndexedDB Proof Archive + Export & Free Space */
+(function() {
+  var KEY_STORE = 'imacab_sst_gemini_api_key';
+  var LEGACY_PROOFS_KEY = 'imacab_sst_ai_proofs_v1';
+  var IDB_NAME = 'imacab_sst_ai_proofs_idb';
+  var IDB_STORE = 'proofs';
+  var MODEL = 'gemini-2.5-flash';
+
+  function getApiKey() {
+    try { return (localStorage.getItem(KEY_STORE) || '').trim(); } catch (e) { return ''; }
+  }
+  function configureApiKey() {
+    var cur = getApiKey();
+    var val = window.prompt(
+      'Clé API Gemini (stockée uniquement localement sur cet appareil, jamais publiée sur GitHub) :',
+      cur
+    );
+    if (val === null) return '';
+    val = val.trim();
+    try {
+      if (val) localStorage.setItem(KEY_STORE, val);
+      else localStorage.removeItem(KEY_STORE);
+    } catch (e) {}
+    return val;
+  }
+
+  // --- IndexedDB helpers (high capacity, replaces 5 MB localStorage limit) ---
+  function openProofDB() {
+    return new Promise(function(resolve, reject) {
+      if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB indisponible'));
+      var req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = function() {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = function() { resolve(req.result); };
+      req.onerror = function() { reject(req.error || new Error('Erreur IndexedDB')); };
+    });
+  }
+
+  async function migrateLegacyProofs() {
+    try {
+      var raw = localStorage.getItem(LEGACY_PROOFS_KEY);
+      if (!raw) return;
+      var oldList = JSON.parse(raw || '[]');
+      if (Array.isArray(oldList) && oldList.length) {
+        var db = await openProofDB();
+        await new Promise(function(resolve, reject) {
+          var tx = db.transaction(IDB_STORE, 'readwrite');
+          var st = tx.objectStore(IDB_STORE);
+          oldList.forEach(function(item, idx) {
+            if (!item.id) item.id = 'legacy_' + Date.now() + '_' + idx;
+            st.put(item);
+          });
+          tx.oncomplete = resolve;
+          tx.onerror = function() { reject(tx.error); };
+        });
+      }
+      localStorage.removeItem(LEGACY_PROOFS_KEY);
+    } catch (e) { console.warn('FIX58 migration:', e); }
+  }
+
+  async function loadProofs(kind) {
+    await migrateLegacyProofs();
+    try {
+      var db = await openProofDB();
+      var all = await new Promise(function(resolve, reject) {
+        var tx = db.transaction(IDB_STORE, 'readonly');
+        var req = tx.objectStore(IDB_STORE).getAll();
+        req.onsuccess = function() { resolve(req.result || []); };
+        req.onerror = function() { reject(req.error); };
+      });
+      all.sort(function(a, b) { return String(b.createdAt || b.date || '').localeCompare(String(a.createdAt || a.date || '')); });
+      return kind ? all.filter(function(x) { return x.kind === kind; }) : all;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  async function saveProof(entry) {
+    await migrateLegacyProofs();
+    entry.id = entry.id || ('proof_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+    entry.createdAt = new Date().toISOString();
+    try {
+      var db = await openProofDB();
+      await new Promise(function(resolve, reject) {
+        var tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(entry);
+        tx.oncomplete = resolve;
+        tx.onerror = function() { reject(tx.error); };
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function deleteProof(id) {
+    try {
+      var db = await openProofDB();
+      await new Promise(function(resolve, reject) {
+        var tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(id);
+        tx.oncomplete = resolve;
+        tx.onerror = function() { reject(tx.error); };
+      });
+    } catch (e) {}
+  }
+
+  async function clearProofs(kind) {
+    var list = await loadProofs(kind);
+    try {
+      var db = await openProofDB();
+      await new Promise(function(resolve, reject) {
+        var tx = db.transaction(IDB_STORE, 'readwrite');
+        var st = tx.objectStore(IDB_STORE);
+        list.forEach(function(item) { st.delete(item.id); });
+        tx.oncomplete = resolve;
+        tx.onerror = function() { reject(tx.error); };
+      });
+      return list.length;
+    } catch (e) { return 0; }
+  }
+
+  function estimateSizeMB(list) {
+    var bytes = 0;
+    list.forEach(function(p) {
+      (p.images || []).forEach(function(src) { bytes += String(src || '').length * 0.75; });
+    });
+    return (bytes / (1024 * 1024)).toFixed(2);
+  }
+
+  function exportProofsFile(list, kind) {
+    var esc = function(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+    var lbl = kind === 'pp' ? 'Plans_de_Prevention_Signes' : (kind === 'pm' ? 'Permis_de_Travail_Signes' : 'Archives_Preuves_SST');
+    var today = new Date().toISOString().slice(0, 10);
+    var body = list.map(function(p) {
+      var imgs = (p.images || []).map(function(src, j) {
+        return '<div class="pg"><div class="pg-t">Page ' + (j + 1) + '</div><img src="' + src + '" alt="Page ' + (j + 1) + '"></div>';
+      }).join('');
+      return '<section class="doc"><h2>' + esc(p.label || 'Document signé') + '</h2><div class="meta">Date : ' + esc(p.date || '') + ' • Type : ' + esc(p.kind === 'pp' ? 'Plan de prévention (FO-18)' : 'Permis de travail (FO-03)') + ' • Signatures + Cachet vérifiés</div>' + imgs + '</section>';
+    }).join('');
+    var outHtml = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>' + lbl + '_' + today + '</title>' +
+      '<style>body{font-family:Calibri,Arial,sans-serif;margin:18px;color:#0f172a;background:#f8fafc;}' +
+      'h1{margin:0 0 12px;font-size:20px;} .doc{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:18px;page-break-after:always;}' +
+      '.meta{font-size:12px;color:#475569;margin-bottom:10px;} .pg{margin-bottom:12px;} .pg-t{font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px;}' +
+      'img{max-width:100%;border:1px solid #cbd5e1;border-radius:6px;} @media print{body{background:#fff;margin:0;} .doc{border:none;padding:0;}}</style></head>' +
+      '<body><h1>IMACAB SST — ' + esc(lbl.replace(/_/g, ' ')) + ' (' + today + ')</h1>' + body + '</body></html>';
+    var blob = new Blob([outHtml], { type: 'text/html;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'IMACAB_' + lbl + '_' + today + '.html';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function setStatus(id, msg, kind) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.style.display = msg ? 'block' : 'none';
+    el.className = 'ai-scan-status' + (kind ? ' ' + kind : '');
+    el.textContent = msg || '';
+  }
+
+  function fileToJpegBase64(file, maxSide) {
+    return new Promise(function(resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function() { reject(new Error('Lecture fichier impossible')); };
+      reader.onload = function() {
+        var img = new Image();
+        img.onerror = function() { reject(new Error('Image invalide')); };
+        img.onload = function() {
+          var w = img.width, h = img.height, lim = maxSide || 1280;
+          if (w > lim || h > lim) {
+            if (w >= h) { h = Math.round(h * lim / w); w = lim; }
+            else { w = Math.round(w * lim / h); h = lim; }
+          }
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          var url = cv.toDataURL('image/jpeg', 0.72);
+          resolve({ mimeType: 'image/jpeg', data: url.split(',')[1], dataUrl: url });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function setField(id, val) {
+    if (val === undefined || val === null) return false;
+    var s = String(val).trim();
+    if (!s) return false;
+    var el = document.getElementById(id);
+    if (!el) return false;
+    if (el.tagName === 'SELECT') {
+      var low = s.toLowerCase();
+      var found = false;
+      for (var i = 0; i < el.options.length; i++) {
+        var o = el.options[i];
+        if (o.value.toLowerCase() === low || o.text.toLowerCase().indexOf(low) !== -1) {
+          el.value = o.value; found = true; break;
+        }
+      }
+      if (!found) return false;
+    } else {
+      el.value = s;
+    }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
+  function shouldArchiveProof(kind, d) {
+    var missing = Array.isArray(d.signatures_manquantes) ? d.signatures_manquantes.filter(function(x) { return String(x || '').trim(); }) : [];
+    var sigsOk = (d.signatures_completes === true) && missing.length === 0;
+    var cachetOk = (kind === 'pm') ? true : (d.cachet_present === true);
+    if (!cachetOk && missing.indexOf('Cachet') === -1) missing.push('Cachet');
+    return { ok: sigsOk && cachetOk, missing: missing };
+  }
+
+  async function callGeminiVision(files, promptText) {
+    var apiKey = getApiKey();
+    if (!apiKey) apiKey = configureApiKey();
+    if (!apiKey) throw new Error('Clé API Gemini manquante (cliquez sur "Clé IA").');
+
+    var parts = [{ text: promptText }];
+    var allDataUrls = [];
+    for (var i = 0; i < files.length && i < 5; i++) {
+      var img = await fileToJpegBase64(files[i], 1280);
+      allDataUrls.push(img.dataUrl);
+      parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
+    }
+
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent?key=' + encodeURIComponent(apiKey);
+    var res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: parts }],
+        generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+      })
+    });
+    if (!res.ok) {
+      var errTxt = await res.text();
+      throw new Error('Erreur API Gemini (' + res.status + ') : ' + errTxt.slice(0, 140));
+    }
+    var data = await res.json();
+    var txt = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '{}';
+    txt = txt.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+    return { parsed: JSON.parse(txt), images: allDataUrls };
+  }
+
+  async function openProofsModal(kind) {
+    var list = await loadProofs(kind);
+    var sizeMB = estimateSizeMB(list);
+    var title = kind === 'pp' ? 'Preuves archivées — Plan de prévention' : 'Preuves archivées — Permis de travail';
+    var esc = function(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+    var toolbar = list.length
+      ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;background:rgba(15,23,42,.04);">' +
+          '<span style="font-size:12px;font-weight:700;">Stockage IndexedDB : <b>' + sizeMB + ' MB</b> (' + list.length + ' dossier(s))</span>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="ai-scan-btn" id="btn-proofs-export">Exporter pour Drive (.html / PDF)</button>' +
+            '<button type="button" class="ai-scan-key-btn" id="btn-proofs-clear" style="color:#b91c1c;border-color:#fca5a5;">Libérer l\'espace</button>' +
+          '</div>' +
+        '</div>'
+      : '';
+    var body = toolbar + (list.length
+      ? list.map(function(p) {
+          var imgs = (p.images || []).map(function(src, j) {
+            return '<a href="' + src + '" target="_blank" style="display:inline-block;margin:4px;"><img src="' + src + '" alt="Page ' + (j+1) + '" style="width:120px;height:160px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;"></a>';
+          }).join('');
+          return '<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:10px;">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">' +
+              '<div style="font-weight:800;font-size:13px;">' + esc(p.label || 'Document signé') + ' <span class="kpi-dd-badge ok">Signatures + Cachet OK</span></div>' +
+              '<button type="button" class="ai-scan-key-btn" data-del-proof="' + esc(p.id) + '" style="padding:3px 8px;font-size:11px;color:#b91c1c;">Supprimer</button>' +
+            '</div>' +
+            '<div style="font-size:11px;color:#64748b;margin:2px 0 6px;">Date : ' + esc(p.date || '') + ' • ' + (p.images ? p.images.length : 0) + ' page(s)</div>' +
+            '<div>' + imgs + '</div></div>';
+        }).join('')
+      : '<div class="kpi-dd-empty">Aucune preuve complète archivée pour le moment (les photos incomplètes ne sont pas archivées).</div>');
+    if (typeof window.openKpiDrillModal === 'function') {
+      window.openKpiDrillModal(title + ' (' + list.length + ')', 'IndexedDB haute capacité • Export Drive + libération d\'espace', body, function(wrap) {
+        var expBtn = wrap.querySelector('#btn-proofs-export');
+        if (expBtn) expBtn.addEventListener('click', function() { exportProofsFile(list, kind); });
+        var clrBtn = wrap.querySelector('#btn-proofs-clear');
+        if (clrBtn) clrBtn.addEventListener('click', async function() {
+          if (window.confirm('Avez-vous déjà exporté et déposé le fichier sur Google Drive / OneDrive ?\nCliquez OK pour supprimer ces ' + list.length + ' archive(s) locales et libérer ' + sizeMB + ' MB.')) {
+            await clearProofs(kind);
+            openProofsModal(kind);
+          }
+        });
+        wrap.querySelectorAll('[data-del-proof]').forEach(function(btn) {
+          btn.addEventListener('click', async function() {
+            if (window.confirm('Supprimer cette preuve de l\'appareil ?')) {
+              await deleteProof(btn.getAttribute('data-del-proof'));
+              openProofsModal(kind);
+            }
+          });
+        });
+      });
+    }
+  }
+
+  async function scanPlanPrevention(files) {
+    if (!files || !files.length) return;
+    setStatus('ai-scan-pp-status', 'Analyse IA des champs, signatures et cachet (' + files.length + ' photo(s))...', '');
+    try {
+      var prompt = 'Analyse ces photos d\'un Plan de prévention HSE IMACAB (PS-01/FO-18) rempli. ' +
+        'Vérifie AUSSI chaque case de signature du tableau Validation (Chargé d\'opération, Représentant ST, Animateur SST, Responsable SST) et la présence d\'un cachet. ' +
+        'Retourne UNIQUEMENT un objet JSON : ' +
+        '{"date":"YYYY-MM-DD","organisme":"Sous-traitant ou IMACAB","entreprise":"","rep":"","charge":"","lieu":"","nature":"","personnel":"noms séparés par virgule","d_deb":"YYYY-MM-DD","h_deb":"HH:MM","d_fin":"YYYY-MM-DD","h_fin":"HH:MM","conduite":"","hab":"","conformite":"","urg_nom":"","urg_tel":"","anim":"","resp_sst":"","signatures_completes":false,"cachet_present":false,"signatures_manquantes":["liste exacte des signatures ou cachet manquants"]}.';
+      var out = await callGeminiVision(files, prompt);
+      var d = out.parsed || {};
+      var n = 0;
+      if (setField('pp-date', d.date)) n++;
+      if (setField('pp-organisme', d.organisme)) n++;
+      if (setField('pp-entreprise', d.entreprise)) n++;
+      if (setField('pp-rep', d.rep)) n++;
+      if (setField('pp-charge', d.charge)) n++;
+      if (setField('pp-lieu', d.lieu)) n++;
+      if (setField('pp-nature', d.nature)) n++;
+      if (setField('pp-personnel', d.personnel)) n++;
+      if (setField('pp-d-deb', d.d_deb)) n++;
+      if (setField('pp-h-deb', d.h_deb)) n++;
+      if (setField('pp-d-fin', d.d_fin)) n++;
+      if (setField('pp-h-fin', d.h_fin)) n++;
+      if (setField('pp-conduite', d.conduite)) n++;
+      if (setField('pp-hab', d.hab)) n++;
+      if (setField('pp-conformite', d.conformite)) n++;
+      if (setField('pp-urg-nom', d.urg_nom)) n++;
+      if (setField('pp-urg-tel', d.urg_tel)) n++;
+      if (setField('pp-anim', d.anim)) n++;
+      if (setField('pp-resp-sst', d.resp_sst)) n++;
+
+      var gate = shouldArchiveProof('pp', d);
+      if (gate.ok) {
+        var saved = await saveProof({
+          kind: 'pp',
+          date: d.date || new Date().toISOString().slice(0, 10),
+          label: (d.entreprise || 'ST') + ' — ' + (d.lieu || 'Plan de prévention'),
+          images: out.images
+        });
+        setStatus(
+          'ai-scan-pp-status',
+          'Champs remplis (' + n + ') • Complet (toutes signatures + cachet détectés) : ' +
+            (saved ? out.images.length + ' photo(s) archivée(s) dans IndexedDB (voir "Preuves").' : 'erreur d\'archivage.'),
+          saved ? 'ok' : 'warn'
+        );
+      } else {
+        setStatus(
+          'ai-scan-pp-status',
+          'Champs remplis (' + n + ') • Photos NON archivées (dossier incomplet) — Manque : ' + (gate.missing.join(', ') || 'signatures / cachet') + '.',
+          'warn'
+        );
+      }
+    } catch (err) {
+      setStatus('ai-scan-pp-status', err.message || 'Erreur lors du scan IA.', 'err');
+    }
+  }
+
+  async function scanPermis(files) {
+    if (!files || !files.length) return;
+    setStatus('ai-scan-pm-status', 'Analyse IA du permis et vérification des visas...', '');
+    try {
+      var prompt = 'Analyse cette photo d\'un Permis de travail IMACAB (ex: PS-01/FO-03 Permis de travail en hauteur). ' +
+        'Vérifie AUSSI chaque case Visa (Visa demandeur des travaux, Visa du Chargé de l\'opération, Visa service sécurité). ' +
+        'Retourne UNIQUEMENT un objet JSON : ' +
+        '{"service":"","demandeur":"","lieu":"","nature":"","date_deb":"YYYY-MM-DD","h_deb":"HH:MM","date_fin":"YYYY-MM-DD","h_fin":"HH:MM","charge":"","equipe":["nom1","nom2","nom3","nom4","nom5","nom6"],"signatures_completes":false,"cachet_present":false,"signatures_manquantes":["liste des visas manquants"]}.';
+      var out = await callGeminiVision(files, prompt);
+      var d = out.parsed || {};
+      var n = 0;
+      if (setField('pm-service', d.service)) n++;
+      if (setField('pm-demandeur', d.demandeur)) n++;
+      if (setField('pm-lieu', d.lieu)) n++;
+      if (setField('pm-nature', d.nature)) n++;
+      if (setField('pm-date-deb', d.date_deb)) n++;
+      if (setField('pm-h-deb', d.h_deb)) n++;
+      if (setField('pm-date-fin', d.date_fin)) n++;
+      if (setField('pm-h-fin', d.h_fin)) n++;
+      if (setField('pm-charge', d.charge)) n++;
+      if (Array.isArray(d.equipe)) {
+        for (var i = 0; i < 6 && i < d.equipe.length; i++) {
+          if (setField('pm-eq-' + (i + 1), d.equipe[i])) n++;
+        }
+      }
+
+      var gate = shouldArchiveProof('pm', d);
+      if (gate.ok) {
+        if (out.images[0]) {
+          var imgEl = document.getElementById('pm-photo-signe-img');
+          var prevEl = document.getElementById('pm-photo-signe-prev');
+          if (imgEl) imgEl.src = out.images[0];
+          if (prevEl) prevEl.style.display = 'block';
+        }
+        var saved = await saveProof({
+          kind: 'pm',
+          date: d.date_deb || new Date().toISOString().slice(0, 10),
+          label: (d.service || 'ST') + ' — ' + (d.lieu || 'Permis de travail'),
+          images: out.images
+        });
+        setStatus(
+          'ai-scan-pm-status',
+          'Champs remplis (' + n + ') • Complet (tous les visas détectés) : ' +
+            (saved ? 'photo archivée dans IndexedDB (voir "Preuves").' : 'erreur d\'archivage.'),
+          saved ? 'ok' : 'warn'
+        );
+      } else {
+        setStatus(
+          'ai-scan-pm-status',
+          'Champs remplis (' + n + ') • Photo NON archivée (visas incomplets) — Manque : ' + (gate.missing.join(', ') || 'visa(s)') + '.',
+          'warn'
+        );
+      }
+    } catch (err) {
+      setStatus('ai-scan-pm-status', err.message || 'Erreur lors du scan IA.', 'err');
+    }
+  }
+
+  document.addEventListener('click', function(ev) {
+    if (!ev.target || !ev.target.closest) return;
+    if (ev.target.closest('[data-ai-key-cfg]')) {
+      var k = configureApiKey();
+      if (k) window.alert('Clé API Gemini enregistrée localement sur cet appareil.');
+    }
+    var pv = ev.target.closest('[data-ai-proofs-view]');
+    if (pv) openProofsModal(pv.getAttribute('data-ai-proofs-view'));
+    if (ev.target.closest('#btn-ai-scan-pp')) {
+      var inp = document.getElementById('ai-scan-pp-inp');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+    if (ev.target.closest('#btn-ai-scan-pm')) {
+      var inp2 = document.getElementById('ai-scan-pm-inp');
+      if (inp2) { inp2.value = ''; inp2.click(); }
+    }
+  });
+  document.addEventListener('change', function(ev) {
+    if (ev.target && ev.target.id === 'ai-scan-pp-inp') scanPlanPrevention(ev.target.files);
+    if (ev.target && ev.target.id === 'ai-scan-pm-inp') scanPermis(ev.target.files);
+  });
+  // Migrate any legacy localStorage proofs quietly on boot
+  migrateLegacyProofs();
+})();
+</script>
 
 </body>
 </html>
