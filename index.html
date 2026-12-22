@@ -20614,30 +20614,58 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   function __normalizePpRiskRows(rawRisks) {
     const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    const out = (rawRisks && rawRisks.length ? rawRisks : [{ etape: '', situation: '', risque: '', gravite: '', maitrise: '' }]).map(x => ({
-      etape: String(x.etape || '').trim(),
-      situation: String(x.situation || '').trim(),
-      risque: String(x.risque || '').trim(),
-      gravite: x.gravite !== undefined && x.gravite !== null ? String(x.gravite).trim() : '',
-      maitrise: String(x.maitrise || '').trim()
-    }));
-    // If consecutive rows share the SAME (Étape + Situation) and one has maitrise while another is empty, share it!
-    for (let i = 0; i < out.length; ) {
-      const ek = norm(out[i].etape);
-      const sk = norm(out[i].situation);
+    const list = (rawRisks && rawRisks.length ? rawRisks : [{ etape: '', situation: '', risque: '', gravite: '', maitrise: '' }]);
+    let lastEt = '';
+    let lastSit = '';
+    const filled = list.map(x => {
+      const etRaw = String((x && x.etape) || '').trim();
+      const sitRaw = String((x && x.situation) || '').trim();
+      const etChanged = etRaw !== '' && norm(etRaw) !== norm(lastEt);
+      const et = etRaw || lastEt;
+      if (etRaw) lastEt = etRaw;
+      if (etChanged) lastSit = '';
+      const sit = sitRaw || lastSit;
+      if (sitRaw) lastSit = sitRaw;
+      return {
+        etape: et,
+        situation: sit,
+        risque: String((x && x.risque) || '').trim(),
+        gravite: (x && x.gravite !== undefined && x.gravite !== null) ? String(x.gravite).trim() : '',
+        maitrise: String((x && x.maitrise) || '').trim()
+      };
+    });
+    // Collapse consecutive rows sharing the exact same (Étape + Situation) when Situation is non-empty
+    // so Mort / Fracture / Traumatisme stay paired inside ONE unified row (zero horizontal split lines inside Col 3/4/5)!
+    const collapsed = [];
+    for (let i = 0; i < filled.length; ) {
+      const ek = norm(filled[i].etape);
+      const sk = norm(filled[i].situation);
       let j = i + 1;
-      if (ek || sk) {
-        while (j < out.length && norm(out[j].etape) === ek && norm(out[j].situation) === sk && sk !== '') j++;
+      if (ek && sk) {
+        while (j < filled.length && norm(filled[j].etape) === ek && norm(filled[j].situation) === sk) j++;
       }
       if (j - i > 1) {
-        const bestM = out.slice(i, j).map(x => x.maitrise).find(Boolean) || '';
-        for (let k = i; k < j; k++) {
-          if (!out[k].maitrise) out[k].maitrise = bestM;
-        }
+        const grp = filled.slice(i, j);
+        const allPairs = [];
+        grp.forEach(g => {
+          __splitRiskPairs(g).forEach(p => {
+            if (p.r || p.g) allPairs.push(p);
+          });
+        });
+        const bestM = grp.map(g => g.maitrise).find(Boolean) || '';
+        collapsed.push({
+          etape: grp[0].etape,
+          situation: grp[0].situation,
+          risque: allPairs.map(p => p.r).join('\n'),
+          gravite: allPairs.map(p => p.g).join('\n'),
+          maitrise: bestM
+        });
+      } else {
+        collapsed.push(filled[i]);
       }
       i = j;
     }
-    return out;
+    return collapsed;
   }
 
   function buildPpDocxBlob(pp) {
@@ -20687,7 +20715,16 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
             const items = raw.split(hasBullets ? /(?:\r?\n|\s*•\s*|(?=\s*\*\s+))/ : /\s*,\s*/).map(s => s.replace(/^[*•\-]+\s*/, '').trim()).filter(Boolean);
             return items.map(x => escXml('* ' + x)).join('</w:t><w:br/><w:t xml:space="preserve">');
           };
-          const _injectTcPr = (tcXml, extraXml) => tcXml.replace(/<w:tcPr>/, '<w:tcPr>' + extraXml);
+          const _injectTcPr = (tcXml, vmXml, valAlignXml) => tcXml.replace(/<w:tcPr>([\s\S]*?)<\/w:tcPr>/, (_, inner) => {
+            if (vmXml) {
+              if (/<w:tcW[^/]*\/>/.test(inner)) inner = inner.replace(/(<w:tcW[^/]*\/>)/, '$1' + vmXml);
+              else inner = vmXml + inner;
+            }
+            if (valAlignXml) {
+              inner = inner.replace(/<w:vAlign[^/]*\/>/g, '') + valAlignXml;
+            }
+            return '<w:tcPr>' + inner + '</w:tcPr>';
+          });
           const expandedRows = _normRisks.map((r, ri) => {
             const etKey = _norm(r.etape);
             const sitKey = _norm(r.situation);
@@ -20710,19 +20747,19 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
             if (tcs.length === 5) {
               let outRow = rowTpl.slice(0, tcs[0].start);
               // Col 1: Étape (merged across same Étape, vertically centered)
-              outRow += _injectTcPr(tcs[0].xml, vmEt + '<w:vAlign w:val="center"/>').replace('{{R_ETAPE}}', prevEtSame ? '' : escXml(r.etape || ''));
+              outRow += _injectTcPr(tcs[0].xml, vmEt, '<w:vAlign w:val="center"/>').replace('{{R_ETAPE}}', prevEtSame ? '' : escXml(r.etape || ''));
               outRow += rowTpl.slice(tcs[0].end, tcs[1].start);
               // Col 2: Situation dangereuse (merged across same Étape+Situation)
-              outRow += _injectTcPr(tcs[1].xml, vmSit + '<w:vAlign w:val="center"/>').replace('{{R_SIT}}', prevSitSame ? '' : escXml(r.situation || ''));
+              outRow += _injectTcPr(tcs[1].xml, vmSit, '<w:vAlign w:val="center"/>').replace('{{R_SIT}}', prevSitSame ? '' : escXml(r.situation || ''));
               outRow += rowTpl.slice(tcs[1].end, tcs[2].start);
               // Col 3: Risque HSE (line-by-line paired with Gravité)
-              outRow += _injectTcPr(tcs[2].xml, '<w:vAlign w:val="center"/>').replace('{{R_RISQ}}', rXml);
+              outRow += _injectTcPr(tcs[2].xml, '', '<w:vAlign w:val="center"/>').replace('{{R_RISQ}}', rXml);
               outRow += rowTpl.slice(tcs[2].end, tcs[3].start);
               // Col 4: Gravité (line-by-line paired with Risque HSE)
-              outRow += _injectTcPr(tcs[3].xml, '<w:vAlign w:val="center"/>').replace('{{R_GRAV}}', gXml);
+              outRow += _injectTcPr(tcs[3].xml, '', '<w:vAlign w:val="center"/>').replace('{{R_GRAV}}', gXml);
               outRow += rowTpl.slice(tcs[3].end, tcs[4].start);
               // Col 5: Moyen de maîtrise (merged strictly per Situation dangereuse!)
-              outRow += _injectTcPr(tcs[4].xml, vmSit + '<w:vAlign w:val="center"/>').replace('{{R_MAIT}}', prevSitSame ? '' : _fmtMaitXml(r.maitrise || ''));
+              outRow += _injectTcPr(tcs[4].xml, vmSit, '<w:vAlign w:val="center"/>').replace('{{R_MAIT}}', prevSitSame ? '' : _fmtMaitXml(r.maitrise || ''));
               outRow += rowTpl.slice(tcs[4].end);
               return outRow;
             }
@@ -20734,6 +20771,23 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
               .replace('{{R_MAIT}}', prevSitSame ? '' : _fmtMaitXml(r.maitrise || ''));
           }).join('');
           docXml = docXml.slice(0, trStart) + expandedRows + docXml.slice(trEnd + 7);
+          // Keep the Validation table together on one page so rows never split across pages!
+          docXml = docXml.replace(/<w:tbl>(?:(?!<\/w:tbl>).)*?Validation de l[\s\S]*?<\/w:tbl>/, tbl => {
+            const rows = tbl.match(/<w:tr(?:\s[^>]*)?>[\s\S]*?<\/w:tr>/g) || [];
+            let idxR2 = 0;
+            return tbl.replace(/<w:tr(?:\s[^>]*)?>[\s\S]*?<\/w:tr>/g, tr => {
+              const isLast = (idxR2 === rows.length - 1);
+              idxR2++;
+              let outTr = tr;
+              if (!/<w:cantSplit\/>/.test(outTr)) {
+                outTr = /<w:trPr>/.test(outTr) ? outTr.replace(/<w:trPr>/, '<w:trPr><w:cantSplit/>') : outTr.replace(/<w:tr(\s[^>]*)?>/, '$&<w:trPr><w:cantSplit/></w:trPr>');
+              }
+              if (!isLast) {
+                outTr = outTr.replace(/<w:pPr>/g, '<w:pPr><w:keepNext/>');
+              }
+              return outTr;
+            });
+          });
         }
       }
 
