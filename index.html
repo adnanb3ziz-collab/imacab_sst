@@ -5255,7 +5255,7 @@
         <div class="ai-scan-bar" id="ai-scan-pp-bar">
           <div class="ai-scan-bar-info">
             <span class="ai-scan-bar-title">Scanner IA — Plan de prévention (FO-18)</span>
-            <span class="ai-scan-bar-sub">Galerie ou caméra (1 à 10 photos) : tri &amp; rangement auto</span>
+            <span class="ai-scan-bar-sub">Galerie ou caméra (1 à 20 photos) : tri &amp; rangement auto</span>
           </div>
           <div class="ai-scan-actions">
             <input type="file" id="ai-scan-pp-inp" accept="image/*" multiple style="display:none;">
@@ -5551,7 +5551,7 @@
         <div class="ai-scan-bar" id="ai-scan-pm-bar">
           <div class="ai-scan-bar-info">
             <span class="ai-scan-bar-title">Scanner IA — Permis de travail (FO-03 / Feu / etc.)</span>
-            <span class="ai-scan-bar-sub">Galerie ou caméra (1 à 10 photos) : tri &amp; rangement auto</span>
+            <span class="ai-scan-bar-sub">Galerie ou caméra (1 à 20 photos) : tri &amp; rangement auto</span>
           </div>
           <div class="ai-scan-actions">
             <input type="file" id="ai-scan-pm-inp" accept="image/*" multiple style="display:none;">
@@ -6466,7 +6466,7 @@
     try { localStorage.removeItem(DRAFT_PALANS_KEY); } catch (e) {}
   }
 
-  const TODAY = new Date().toISOString().slice(0, 10);
+  const TODAY = new Date().toISOString().slice(0, 20);
 
   // --- RÉFÉRENTIELS EXACTS IMACAB ÉNERGIE ---
   const ZONES_TOURNEE = [
@@ -9031,7 +9031,7 @@
       } else if (m.includes('armeuse')) {
         items = items.filter(it => !it.includes('(WTM)') && !it.includes('(H1)') && !it.includes('(H2)') && !it.includes('(H3)') && !it.includes('porte dérouleur'));
         if (m.includes('5')) items = items.slice(0, 8);
-        else if (m.includes('2')) items = items.slice(0, 10);
+        else if (m.includes('2')) items = items.slice(0, 20);
         else if (m.includes('3')) items = items.slice(0, 11);
         else if (m.includes('1')) items = items.slice(0, 12);
       }
@@ -11960,11 +11960,11 @@
     const resetBtn = document.getElementById('btn-rap-reset-filter');
     if (resetBtn) resetBtn.style.display = (fPer !== 'ALL' || fPos !== 'ALL' || fZone !== 'ALL' || fMach !== 'ALL') ? 'inline-flex' : 'none';
 
-    const curMonth = (TODAY || new Date().toISOString().slice(0, 10)).slice(0, 7);
+    const curMonth = (TODAY || new Date().toISOString().slice(0, 20)).slice(0, 7);
     const weekCutoff = (() => {
-      const dt = new Date((TODAY || new Date().toISOString().slice(0, 10)) + 'T12:00:00');
+      const dt = new Date((TODAY || new Date().toISOString().slice(0, 20)) + 'T12:00:00');
       dt.setDate(dt.getDate() - 7);
-      return dt.toISOString().slice(0, 10);
+      return dt.toISOString().slice(0, 20);
     })();
     const zoneMachNorms = fZone !== 'ALL'
       ? new Set(((ZONES_TOURNEE || []).find(z => z.id === fZone)?.machines || []).map(m => normMach(m)))
@@ -16379,7 +16379,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) {
       return { jourFr: '—', weekLbl: '—', monthLbl: '—', dateLbl: '' };
     }
-    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+    const [y, m, d] = iso.slice(0, 20).split('-').map(Number);
     const dt = new Date(Date.UTC(y, m - 1, d));
     const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
     const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
@@ -19703,7 +19703,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   function resetFo04Form(prefill = {}) {
     const db = (typeof IMACAB_DB_REF === 'function') ? IMACAB_DB_REF() : {};
-    const today = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 10);
+    const today = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 20);
     const nextN = String((db.rapportsFo04 || []).length + 1).padStart(3, '0');
     document.getElementById('f4-edit-id').value = prefill.id || '';
     document.getElementById('f4-linked-fo02').value = prefill.linkedFo02Id || '';
@@ -20216,7 +20216,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       if (!ec) return;
       const closeAm = () => {
         ec.statut = 'Réalisé';
-        ec.dateReal = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 10);
+        ec.dateReal = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 20);
         saveDB(); updateEcartBadge(); renderAmeliorations(); renderEcarts(); renderRealises(); renderDashboard(); renderHome();
         showToast('Amélioration clôturée !');
       };
@@ -20451,7 +20451,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       let guard = 0;
       while (cur < end && guard < 31) {
         cur.setDate(cur.getDate() + 1);
-        const ds = cur.toISOString().slice(0, 10);
+        const ds = cur.toISOString().slice(0, 20);
         syncPermisToFo21(ds);
         guard++;
       }
@@ -20681,8 +20681,11 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           const _norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
           const _normRisks = __normalizePpRiskRows(risks);
           const _fmtMaitXml = txt => {
-            const items = String(txt || '').split(/(?:\r?\n|\s*•\s*|(?=\s*\*\s+))/).map(s => s.trim()).filter(Boolean);
-            return items.length <= 1 ? escXml(String(txt || '').trim()) : items.map(x => escXml(x)).join('</w:t><w:br/><w:t xml:space="preserve">');
+            const raw = String(txt || '').trim();
+            if (!raw) return '';
+            const hasBullets = /\n|•|\*\s+/.test(raw);
+            const items = raw.split(hasBullets ? /(?:\r?\n|\s*•\s*|(?=\s*\*\s+))/ : /\s*,\s*/).map(s => s.replace(/^[*•\-]+\s*/, '').trim()).filter(Boolean);
+            return items.map(x => escXml('* ' + x)).join('</w:t><w:br/><w:t xml:space="preserve">');
           };
           const _injectTcPr = (tcXml, extraXml) => tcXml.replace(/<w:tcPr>/, '<w:tcPr>' + extraXml);
           const expandedRows = _normRisks.map((r, ri) => {
@@ -21272,7 +21275,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         </div>
         <div class="grid-2" style="margin-top:6px;">
           <div class="field"><label>Risque HSE</label><input type="text" class="input" data-ppr="${i}" data-ppf="risque" value="${escXml(r.risque)}"></div>
-          <div class="field"><label>Gravité (1 à 5)</label><input type="number" min="1" max="5" class="input" data-ppr="${i}" data-ppf="gravite" value="${r.gravite || 4}"></div>
+          <div class="field"><label>Gravité (1≤G≤5)</label><input type="text" class="input" data-ppr="${i}" data-ppf="gravite" value="${escXml(r.gravite !== undefined && r.gravite !== '' ? String(r.gravite) : '4')}" placeholder="Ex: 5 / 4 / 3"></div>
         </div>
         <div class="field" style="margin-top:6px;"><label>Moyens de maîtrise</label><textarea class="textarea" rows="2" data-ppr="${i}" data-ppf="maitrise">${escXml(r.maitrise)}</textarea></div>
       </div>`).join('');
@@ -21280,13 +21283,13 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   window.__setPpRisks = function(list) {
     if (!Array.isArray(list)) return 0;
     ppRisks = list.map(function(r) {
-      var g = Number(r.gravite);
-      if (!(g >= 1 && g <= 5)) g = 4;
+      var gRaw = String(r.gravite !== undefined && r.gravite !== null ? r.gravite : '').trim();
+      var gOut = gRaw ? gRaw : '4';
       return {
         etape: String(r.etape || '').trim(),
         situation: String(r.situation || '').trim(),
         risque: String(r.risque || '').trim(),
-        gravite: g,
+        gravite: gOut,
         maitrise: String(r.maitrise || '').trim()
       };
     });
@@ -21299,7 +21302,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     if (!el) return;
     const idx = Number(el.dataset.ppr);
     const f = el.dataset.ppf;
-    if (ppRisks[idx]) ppRisks[idx][f] = f === 'gravite' ? Number(el.value || 4) : el.value;
+    if (ppRisks[idx]) ppRisks[idx][f] = el.value;
   });
   document.getElementById('pp-risks-list')?.addEventListener('click', e => {
     const del = e.target.closest('[data-pp-delrisk]');
@@ -21430,7 +21433,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const logoSrc = 'data:image/png;base64,' + OFFICIAL_MEDIA_B64.logo;
     const persLines = (pp.personnel || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     const _normH = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    const _fmtMaitH = txt => String(txt || '').split(/(?:\r?\n|\s*•\s*|(?=\s*\*\s+))/).map(s => s.trim()).filter(Boolean).map(x => escXml(x)).join('<br>');
+    const _fmtMaitH = txt => { const raw = String(txt || '').trim(); if (!raw) return ''; const hasB = /\n|•|\*\s+/.test(raw); return raw.split(hasB ? /(?:\r?\n|\s*•\s*|(?=\s*\*\s+))/ : /\s*,\s*/).map(s => s.replace(/^[*•\-]+\s*/, '').trim()).filter(Boolean).map(x => escXml('* ' + x)).join('<br>'); };
     const _rArr = __normalizePpRiskRows(pp.risks || []);
     const riskRows = _rArr.length ? _rArr.map((r, ri) => {
       const etKey = _normH(r.etape);
@@ -21693,13 +21696,13 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   document.getElementById('pp-f-statut')?.addEventListener('change', renderPlansPrevList);
 
   window.__syncPermisToRapport = function(dateStr, scannedTabKey, labelTxt) {
-    const targetDate = String(dateStr || document.getElementById('r-date')?.value || TODAY || '').slice(0, 10);
+    const targetDate = String(dateStr || document.getElementById('r-date')?.value || TODAY || '').slice(0, 20);
     const mapId = { HAUTEUR: 'rp-haut', FEU: 'rp-feu', CHIMIQUE: 'rp-chim', NETTOYAGE: 'rp-nett' };
     // Count saved permits matching this date (from Plan de prévention OR standalone interventions)
     const counts = { HAUTEUR: 0, FEU: 0, CHIMIQUE: 0, NETTOYAGE: 0 };
     (db.permis || []).forEach(pm => {
       if (!pm || !mapId[pm.type]) return;
-      const dDeb = String(pm.dateDebut || '').slice(0, 10);
+      const dDeb = String(pm.dateDebut || '').slice(0, 20);
       if (!targetDate || dDeb === targetDate) counts[pm.type]++;
     });
     let updated = 0;
@@ -23674,7 +23677,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     const box = document.getElementById('home-radar-shift');
     if (!box) return;
     const db = (typeof IMACAB_DB_REF === "function") ? IMACAB_DB_REF() : {};
-    const today = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 10);
+    const today = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 20);
     if (localStorage.getItem('imacab_radar_dismissed_' + today) === '1') {
       box.innerHTML = '';
       box.style.display = 'none';
@@ -23743,7 +23746,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     const dateInp = document.getElementById('dj-date');
     const listEl = document.getElementById('dj-list');
     if (!dateInp || !listEl) return;
-    if (!dateInp.value) dateInp.value = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 10);
+    if (!dateInp.value) dateInp.value = typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 20);
     const d = dateInp.value;
     const db = (typeof IMACAB_DB_REF === "function") ? IMACAB_DB_REF() : {};
 
@@ -25924,7 +25927,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   let soinInitDone = false;
 
   const _esc = (s) => (typeof window.escXml === 'function') ? window.escXml(s) : String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  const _today = () => window.IMACAB_TODAY || new Date().toISOString().slice(0, 10);
+  const _today = () => window.IMACAB_TODAY || new Date().toISOString().slice(0, 20);
   const _db = () => (typeof window.IMACAB_DB_REF === 'function') ? window.IMACAB_DB_REF() : null;
   const _toast = (m) => { if (typeof window.showToast === 'function') window.showToast(m); };
   const _saveDB = () => { if (typeof window.saveDB === 'function') window.saveDB(); };
@@ -27490,7 +27493,7 @@ function closeFormationAccueil() {
   function exportProofsFile(list, kind) {
     var esc = function(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
     var lbl = kind === 'pp' ? 'Plans_de_Prevention_Signes' : (kind === 'pm' ? 'Permis_de_Travail_Signes' : 'Archives_Preuves_SST');
-    var today = new Date().toISOString().slice(0, 10);
+    var today = new Date().toISOString().slice(0, 20);
     var body = list.map(function(p) {
       var imgs = (p.images || []).map(function(src, j) {
         return '<div class="pg"><div class="pg-t">Page ' + (j + 1) + '</div><img src="' + src + '" alt="Page ' + (j + 1) + '"></div>';
@@ -27653,17 +27656,24 @@ function closeFormationAccueil() {
 
     var nEtapes = 0;
     if (Array.isArray(d.etapes) && d.etapes.length) {
+      var _lastEt = '';
       var cleaned = d.etapes.filter(function(r) {
-        return r && (String(r.etape || '').trim() || String(r.risque || '').trim() || String(r.maitrise || '').trim());
+        return r && (String(r.etape || '').trim() || String(r.situation || '').trim() || String(r.risque || '').trim() || String(r.maitrise || r.moyen_maitrise || r.moyens || r.prevention || r.protection || '').trim());
       }).map(function(r) {
-        var g = Number(r.gravite);
-        if (!(g >= 1 && g <= 5)) g = 4;
+        var et = String(r.etape || r.tache || '').trim();
+        if (et) _lastEt = et; else et = _lastEt;
+        var gRaw = String(r.gravite !== undefined && r.gravite !== null ? r.gravite : '').trim();
+        var gVal = gRaw || '4';
+        var mRaw = r.maitrise !== undefined && r.maitrise !== null && String(r.maitrise).trim()
+          ? r.maitrise
+          : (r.moyen_maitrise || r.moyens || r.prevention || r.protection || r.mesures || '');
+        var mTxt = Array.isArray(mRaw) ? mRaw.map(function(x){ return String(x||'').trim(); }).filter(Boolean).join('\n') : String(mRaw || '').trim();
         return {
-          etape: String(r.etape || '').trim(),
-          situation: String(r.situation || '').trim(),
-          risque: String(r.risque || '').trim(),
-          gravite: g,
-          maitrise: String(r.maitrise || '').trim()
+          etape: et,
+          situation: String(r.situation || r.situation_dangereuse || r.danger || '').trim(),
+          risque: String(r.risque || r.risque_hse || '').trim(),
+          gravite: gVal,
+          maitrise: mTxt
         };
       });
       if (cleaned.length && typeof window.__setPpRisks === 'function') {
@@ -27929,11 +27939,11 @@ function closeFormationAccueil() {
     '"LISTE_PERSONNEL" (Liste du personnel intervenant), ' +
     'ou "AUTRE". ' +
     'Règles strictes : ' +
-    '1) Si "PLAN_PREVENTION" : extrais tous les champs disponibles (page 1 et/ou page 2). Si date/heure de fin absentes, laisse "d_fin":"" et "h_fin":"" VIDES. Dans "urg_tel", mets UNIQUEMENT le téléphone d\'urgence du SOUS-TRAITANT (jamais 8085/4025/8104/4030/8029/8018/654/670/8101). Extrais texte étapes page 1 dans "etapes_desc", tableau risques dans "etapes", permis dans "permis", et les 4 lignes Validation dans "validation" + "eng_date" + "cachet_present". ' +
+    '1) Si "PLAN_PREVENTION" : lis D\'ABORD "Page : X/Y" en haut à droite et mets le chiffre X dans "page_num" (ex: 1, 2, 3, 4). Extrais tous les champs disponibles. Si date/heure de fin absentes, laisse "d_fin":"" et "h_fin":"" VIDES. Dans "urg_tel", mets UNIQUEMENT le téléphone d\'urgence du SOUS-TRAITANT (jamais 8085/4025/8104/4030/8029/8018/654/670/8101). Extrais texte étapes page 1 dans "etapes_desc" (chaque étape sur sa ligne, ses situations indentées par 2 espaces). Pour le tableau "Identification des dangers et évaluation des risques HSE" (pages 2/3/4), extrais CHAQUE ligne de situation dangereuse dans "etapes" avec les 5 clés EXACTES : {"etape":"...","situation":"...","risque":"...","gravite":"...","maitrise":"..."}. TRÈS IMPORTANT : (a) si la colonne "Étape ou tâche de travail" est fusionnée verticalement sur plusieurs lignes, RÉPÈTE le nom exact de cette étape dans "etape" sur CHAQUE ligne ; (b) lis TOUJOURS la colonne 2 "Situation dangereuse" dans "situation" ; (c) si une ligne contient plusieurs risques et gravités (ex: Mort 5 / Fracture 4 / Traumatisme 3), écris "risque":"Mort / Fracture / Traumatisme" et "gravite":"5 / 4 / 3" (respecte exactement les chiffres 1 à 5 imprimés, ne mets pas 4 partout) ; (d) lis TOUJOURS intégralement la colonne 5 "Moyen de maîtrise" dans "maitrise" en gardant les puces "* " séparées par "\n" — NE LAISSE JAMAIS "maitrise" vide si du texte est visible à droite. Extrais aussi permis dans "permis", et les 4 lignes Validation dans "validation" + "eng_date" + "cachet_present". ' +
     '2) Si PERMIS ("PERMIS_HAUTEUR","PERMIS_FEU","FICHE_HARNAIS","PERMIS_CONSIGNATION","PERMIS_CHIMIQUE","PERMIS_NETTOYAGE") : extrais service, demandeur, lieu, nature, date_deb, h_deb, date_fin, h_fin, charge, equipe (max 6 noms), signatures_completes, cachet_present, signatures_manquantes. ' +
     '3) Si pièce justificative ("CARTE_GRISE","PERMIS_CONDUIRE","ASSURANCE","CONTROLE_TECHNIQUE","HABILITATION","ENGAGEMENT_HSE","LISTE_PERSONNEL") : mets un résumé court dans "resume_piece" (ex: "KRUPP KMK3045 | 24272-A-55" ou "Mohamed BENCHOUHA | Permis B") et la date de validité/contrôle si visible dans "date". ' +
     'Retourne UNIQUEMENT un objet JSON : ' +
-    '{"doc_type":"PLAN_PREVENTION","resume_piece":"","date":"YYYY-MM-DD","organisme":"","entreprise":"","rep":"","charge":"","lieu":"","nature":"","etapes_desc":"","horaires":"","personnel":"","d_deb":"YYYY-MM-DD","h_deb":"HH:MM","d_fin":"YYYY-MM-DD","h_fin":"HH:MM","conduite":"","hab":"","conformite":"","urg_nom":"","urg_tel":"","etapes":[],"permis":[],"validation":{},"eng_date":"","service":"","demandeur":"","date_deb":"YYYY-MM-DD","date_fin":"YYYY-MM-DD","equipe":[],"signatures_completes":false,"cachet_present":false,"signatures_manquantes":[]}.';
+    '{"doc_type":"PLAN_PREVENTION","page_num":0,"resume_piece":"","date":"YYYY-MM-DD","organisme":"","entreprise":"","rep":"","charge":"","lieu":"","nature":"","etapes_desc":"","horaires":"","personnel":"","d_deb":"YYYY-MM-DD","h_deb":"HH:MM","d_fin":"YYYY-MM-DD","h_fin":"HH:MM","conduite":"","hab":"","conformite":"","urg_nom":"","urg_tel":"","etapes":[],"permis":[],"validation":{},"eng_date":"","service":"","demandeur":"","date_deb":"YYYY-MM-DD","date_fin":"YYYY-MM-DD","equipe":[],"signatures_completes":false,"cachet_present":false,"signatures_manquantes":[]}.';
 
   function appendTextareaLine(id, line) {
     line = String(line || '').trim();
@@ -27953,6 +27963,13 @@ function closeFormationAccueil() {
     var summary = [];
     var ppImages = [];
     var ppMerged = null;
+    var ppPages = [];
+    var RISK_TABLE_RETRY_PROMPT = 'Lis UNIQUEMENT le tableau "Identification des dangers et évaluation des risques HSE" de cette photo IMACAB. ' +
+      'Retourne UNIQUEMENT un JSON : {"page_num":0,"etapes":[{"etape":"...","situation":"...","risque":"...","gravite":"...","maitrise":"..."}]}. ' +
+      'OBLIGATOIRE : (1) Si la colonne 1 "Étape ou tâche de travail" est fusionnée verticalement, répète son nom EXACT sur CHAQUE ligne ; ' +
+      '(2) lis la colonne 2 "Situation dangereuse" ; ' +
+      '(3) garde les paires exactes risque/gravité (ex: "Mort / Fracture / Traumatisme" avec "5 / 4 / 3") ; ' +
+      '(4) lis MOT POUR MOT la colonne 5 "Moyen de maîtrise" (toutes les lignes "* ..." séparées par "\n"). Ne laisse JAMAIS "maitrise" vide si du texte est visible à droite.';
     var lastPermisTab = '';
     var hadHauteur = false;
     var hasErr = false;
@@ -27967,25 +27984,34 @@ function closeFormationAccueil() {
         var img0 = (out.images && out.images[0]) || '';
 
         if (dt === 'PLAN_PREVENTION') {
-          if (!ppMerged) ppMerged = d;
-          else {
-            // Merge non-empty fields from page 2 into page 1
-            Object.keys(d).forEach(function(k) {
-              if (k === 'etapes' && Array.isArray(d.etapes) && d.etapes.length) {
-                ppMerged.etapes = (ppMerged.etapes || []).concat(d.etapes);
-              } else if (k === 'permis' && Array.isArray(d.permis) && d.permis.length) {
-                ppMerged.permis = (ppMerged.permis || []).concat(d.permis);
-              } else if (k === 'validation' && d.validation && typeof d.validation === 'object') {
-                ppMerged.validation = Object.assign({}, ppMerged.validation || {}, d.validation);
-              } else if (d[k] && (!ppMerged[k] || String(ppMerged[k]).trim() === '')) {
-                ppMerged[k] = d[k];
-              }
-            });
-            if (d.cachet_present === true) ppMerged.cachet_present = true;
-            if (d.signatures_completes === true) ppMerged.signatures_completes = true;
+          // Auto-retry ONCE if this risk-table page returned blank maitrise/situation cells!
+          if (Array.isArray(d.etapes) && d.etapes.length >= 1) {
+            var _countFilled = function(arr) {
+              return (arr || []).reduce(function(acc, r) {
+                var mOk = String((r && (r.maitrise || r.moyen_maitrise || r.moyens || r.prevention || r.protection)) || '').trim() ? 1 : 0;
+                var sOk = String((r && (r.situation || r.situation_dangereuse)) || '').trim() ? 1 : 0;
+                return acc + mOk + sOk;
+              }, 0);
+            };
+            var _missingMait = d.etapes.filter(function(r) {
+              return !String((r && (r.maitrise || r.moyen_maitrise || r.moyens || r.prevention || r.protection)) || '').trim();
+            }).length;
+            if (_missingMait > 0) {
+              setStatus(originStatusId, 'Relecture colonne "Moyen de maîtrise" (photo ' + (i + 1) + ')...', '');
+              try {
+                var retryOut = await callGeminiVision([list[i]], RISK_TABLE_RETRY_PROMPT, originStatusId);
+                var rd = retryOut.parsed || {};
+                if (Array.isArray(rd.etapes) && rd.etapes.length && _countFilled(rd.etapes) > _countFilled(d.etapes)) {
+                  d.etapes = rd.etapes;
+                }
+                if (Number(rd.page_num) > 0 && !(Number(d.page_num) > 0)) d.page_num = Number(rd.page_num);
+              } catch (_re) {}
+            }
           }
+          var pNum = parseInt(d.page_num, 10);
+          ppPages.push({ pageNum: (pNum > 0 ? pNum : 0), uploadIdx: i, data: d, img: img0 });
           if (img0) ppImages.push(img0);
-          summary.push('Plan de prévention (p.' + ppImages.length + ')');
+          summary.push('Plan de prévention (p.' + (pNum > 0 ? pNum : ppPages.length) + ')');
           continue;
         }
 
@@ -27998,7 +28024,7 @@ function closeFormationAccueil() {
           var nPm = applyPmData(d, out);
           await saveProof({
             kind: 'pm',
-            date: d.date_deb || d.date || new Date().toISOString().slice(0, 10),
+            date: d.date_deb || d.date || new Date().toISOString().slice(0, 20),
             label: lbl + ' — ' + (d.service || 'ST') + ' — ' + (d.lieu || ''),
             images: out.images
           });
@@ -28034,7 +28060,7 @@ function closeFormationAccueil() {
           }
           await saveProof({
             kind: 'dossier',
-            date: d.date || new Date().toISOString().slice(0, 10),
+            date: d.date || new Date().toISOString().slice(0, 20),
             label: lbl + (d.resume_piece ? ' — ' + d.resume_piece : ''),
             images: out.images
           });
@@ -28042,7 +28068,7 @@ function closeFormationAccueil() {
         } else {
           await saveProof({
             kind: 'autre',
-            date: d.date || new Date().toISOString().slice(0, 10),
+            date: d.date || new Date().toISOString().slice(0, 20),
             label: lbl + (d.resume_piece ? ' — ' + d.resume_piece : ''),
             images: out.images
           });
@@ -28055,11 +28081,39 @@ function closeFormationAccueil() {
     }
 
     // Apply merged Plan de prévention last (so single-batch PP + Permis + Dossier stays consistent!)
+    if (ppPages.length) {
+      ppPages.sort(function(a, b) {
+        if (a.pageNum > 0 && b.pageNum > 0 && a.pageNum !== b.pageNum) return a.pageNum - b.pageNum;
+        if (a.pageNum > 0 && !(b.pageNum > 0)) return -1;
+        if (!(a.pageNum > 0) && b.pageNum > 0) return 1;
+        return a.uploadIdx - b.uploadIdx;
+      });
+      ppMerged = null;
+      ppPages.forEach(function(pg) {
+        var pd = pg.data || {};
+        if (!ppMerged) ppMerged = Object.assign({}, pd);
+        else {
+          Object.keys(pd).forEach(function(k) {
+            if (k === 'etapes' && Array.isArray(pd.etapes) && pd.etapes.length) {
+              ppMerged.etapes = (ppMerged.etapes || []).concat(pd.etapes);
+            } else if (k === 'permis' && Array.isArray(pd.permis) && pd.permis.length) {
+              ppMerged.permis = (ppMerged.permis || []).concat(pd.permis);
+            } else if (k === 'validation' && pd.validation && typeof pd.validation === 'object') {
+              ppMerged.validation = Object.assign({}, ppMerged.validation || {}, pd.validation);
+            } else if (pd[k] && (!ppMerged[k] || String(ppMerged[k]).trim() === '')) {
+              ppMerged[k] = pd[k];
+            }
+          });
+          if (pd.cachet_present === true) ppMerged.cachet_present = true;
+          if (pd.signatures_completes === true) ppMerged.signatures_completes = true;
+        }
+      });
+    }
     if (ppMerged) {
       var ppTxt = applyPpData(ppMerged);
       await saveProof({
         kind: 'pp',
-        date: ppMerged.date || new Date().toISOString().slice(0, 10),
+        date: ppMerged.date || new Date().toISOString().slice(0, 20),
         label: (ppMerged.entreprise || 'ST') + ' — ' + (ppMerged.lieu || 'Plan de prévention'),
         images: ppImages
       });
