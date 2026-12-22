@@ -127,10 +127,17 @@
 
   /* Zone chips */
   .chips-scroll {
-    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
-    scrollbar-width: none;
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;
+    scrollbar-width: thin; -webkit-overflow-scrolling: touch;
   }
-  .chips-scroll::-webkit-scrollbar { display: none; }
+  .chips-scroll::-webkit-scrollbar { height: 5px; }
+  .chips-scroll::-webkit-scrollbar-thumb { background: rgba(100,116,139,.35); border-radius: 999px; }
+  /* FIX54: Wrap all zone/filter chips on PC/desktop so none are hidden or clipped */
+  @media (min-width: 768px) {
+    .chips-scroll {
+      flex-wrap: wrap; overflow-x: visible; padding-bottom: 2px;
+    }
+  }
   .chip {
     padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border);
     background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 12px;
@@ -201,6 +208,69 @@
   }
   .kpi-val { font-size: 20px; font-weight: 900; color: var(--navy); }
   .kpi-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
+  /* FIX53: Clickable KPI cards & Drill-down Modal */
+  .kpi-box.kpi-clickable {
+    cursor: pointer; position: relative; transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+    user-select: none;
+  }
+  .kpi-box.kpi-clickable::after {
+    content: "↗"; position: absolute; top: 8px; right: 10px;
+    font-size: 12px; font-weight: 800; color: var(--muted); opacity: .55; transition: opacity .14s, transform .14s;
+  }
+  .kpi-box.kpi-clickable:hover {
+    transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,23,42,.12); border-color: var(--indigo, #4f46e5);
+  }
+  .kpi-box.kpi-clickable:hover::after { opacity: 1; transform: translate(1px, -1px); color: var(--indigo, #4f46e5); }
+  .kpi-box.kpi-clickable:active { transform: translateY(0); }
+  .kpi-dd-backdrop {
+    position: fixed; inset: 0; z-index: 99990; background: rgba(15,23,42,.58); backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  .kpi-dd-dialog {
+    width: 100%; max-width: 820px; max-height: 86vh; display: flex; flex-direction: column;
+    background: var(--surface, #ffffff); color: var(--text, #0f172a);
+    border: 1px solid var(--border, #e2e8f0); border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(15,23,42,.32); overflow: hidden;
+  }
+  .kpi-dd-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; border-bottom: 1px solid var(--border, #e2e8f0);
+    background: var(--surface-2, #f8fafc);
+  }
+  .kpi-dd-title { font-size: 16px; font-weight: 900; color: var(--navy, #0f172a); margin: 0; }
+  .kpi-dd-sub { font-size: 12px; font-weight: 600; color: var(--muted, #64748b); margin-top: 3px; }
+  .kpi-dd-close {
+    border: 1px solid var(--border, #cbd5e1); background: var(--surface, #fff); color: var(--text, #0f172a);
+    width: 32px; height: 32px; border-radius: 8px; font-size: 18px; line-height: 1; font-weight: 800;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .kpi-dd-close:hover { background: #fee2e2; border-color: #ef4444; color: #b91c1c; }
+  .kpi-dd-body { padding: 14px 18px; overflow-y: auto; font-size: 13px; }
+  .kpi-dd-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .kpi-dd-table th {
+    text-align: left; padding: 8px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .03em;
+    color: var(--muted, #64748b); border-bottom: 2px solid var(--border, #e2e8f0); position: sticky; top: 0;
+    background: var(--surface, #fff); z-index: 1;
+  }
+  .kpi-dd-table td { padding: 8px 10px; border-bottom: 1px solid var(--border, #e2e8f0); vertical-align: top; }
+  .kpi-dd-table tr.kpi-dd-row-click { cursor: pointer; transition: background .12s; }
+  .kpi-dd-table tr.kpi-dd-row-click:hover td { background: rgba(79,70,229,.08); }
+  .kpi-dd-badge {
+    display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; white-space: nowrap;
+  }
+  .kpi-dd-badge.maj { background: #fee2e2; color: #b91c1c; }
+  .kpi-dd-badge.min { background: #fef3c7; color: #b45309; }
+  .kpi-dd-badge.ok { background: #dcfce7; color: #166534; }
+  .kpi-dd-badge.info { background: #e0e7ff; color: #3730a3; }
+  .kpi-dd-empty { text-align: center; padding: 28px 14px; color: var(--muted, #64748b); font-weight: 600; }
+  body.dark-mode .kpi-dd-dialog, body.nx-dark .kpi-dd-dialog { background: #0f172a; color: #e2e8f0; border-color: #334155; }
+  body.dark-mode .kpi-dd-head, body.nx-dark .kpi-dd-head { background: #1e293b; border-color: #334155; }
+  body.dark-mode .kpi-dd-title, body.nx-dark .kpi-dd-title { color: #f8fafc; }
+  body.dark-mode .kpi-dd-close, body.nx-dark .kpi-dd-close { background: #0f172a; color: #e2e8f0; border-color: #475569; }
+  body.dark-mode .kpi-dd-table th, body.nx-dark .kpi-dd-table th { background: #0f172a; color: #94a3b8; border-color: #334155; }
+  body.dark-mode .kpi-dd-table td, body.nx-dark .kpi-dd-table td { border-color: #1e293b; }
+  body.dark-mode .kpi-dd-table tr.kpi-dd-row-click:hover td, body.nx-dark .kpi-dd-table tr.kpi-dd-row-click:hover td { background: rgba(99,102,241,.22); }
+
 
   /* History list */
   .hist-item {
@@ -3831,8 +3901,50 @@
     display: none !important;
   }
 }
+
+  /* FIX55: Prevent hidden/clipped tabs & chips on PC across remaining bars */
+  @media (min-width: 768px) {
+    .d-subtabs, #hse-ac-tabs, .smart-cats, .smart-states-wrap, .kpi-main-tabs {
+      flex-wrap: wrap !important;
+      overflow-x: visible !important;
+      padding-bottom: 4px !important;
+    }
+  }
+  @media (max-width: 767px) {
+    .d-subtabs, #hse-ac-tabs, .smart-cats, .smart-states-wrap, .kpi-main-tabs {
+      scrollbar-width: thin !important;
+      -webkit-overflow-scrolling: touch;
+    }
+    .d-subtabs::-webkit-scrollbar, #hse-ac-tabs::-webkit-scrollbar,
+    .smart-cats::-webkit-scrollbar, .smart-states-wrap::-webkit-scrollbar {
+      display: block !important;
+      height: 4px !important;
+    }
+    .d-subtabs::-webkit-scrollbar-thumb, #hse-ac-tabs::-webkit-scrollbar-thumb,
+    .smart-cats::-webkit-scrollbar-thumb, .smart-states-wrap::-webkit-scrollbar-thumb {
+      background: rgba(100,116,139,.35);
+      border-radius: 999px;
+    }
+  }
+
 </style>
 
+
+<script>
+/* FIX55: Early localStorage normalizer for 'Attente Bon (Nuit)/(Jour)' -> 'Attente Bon' */
+(function() {
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k || !/imacab|sst/i.test(k)) continue;
+      var raw = localStorage.getItem(k);
+      if (raw && (raw.indexOf('Attente Bon (Nuit)') !== -1 || raw.indexOf('Attente Bon (Jour)') !== -1)) {
+        localStorage.setItem(k, raw.replace(/Attente Bon \((Nuit|Jour)\)/g, 'Attente Bon'));
+      }
+    }
+  } catch (err) { console.warn('FIX55 early normAttenteBon:', err); }
+})();
+</script>
 </head>
 <body>
 <div id="imacab-splash" role="status" aria-label="Chargement IMACAB SST">
@@ -4463,7 +4575,7 @@
               <option value="Agent 5S">Agent 5S (Barrière / Garde-corps / 5S)</option>
             </select>
           </div>
-          <div class="field"><label for="e-bon">N° de Bon (si émis)</label><input type="text" id="e-bon" class="input" placeholder="Vide = Attente Bon (Nuit)"></div>
+          <div class="field"><label for="e-bon">N° de Bon (si émis)</label><input type="text" id="e-bon" class="input" placeholder="Vide = Attente Bon"></div>
         </div>
         <div id="e-non-nc-wrap" style="display:none;margin-top:10px;">
           <label id="e-non-nc-lbl" style="display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:5px;">Modèle rapide</label>
@@ -4711,7 +4823,7 @@
         </div>
         <div class="chips-scroll" id="ec-filters">
           <button type="button" class="chip active" data-ecfilter="ALL">Tous</button>
-          <button type="button" class="chip" data-ecfilter="NUIT">Attente Bon (Nuit)</button>
+          <button type="button" class="chip" data-ecfilter="NUIT">Attente Bon</button>
           <button type="button" class="chip" data-ecfilter="TECH">Agent Technique</button>
           <button type="button" class="chip" data-ecfilter="5S">Agent 5S</button>
           <button type="button" class="chip" data-ecfilter="ENCOURS">Bon en cours</button>
@@ -5900,8 +6012,7 @@
     <div class="grid-2" id="m-ec-status-wrap" style="margin-top:8px;display:none;">
       <div class="field"><label for="m-ec-statut">Statut</label>
         <select id="m-ec-statut">
-          <option value="Attente Bon (Nuit)">Attente Bon (Nuit)</option>
-          <option value="Attente Bon (Jour)">Attente Bon (Jour)</option>
+          <option value="Attente Bon">Attente Bon</option>
           <option value="Bon en cours">Bon en cours</option>
           <option value="Réalisé">Réalisé / Clôturé</option>
         </select>
@@ -6686,7 +6797,7 @@
           risque: "Exposition de l'opérateur à un risque d'entraînement / happement par les parties tournantes + accès non sécurisé aux zones à risques.",
           cause: 'Déformation et défaut de fermeture/verrouillage de la porte grillagée.',
           action: 'Redresser, réparer la fermeture et remettre en conformité la porte de protection grillagée (Dérouleur 1).',
-          resp: 'EDDAIF', bon: '', statut: 'Attente Bon (Nuit)', dateReal: '', fo02Date: '2026-12-07'
+          resp: 'EDDAIF', bon: '', statut: 'Attente Bon', dateReal: '', fo02Date: '2026-12-07'
         },
         {
           id: 'ec1', gravite: 'MAJ', date: '2026-12-04', zone: 'Assemblage', machine: 'DRUM 2',
@@ -6695,7 +6806,7 @@
           risque: "Exposition de l'opérateur à un risque d'entraînement / écrasement grave.",
           cause: 'Rupture de la soudure de fixation au sol.',
           action: 'Redresser, ressouder et renforcer la fixation de la barrière grillagée.',
-          resp: 'EDDAIF', bon: '', statut: 'Attente Bon (Jour)', dateReal: '', fo02Date: '2026-12-04'
+          resp: 'EDDAIF', bon: '', statut: 'Attente Bon', dateReal: '', fo02Date: '2026-12-04'
         },
         {
           id: 'ec2', gravite: 'MAJ', date: '2026-10-15', zone: 'Isolation', machine: 'MONOSIL 2',
@@ -6713,7 +6824,7 @@
           risque: "Exposition de l'opérateur à un risque d'accident grave sans coupure rapide.",
           cause: 'Usure / câble sectionné au niveau dérouleur.',
           action: "Demander Bon Agent Technique pour remise en état Arrêt d'urgence & interrupteur.",
-          resp: 'À affecter (Maintenance)', bon: '', statut: 'Attente Bon (Nuit)', dateReal: '', fo02Date: '2026-12-05'
+          resp: 'À affecter (Maintenance)', bon: '', statut: 'Attente Bon', dateReal: '', fo02Date: '2026-12-05'
         },
         {
           id: 'ec4', gravite: 'MAJ', date: '2026-12-05', zone: 'Gainage', machine: 'Gaineuse 2',
@@ -6722,7 +6833,7 @@
           risque: "Risque de chute et d'accès direct aux parties tournantes.",
           cause: 'Fixation sol détériorée.',
           action: 'Demander Bon Agent 5S pour soudure et remise en état garde-corps.',
-          resp: 'À affecter (5S / Chaudronnerie)', bon: '', statut: 'Attente Bon (Nuit)', dateReal: '', fo02Date: '2026-12-05'
+          resp: 'À affecter (5S / Chaudronnerie)', bon: '', statut: 'Attente Bon', dateReal: '', fo02Date: '2026-12-05'
         },
         {
           id: 'ec5', gravite: 'MAJ', date: '2026-12-06', zone: 'Assemblage', machine: 'DRUM 2',
@@ -7111,8 +7222,8 @@
               if (isTechCanal(x.canal) && x.machine) x.canal = formatCanalTech(x.machine);
               if (x.resp) {
                 x.resp = x.resp.replace(/BELBON/g, 'BELBOU').replace(/OUANAIM/g, 'OUNAIM');
-                if (x.id === 'ec16') { x.shift = '22h → 06h'; x.posteType = 'Nuit'; if (!x.bon && x.statut === 'Attente Bon (Jour)') x.statut = 'Attente Bon (Nuit)'; }
-                if (x.id === 'ec1') { if (x.bon === '1040512') x.bon = ''; if (!x.bon) x.statut = 'Attente Bon (Jour)'; if (x.dateReal === '2026-12-06') { x.dateReal = ''; if (!x.bon) x.statut = 'Attente Bon (Jour)'; } }
+                if (x.id === 'ec16') { x.shift = '22h → 06h'; x.posteType = 'Nuit'; if (!x.bon && x.statut === 'Attente Bon') x.statut = 'Attente Bon'; }
+                if (x.id === 'ec1') { if (x.bon === '1040512') x.bon = ''; if (!x.bon) x.statut = 'Attente Bon'; if (x.dateReal === '2026-12-06') { x.dateReal = ''; if (!x.bon) x.statut = 'Attente Bon'; } }
               if (x.resp === 'BELBOU Yassine' || x.resp === 'OUNAIM Abdelfattah' || x.resp === 'CHAKOR Khalid' || x.resp === 'Agent Technique') x.resp = 'À affecter (Maintenance)';
                 else if (x.resp === 'BASLAM / CHAKOR Khalid') x.resp = 'BASLAM';
                 else if (x.resp === 'FARSI / CHAKOR Khalid') x.resp = 'FARSI';
@@ -7136,7 +7247,7 @@
                 risque: "Exposition de l'opérateur à un risque d'entraînement / happement par les parties tournantes + accès non sécurisé aux zones à risques.",
                 cause: 'Déformation et défaut de fermeture/verrouillage de la porte grillagée.',
                 action: 'Redresser, réparer la fermeture et remettre en conformité la porte de protection grillagée (Dérouleur 1).',
-                resp: 'EDDAIF', bon: '', statut: 'Attente Bon (Nuit)', dateReal: '', fo02Date: '2026-12-07'
+                resp: 'EDDAIF', bon: '', statut: 'Attente Bon', dateReal: '', fo02Date: '2026-12-07'
               });
             }
             parsed.enquetes.forEach(enq => {
@@ -9011,7 +9122,7 @@
         const targetEc = missingBonEc || first;
         const sug = Math.max(0, c.max - openList.length);
         const locTxt = [first.organe, first.emplacement].filter(Boolean).join(' • ');
-        alertHtml = `<div class="coh-alert ${first.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}">
+        alertHtml = `<div class="coh-alert ${first.statut === 'Attente Bon' ? 'crit' : ''}">
           <span data-jump-ec="${first.id}" style="cursor:pointer;text-decoration:underline dotted;">${openList.length} écart(s) ouvert(s) (${first.canal} • ${first.statut}${first.bon ? ' • N° ' + escXml(first.bon) : ''}) : ${escXml(locTxt ? locTxt + ' — ' : '')}${escXml(first.desc.slice(0, 60))}</span>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             ${val >sug ? `<button type="button" class="btn btn-xs btn-amber" data-deduct-cid="${c.id}" data-deduct-val="${sug}">Appliquer ${sug}/${c.max}</button>` : ''}
@@ -9061,7 +9172,7 @@
               <input type="text" class="input" id="inl-bon-${c.id}" placeholder="N° Bon (vide = Attente)" style="padding:6px 8px;font-size:12px;">
               <select class="select" id="inl-stat-${c.id}" style="padding:6px 8px;font-size:12px;">
                 <option value="Planifié">Planifié</option>
-                <option value="Attente Bon (Nuit)">Attente Bon (Nuit)</option>
+                <option value="Attente Bon">Attente Bon</option>
                 <option value="Bon en cours">Bon en cours</option>
                 <option value="Réalisé">Réalisé</option>
               </select>
@@ -10495,7 +10606,7 @@
     const missingBon = matches.find(ec => !(ec.bon && ec.bon.trim()) && !ec.sansBon);
     const targetEc = missingBon || first;
     const locTxt = [first.organe, first.emplacement].filter(Boolean).join(' • ');
-    return `<div class="coh-alert ${first.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" style="margin-top:6px;">
+    return `<div class="coh-alert ${first.statut === 'Attente Bon' ? 'crit' : ''}" style="margin-top:6px;">
       <span data-jump-ec="${first.id}" style="cursor:pointer;text-decoration:underline dotted;">
         ${matches.length} écart(s) ouvert(s) (${escXml(first.statut)}${first.bon ? ' • Bon ' + escXml(first.bon) : ''}${first.fo02Date ? ' • FO-02 ' + fmtFrDate(first.fo02Date) : ''}) : ${escXml(locTxt ? locTxt + ' — ' : '')}${escXml((first.desc || '').slice(0, 75))}
       </span>
@@ -10524,7 +10635,7 @@
         ob.innerHTML = '<div style="font-size:12px;color:var(--green);font-weight:700;">&#10004; Aucun écart ouvert sur les organes de cette machine.</div>';
       } else if (unmatchedOrg.length) {
         ob.innerHTML = unmatchedOrg.map(ec => `
-          <div class="coh-alert ${ec.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${ec.id}" style="margin-bottom:6px;cursor:pointer;">
+          <div class="coh-alert ${ec.statut === 'Attente Bon' ? 'crit' : ''}" data-jump-ec="${ec.id}" style="margin-bottom:6px;cursor:pointer;">
             <span>Écart ouvert (${ec.statut}${ec.bon ? ' • Bon ' + ec.bon : ''}${ec.fo02Date ? ' • FO-02 ' + fmtFrDate(ec.fo02Date) : ''}) : ${escXml(ec.desc)}</span>
             ${!(ec.bon && ec.bon.trim()) && !ec.sansBon ? '<span class="btn btn-xs btn-primary" style="white-space:nowrap;">Saisir Bon &rarr;</span>' : '<span class="btn btn-xs btn-outline" style="white-space:nowrap;">Voir Écart &rarr;</span>'}
           </div>
@@ -10563,7 +10674,7 @@
           <input type="text" class="input" id="o-ec-bon-${idx}" placeholder="N° Bon (vide = Attente)" style="width:140px;padding:6px 8px;font-size:12px;">
           <select class="select" id="o-ec-stat-${idx}" style="width:150px;padding:6px 8px;font-size:12px;">
             <option value="Planifié">Planifié</option>
-            <option value="Attente Bon (Nuit)">Attente Bon (Nuit)</option>
+            <option value="Attente Bon">Attente Bon</option>
             <option value="Bon en cours">Bon en cours</option>
             <option value="Réalisé">Réalisé</option>
           </select>
@@ -10838,7 +10949,7 @@
         const missingBonEc = openEcs.find(ec => !(ec.bon && ec.bon.trim()) && !ec.sansBon);
         const targetEc = missingBonEc || openEcs[0] || null;
         const ecBannerHtml = targetEc ? `
-          <div class="coh-alert ${targetEc.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${escXml(targetEc.id)}" style="margin-top:7px;cursor:pointer;padding:6px 9px;">
+          <div class="coh-alert ${targetEc.statut === 'Attente Bon' ? 'crit' : ''}" data-jump-ec="${escXml(targetEc.id)}" style="margin-top:7px;cursor:pointer;padding:6px 9px;">
             <span style="font-size:11.5px;">&#9888; ${openEcs.length} écart(s) ouvert(s) (${escXml(targetEc.statut)}${targetEc.bon ? ' • Bon ' + escXml(targetEc.bon) : ''})</span>
             <span class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" style="white-space:nowrap;">${missingBonEc ? 'Saisir Bon &rarr;' : 'Voir Écart &rarr;'}</span>
           </div>` : '';
@@ -11065,7 +11176,7 @@
         pb.innerHTML = '';
       } else if (unmatchedPal.length) {
         pb.innerHTML = unmatchedPal.map(ec => `
-          <div class="coh-alert ${ec.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${ec.id}" style="margin-bottom:6px;cursor:pointer;">
+          <div class="coh-alert ${ec.statut === 'Attente Bon' ? 'crit' : ''}" data-jump-ec="${ec.id}" style="margin-bottom:6px;cursor:pointer;">
             <span>Écart Palan ouvert (${ec.statut}${ec.bon ? ' • Bon ' + ec.bon : ''}) : ${escXml(ec.desc)}</span>
             ${!(ec.bon && ec.bon.trim()) && !ec.sansBon ? '<span class="btn btn-xs btn-primary" style="white-space:nowrap;">Saisir Bon &rarr;</span>' : '<span class="btn btn-xs btn-outline" style="white-space:nowrap;">Voir Écart &rarr;</span>'}
           </div>
@@ -11103,7 +11214,7 @@
           <input type="text" class="input" id="p-ec-bon-${idx}" placeholder="N° Bon (vide = Attente)" style="width:140px;padding:6px 8px;font-size:12px;">
           <select class="select" id="p-ec-stat-${idx}" style="width:150px;padding:6px 8px;font-size:12px;">
             <option value="Planifié">Planifié</option>
-            <option value="Attente Bon (Nuit)">Attente Bon (Nuit)</option>
+            <option value="Attente Bon">Attente Bon</option>
             <option value="Bon en cours">Bon en cours</option>
             <option value="Réalisé">Réalisé</option>
           </select>
@@ -11267,7 +11378,7 @@
         const missingBonEc = openEcs.find(ec => !(ec.bon && ec.bon.trim()) && !ec.sansBon);
         const targetEc = missingBonEc || openEcs[0] || null;
         const ecBannerHtml = targetEc ? `
-          <div class="coh-alert ${targetEc.statut === 'Attente Bon (Nuit)' ? 'crit' : ''}" data-jump-ec="${escXml(targetEc.id)}" style="margin-top:7px;cursor:pointer;padding:6px 9px;">
+          <div class="coh-alert ${targetEc.statut === 'Attente Bon' ? 'crit' : ''}" data-jump-ec="${escXml(targetEc.id)}" style="margin-top:7px;cursor:pointer;padding:6px 9px;">
             <span style="font-size:11.5px;">&#9888; ${openEcs.length} écart(s) Palan ouvert(s) (${escXml(targetEc.statut)}${targetEc.bon ? ' • Bon ' + escXml(targetEc.bon) : ''})</span>
             <span class="btn btn-xs ${missingBonEc ? 'btn-primary' : 'btn-outline'}" style="white-space:nowrap;">${missingBonEc ? 'Saisir Bon &rarr;' : 'Voir Écart &rarr;'}</span>
           </div>` : '';
@@ -11746,11 +11857,13 @@
               rawOcc++;
               if (!cur || !cur.open) {
                 // Nouvel écart unique (jamais ouvert ou déjà clôturé auparavant)
-                openState.set(key, { open: true, grav, mKey, critId: String(c.id || '').trim(), cat: String(cat || '').trim().toLowerCase(), label: String(c.label || '').trim().toLowerCase() });
+                openState.set(key, { open: true, grav, mKey, machine: tr.machine || '', critId: String(c.id || '').trim(), cat: String(cat || '').trim().toLowerCase(), catRaw: cat || 'Autre', label: String(c.label || '').trim().toLowerCase(), labelRaw: String(c.label || c.id || ''), date: tr.date || '', score: num, max: c.max, source: 'Check-list' });
                 if (grav === 'MAJ') uMaj++; else uMin++;
               } else if (cur.grav === 'MIN' && grav === 'MAJ') {
                 // Même écart dont la gravité s'aggrave (1 -> 0): reclassement sans doublon
                 cur.grav = 'MAJ';
+                cur.score = num;
+                cur.date = tr.date || cur.date;
                 uMin = Math.max(0, uMin - 1);
                 uMaj++;
               }
@@ -11768,6 +11881,7 @@
           return true;
         });
         const ecSeen = new Set();
+        const standaloneItems = [];
         standaloneEcs.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(e => {
           const emKey = normMach(e.machine);
           const eCritId = String(e.critId || '').trim();
@@ -11790,15 +11904,17 @@
           ecSeen.add(eKey);
           const g = (typeof inferGravite === 'function') ? inferGravite(e.critCat, e.organe || e.desc) : (e.gravite || 'MIN');
           if (g === 'MAJ') uMaj++; else uMin++;
+          standaloneItems.push({ source: 'Hors CL', date: e.date || '', machine: e.machine || '', catRaw: e.critCat || 'Autre', labelRaw: e.organe || e.desc || 'Écart SST', grav: g, bon: e.bon || '', statut: e.statut || 'En cours' });
         });
 
         const rawMaj = raps.reduce((s, r) => s + (Number(r.ncMaj) || 0), 0);
         const rawMin = raps.reduce((s, r) => s + (Number(r.ncMin) || 0), 0);
+        const openItems = Array.from(openState.values()).filter(st => st.open).concat(standaloneItems);
         // Si aucune tournée filtrée n'est présente, utiliser les totaux des rapports
         if (sortedT.length === 0 && standaloneEcs.length === 0) {
-          return { maj: rawMaj, min: rawMin, rawMaj, rawMin, deduped: false };
+          return { maj: rawMaj, min: rawMin, rawMaj, rawMin, deduped: false, items: [], standaloneEcs, fallbackFromRaps: true };
         }
-        return { maj: uMaj, min: uMin, rawMaj, rawMin, deduped: (uMaj + uMin) < (rawMaj + rawMin) };
+        return { maj: uMaj, min: uMin, rawMaj, rawMin, deduped: (uMaj + uMin) < (rawMaj + rawMin), items: openItems, standaloneEcs, fallbackFromRaps: false };
       })();
 
       const totPlan = raps.reduce((s, r) => s + (Number(r.actPlan) || 0), 0);
@@ -11809,11 +11925,84 @@
         ? `NC MAJ / MIN uniques (sans doublons • brut: ${dedupRes.rawMaj}/${dedupRes.rawMin})`
         : `NC MAJ / MIN (sans doublons)`;
       kpiEl.innerHTML = `
-        <div class="kpi-box"><div class="kpi-val">${raps.length}</div><div class="kpi-lbl">Rapports FO-21</div></div>
-        <div class="kpi-box" title="Écarts uniques dédupliqués : un écart déjà ouvert reste compté 1 seule fois jusqu'à sa clôture / remise en conformité."><div class="kpi-val" style="color:var(--red);">${dedupRes.maj} / ${dedupRes.min}</div><div class="kpi-lbl">${ncSub}</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:var(--green);">${taux}%</div><div class="kpi-lbl">Actions réalisées (${totReal}/${totDenom})</div></div>
-        <div class="kpi-box"><div class="kpi-val" style="color:var(--indigo);">${filteredTournees.length}</div><div class="kpi-lbl">Relevés Check-lists</div></div>
+        <div class="kpi-box kpi-clickable" data-rapkpi="raps" title="Cliquer pour voir les rapports filtrés"><div class="kpi-val">${raps.length}</div><div class="kpi-lbl">Rapports FO-21</div></div>
+        <div class="kpi-box kpi-clickable" data-rapkpi="nc" title="Cliquer pour voir les écarts uniques dédupliqués"><div class="kpi-val" style="color:var(--red);">${dedupRes.maj} / ${dedupRes.min}</div><div class="kpi-lbl">${ncSub}</div></div>
+        <div class="kpi-box kpi-clickable" data-rapkpi="actions" title="Cliquer pour voir le détail des actions"><div class="kpi-val" style="color:var(--green);">${taux}%</div><div class="kpi-lbl">Actions réalisées (${totReal}/${totDenom})</div></div>
+        <div class="kpi-box kpi-clickable" data-rapkpi="checklists" title="Cliquer pour voir les relevés check-lists"><div class="kpi-val" style="color:var(--indigo);">${filteredTournees.length}</div><div class="kpi-lbl">Relevés Check-lists</div></div>
       `;
+      // FIX53: Drill-down sur les 4 cartes KPI FO-21 selon les filtres actifs
+      const perLbl = fPer === 'MONTH' ? 'Ce mois' : (fPer === 'WEEK' ? '7 derniers jours' : 'Toutes périodes');
+      const posLbl = fPos === 'ALL' ? 'Tous postes' : fPos;
+      const zLbl = fZone === 'ALL' ? 'Toutes zones' : ((ZONES_TOURNEE || []).find(z => z.id === fZone)?.name || fZone);
+      const mLbl = fMach === 'ALL' ? 'Toutes machines' : fMach.toUpperCase();
+      const fltSub = `${perLbl} • ${posLbl} • ${zLbl} • ${mLbl}`;
+      kpiEl.querySelectorAll('[data-rapkpi]').forEach(card => {
+        card.addEventListener('click', () => {
+          if (typeof window.openKpiDrillModal !== 'function') return;
+          const kind = card.getAttribute('data-rapkpi');
+          if (kind === 'raps') {
+            const body = raps.length
+              ? `<table class="kpi-dd-table"><thead><tr><th>Date</th><th>Horaire</th><th>Animateur</th><th>Act. Réal / Plan</th><th>NC Maj / Min</th><th>N° Bon</th></tr></thead><tbody>` +
+                raps.map((r, idx) => `<tr class="kpi-dd-row-click" data-dd-rapidx="${idx}"><td><b>${escXml(r.date || '')}</b></td><td>${escXml(r.horaire || '')}</td><td>${escXml(r.resp || '')}</td><td>${Number(r.actReal)||0} / ${Number(r.actPlan)||0}</td><td><span class="kpi-dd-badge maj">${Number(r.ncMaj)||0}</span> / <span class="kpi-dd-badge min">${Number(r.ncMin)||0}</span></td><td>${escXml(r.bon || '—')}</td></tr>`).join('') +
+                `</tbody></table><div style="margin-top:8px;font-size:11px;color:var(--muted);">Astuce : cliquez sur un rapport pour l'ouvrir dans le formulaire FO-21.</div>`
+              : `<div class="kpi-dd-empty">Aucun rapport FO-21 pour ce filtre.</div>`;
+            window.openKpiDrillModal(`Rapports FO-21 (${raps.length})`, fltSub, body, (wrap, close) => {
+              wrap.querySelectorAll('[data-dd-rapidx]').forEach(tr => {
+                tr.addEventListener('click', () => {
+                  const r = raps[Number(tr.getAttribute('data-dd-rapidx'))];
+                  if (r && typeof loadRapportIntoForm === 'function') {
+                    close();
+                    loadRapportIntoForm(r, { silent: false });
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                });
+              });
+            });
+          } else if (kind === 'nc') {
+            const items = (dedupRes.items || []).slice().sort((a, b) => (a.grav === b.grav ? (b.date || '').localeCompare(a.date || '') : (a.grav === 'MAJ' ? -1 : 1)));
+            let body = '';
+            if (items.length) {
+              body = `<div style="margin-bottom:10px;font-size:12px;color:var(--muted);">Total unique : <b>${dedupRes.maj} MAJ / ${dedupRes.min} MIN</b> (brut rapports : ${dedupRes.rawMaj} / ${dedupRes.rawMin})</div>` +
+                `<table class="kpi-dd-table"><thead><tr><th>Gravité</th><th>Source</th><th>Date</th><th>Machine</th><th>Catégorie / Critère</th><th>Détail</th></tr></thead><tbody>` +
+                items.map(it => `<tr><td><span class="kpi-dd-badge ${it.grav === 'MAJ' ? 'maj' : 'min'}">${escXml(it.grav)}</span></td><td><span class="kpi-dd-badge info">${escXml(it.source)}</span></td><td>${escXml(it.date || '')}</td><td><b>${escXml(it.machine || '—')}</b></td><td>${escXml(it.catRaw || 'Autre')}</td><td>${escXml(it.labelRaw || '')}${it.score !== undefined ? ` <span style="color:var(--muted);">(${it.score}/${it.max})</span>` : ''}${it.bon ? ` • Bon: ${escXml(it.bon)}` : ''}</td></tr>`).join('') +
+                `</tbody></table>`;
+            } else if (dedupRes.fallbackFromRaps && raps.length) {
+              body = `<div style="margin-bottom:10px;font-size:12px;color:var(--muted);">Aucune tournée check-list filtrée : affichage des totaux enregistrés dans les ${raps.length} rapports FO-21.</div>` +
+                `<table class="kpi-dd-table"><thead><tr><th>Date</th><th>Horaire</th><th>NC Maj</th><th>NC Min</th><th>Actions / Observations</th></tr></thead><tbody>` +
+                raps.map(r => `<tr><td><b>${escXml(r.date || '')}</b></td><td>${escXml(r.horaire || '')}</td><td><span class="kpi-dd-badge maj">${Number(r.ncMaj)||0}</span></td><td><span class="kpi-dd-badge min">${Number(r.ncMin)||0}</span></td><td>${escXml(r.action || '—')}</td></tr>`).join('') +
+                `</tbody></table>`;
+            } else {
+              body = `<div class="kpi-dd-empty">Aucune non-conformité ouverte pour ce filtre.</div>`;
+            }
+            window.openKpiDrillModal(`NC MAJ / MIN (${dedupRes.maj} / ${dedupRes.min})`, fltSub, body);
+          } else if (kind === 'actions') {
+            const ecs = (dedupRes.standaloneEcs || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            let body = `<div style="margin-bottom:10px;font-size:12px;color:var(--muted);">Avancement global FO-21 : <b>${taux}%</b> (${totReal} réalisées / ${totDenom} au total)</div>`;
+            if (ecs.length) {
+              body += `<table class="kpi-dd-table"><thead><tr><th>Statut</th><th>Date</th><th>Machine</th><th>Organe / Description</th><th>N° Bon</th></tr></thead><tbody>` +
+                ecs.map(e => `<tr><td><span class="kpi-dd-badge ${e.statut === 'Réalisé' ? 'ok' : 'min'}">${escXml(e.statut || 'En cours')}</span></td><td>${escXml(e.date || '')}</td><td><b>${escXml(e.machine || '—')}</b></td><td>${escXml(e.organe || e.desc || '—')}</td><td>${escXml(e.bon || '—')}</td></tr>`).join('') +
+                `</tbody></table>`;
+            } else if (raps.length) {
+              body += `<table class="kpi-dd-table"><thead><tr><th>Date</th><th>Horaire</th><th>Réalisées / Plan</th><th>N° Bon</th><th>Résumé</th></tr></thead><tbody>` +
+                raps.map(r => `<tr><td><b>${escXml(r.date || '')}</b></td><td>${escXml(r.horaire || '')}</td><td><span class="kpi-dd-badge ok">${Number(r.actReal)||0} / ${Number(r.actPlan)||0}</span></td><td>${escXml(r.bon || '—')}</td><td>${escXml(r.action || '—')}</td></tr>`).join('') +
+                `</tbody></table>`;
+            } else {
+              body += `<div class="kpi-dd-empty">Aucune action trouvée pour ce filtre.</div>`;
+            }
+            window.openKpiDrillModal(`Actions réalisées (${taux}%)`, fltSub, body);
+          } else if (kind === 'checklists') {
+            const ts = filteredTournees.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            const body = ts.length
+              ? `<table class="kpi-dd-table"><thead><tr><th>Date</th><th>Zone</th><th>Machine</th><th>Poste</th><th>Score</th></tr></thead><tbody>` +
+                ts.map(t => {
+                  const sc = (typeof getEffectiveTourneeScores === 'function') ? getEffectiveTourneeScores(t).pct : (t.scorePct ?? '—');
+                  return `<tr><td><b>${escXml(t.date || '')}</b></td><td>${escXml(t.zone || t.zoneId || '—')}</td><td><b>${escXml(t.machine || '—')}</b></td><td>${escXml(t.poste || '—')}</td><td><span class="kpi-dd-badge info">${escXml(sc)}%</span></td></tr>`;
+                }).join('') + `</tbody></table>`
+              : `<div class="kpi-dd-empty">Aucun relevé check-list trouvé pour ce filtre (${escXml(fltSub)}).</div>`;
+            window.openKpiDrillModal(`Relevés Check-lists (${filteredTournees.length})`, fltSub, body);
+          }
+        });
+      });
     }
     syncRapportFilterOptions();
     const rfDate = document.getElementById('rap-hist-f-date')?.value || '';
@@ -12716,7 +12905,7 @@
       if (titleEl) titleEl.textContent = ` Modifier (${existing.machine} • ${existing.zone})`;
       if (saveBtn) saveBtn.textContent = ' Enregistrer Modifications';
       if (stWrap) stWrap.style.display = 'grid';
-      document.getElementById('m-ec-statut').value = existing.statut || 'Attente Bon (Jour)';
+      document.getElementById('m-ec-statut').value = existing.statut || 'Attente Bon';
       document.getElementById('m-ec-datereal').value = existing.dateReal || '';
     } else {
       if (titleEl) titleEl.textContent = "Signaler un Écart / Plan d'Action";
@@ -12885,7 +13074,7 @@
             action: it.action,
             resp: isTechCanal(itemCanal) ? getAgentTechniqueForMachine(machVal) : 'À affecter (5S / Chaudronnerie)',
             bon: itemBon,
-            statut: itemBon ? 'Bon en cours' : (posteType === 'Nuit' ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)'),
+            statut: itemBon ? 'Bon en cours' : (posteType === 'Nuit' ? 'Attente Bon' : 'Attente Bon'),
             dateReal: '',
             fo02Date: groupFo02 ? (enq?.date || dateVal) : ''
           };
@@ -12970,7 +13159,7 @@
           action: it.action,
           resp: isTechCanal(itemCanal) ? getAgentTechniqueForMachine(machVal) : 'À affecter (5S / Chaudronnerie)',
           bon: itemBon,
-          statut: itemBon ? 'Bon en cours' : (posteType === 'Nuit' ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)'),
+          statut: itemBon ? 'Bon en cours' : (posteType === 'Nuit' ? 'Attente Bon' : 'Attente Bon'),
           dateReal: '',
           fo02Date: groupFo02 ? dateVal : ''
         };
@@ -13045,7 +13234,7 @@
       action: actionVal,
       resp: isTechCanal(canal) ? getAgentTechniqueForMachine(machVal) : 'À affecter (5S / Chaudronnerie)',
       bon,
-      statut: bon ? 'Bon en cours' : (posteType === 'Nuit' ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)'),
+      statut: bon ? 'Bon en cours' : (posteType === 'Nuit' ? 'Attente Bon' : 'Attente Bon'),
       dateReal: '',
       fo02Date: openFo02After ? dateVal : ''
     };
@@ -13134,7 +13323,7 @@
       ? 'cursor:pointer;border:2px solid var(--primary);background:#EEF2FF;'
       : 'cursor:pointer;';
     document.getElementById('ec-kpis').innerHTML = `
-      <div class="kpi-box" data-eckpi="NUIT" style="${kpiStyle('NUIT')}"><div class="kpi-val" style="color:var(--red);">${nAtt}</div><div class="kpi-lbl">Attente Bon (Nuit)</div></div>
+      <div class="kpi-box" data-eckpi="NUIT" style="${kpiStyle('NUIT')}"><div class="kpi-val" style="color:var(--red);">${nAtt}</div><div class="kpi-lbl">Attente Bon</div></div>
       <div class="kpi-box" data-eckpi="ENCOURS" style="${kpiStyle('ENCOURS')}"><div class="kpi-val" style="color:var(--amber);">${nEnc}</div><div class="kpi-lbl">Bons en cours</div></div>
       <div class="kpi-box" data-eckpi="REALISE" style="${kpiStyle('REALISE')}"><div class="kpi-val" style="color:var(--green);">${nReal}</div><div class="kpi-lbl">Réalisés</div></div>
       <div class="kpi-box" data-eckpi="OUVERTS" style="${kpiStyle('OUVERTS')}"><div class="kpi-val">${nTech} / ${n5s}</div><div class="kpi-lbl">Ouverts Tech / 5S</div></div>
@@ -13419,11 +13608,28 @@
     const n5s = allReal.filter(ec =>ec.canal === 'Agent 5S').length;
 
     kpiEl.innerHTML = `
-      <div class="kpi-box"><div class="kpi-val" style="color:var(--green);">${allReal.length}</div><div class="kpi-lbl">Total Réalisés</div></div>
-      <div class="kpi-box"><div class="kpi-val" style="color:#0284c7;">${withPhoto}</div><div class="kpi-lbl">Avec Preuve Photo</div></div>
-      <div class="kpi-box"><div class="kpi-val" style="color:#4338ca;">${nTech}</div><div class="kpi-lbl">Clôturés Tech</div></div>
-      <div class="kpi-box"><div class="kpi-val" style="color:#059669;">${n5s}</div><div class="kpi-lbl">Clôturés 5S</div></div>
+      <div class="kpi-box kpi-clickable" data-realkpi="all"><div class="kpi-val" style="color:var(--green);">${allReal.length}</div><div class="kpi-lbl">Total Réalisés</div></div>
+      <div class="kpi-box kpi-clickable" data-realkpi="photo"><div class="kpi-val" style="color:#0284c7;">${withPhoto}</div><div class="kpi-lbl">Avec Preuve Photo</div></div>
+      <div class="kpi-box kpi-clickable" data-realkpi="tech"><div class="kpi-val" style="color:#4338ca;">${nTech}</div><div class="kpi-lbl">Clôturés Tech</div></div>
+      <div class="kpi-box kpi-clickable" data-realkpi="5s"><div class="kpi-val" style="color:#059669;">${n5s}</div><div class="kpi-lbl">Clôturés 5S</div></div>
     `;
+    kpiEl.querySelectorAll('[data-realkpi]').forEach(card => {
+      card.addEventListener('click', () => {
+        if (typeof window.openKpiDrillModal !== 'function') return;
+        const k = card.getAttribute('data-realkpi');
+        const subset = k === 'photo' ? allReal.filter(ec => { const enq = findLinkedEnqueteForEcart(ec); return enq && (enq.photoAvant || enq.photoApres); })
+          : k === 'tech' ? allReal.filter(ec => isTechCanal(ec.canal))
+          : k === '5s' ? allReal.filter(ec => ec.canal === 'Agent 5S')
+          : allReal;
+        const ttl = k === 'photo' ? 'Avec Preuve Photo' : k === 'tech' ? 'Clôturés Tech' : k === '5s' ? 'Clôturés 5S' : 'Total Réalisés';
+        const body = subset.length
+          ? `<table class="kpi-dd-table"><thead><tr><th>Date</th><th>Machine</th><th>Organe / Description</th><th>Canal</th><th>N° Bon</th></tr></thead><tbody>` +
+            subset.map(e => `<tr><td>${escXml(e.date || '')}</td><td><b>${escXml(e.machine || '—')}</b></td><td>${escXml(e.organe || e.desc || '—')}</td><td><span class="kpi-dd-badge ok">${escXml(e.canal || '—')}</span></td><td>${escXml(e.bon || '—')}</td></tr>`).join('') +
+            `</tbody></table>`
+          : `<div class="kpi-dd-empty">Aucun élément dans cette catégorie.</div>`;
+        window.openKpiDrillModal(`${ttl} (${subset.length})`, 'Historique des actions réalisées', body);
+      });
+    });
 
     const zSel = document.getElementById('real-f-zone');
     if (zSel) {
@@ -13639,7 +13845,7 @@
       const ec = (db.ecarts || []).find(x =>x.id === rBtn.dataset.realReopen);
       if (ec) {
         ec.dateReal = '';
-        ec.statut = ec.bon ? 'Bon en cours' : 'Attente Bon (Jour)';
+        ec.statut = ec.bon ? 'Bon en cours' : 'Attente Bon';
         const enq = findLinkedEnqueteForEcart(ec);
         if (enq && Array.isArray(enq.actions)) enq.actions.forEach(a => { a.dateReal = ''; });
         saveDB(); renderRealises(); renderEcarts(); renderHome();
@@ -14978,12 +15184,40 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const hRap = (db.rapports || []).filter(x => matchYearSimple(x.date));
     const hEnq = (db.enquetes || []).filter(x => matchYearSimple(x.date));
     const avgT = hTour.length ? (hTour.reduce((s, x) =>s + x.pct, 0) / hTour.length).toFixed(1) : '0';
-    document.getElementById('h-kpis').innerHTML = `
-      <div class="kpi-box"><div class="kpi-val">${hTour.length}</div><div class="kpi-lbl">Tournées SST</div></div>
-      <div class="kpi-box"><div class="kpi-val">${avgT}%</div><div class="kpi-lbl">Moy. Tournées</div></div>
-      <div class="kpi-box"><div class="kpi-val">${hOrg.length + hPal.length}</div><div class="kpi-lbl">Mensuels (Org/Pal)</div></div>
-      <div class="kpi-box"><div class="kpi-val">${hRap.length} / ${hEnq.length}</div><div class="kpi-lbl">FO-21 / FO-02</div></div>
+    const hKpiEl = document.getElementById('h-kpis');
+    hKpiEl.innerHTML = `
+      <div class="kpi-box kpi-clickable" data-hkpi="tour"><div class="kpi-val">${hTour.length}</div><div class="kpi-lbl">Tournées SST</div></div>
+      <div class="kpi-box kpi-clickable" data-hkpi="avg"><div class="kpi-val">${avgT}%</div><div class="kpi-lbl">Moy. Tournées</div></div>
+      <div class="kpi-box kpi-clickable" data-hkpi="mens"><div class="kpi-val">${hOrg.length + hPal.length}</div><div class="kpi-lbl">Mensuels (Org/Pal)</div></div>
+      <div class="kpi-box kpi-clickable" data-hkpi="fo"><div class="kpi-val">${hRap.length} / ${hEnq.length}</div><div class="kpi-lbl">FO-21 / FO-02</div></div>
     `;
+    hKpiEl.querySelectorAll('[data-hkpi]').forEach(card => {
+      card.addEventListener('click', () => {
+        if (typeof window.openKpiDrillModal !== 'function') return;
+        const k = card.getAttribute('data-hkpi');
+        if (k === 'tour' || k === 'avg') {
+          const body = hTour.length
+            ? `<table class="kpi-dd-table"><thead><tr><th>Date</th><th>Zone</th><th>Machine</th><th>Score</th></tr></thead><tbody>` +
+              hTour.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(t => `<tr><td>${escXml(t.date||'')}</td><td>${escXml(t.zone||t.zoneId||'—')}</td><td><b>${escXml(t.machine||'—')}</b></td><td><span class="kpi-dd-badge info">${escXml((typeof getEffectiveTourneeScores==='function'?getEffectiveTourneeScores(t).pct:t.scorePct)||0)}%</span></td></tr>`).join('') + `</tbody></table>`
+            : `<div class="kpi-dd-empty">Aucune tournée SST pour ce filtre.</div>`;
+          window.openKpiDrillModal(k === 'avg' ? `Moyenne Tournées (${avgT}%)` : `Tournées SST (${hTour.length})`, 'Historique filtré', body);
+        } else if (k === 'mens') {
+          const mItems = hOrg.map(o => ({ t: 'Organe', d: o.date, m: o.machine || o.zone || '—' })).concat(hPal.map(p => ({ t: 'Palan', d: p.date, m: p.palan || p.zone || '—' })));
+          const body = mItems.length
+            ? `<table class="kpi-dd-table"><thead><tr><th>Type</th><th>Date</th><th>Équipement / Zone</th></tr></thead><tbody>` +
+              mItems.map(x => `<tr><td><span class="kpi-dd-badge info">${escXml(x.t)}</span></td><td>${escXml(x.d||'')}</td><td>${escXml(x.m)}</td></tr>`).join('') + `</tbody></table>`
+            : `<div class="kpi-dd-empty">Aucun contrôle mensuel pour ce filtre.</div>`;
+          window.openKpiDrillModal(`Contrôles Mensuels (${mItems.length})`, 'Organes de sécurité & Palans', body);
+        } else {
+          const fItems = hRap.map(r => ({ t: 'FO-21', d: r.date, m: r.horaire || '—' })).concat(hEnq.map(e => ({ t: 'FO-02', d: e.date, m: e.machine || e.zone || '—' })));
+          const body = fItems.length
+            ? `<table class="kpi-dd-table"><thead><tr><th>Formulaire</th><th>Date</th><th>Détail</th></tr></thead><tbody>` +
+              fItems.map(x => `<tr><td><span class="kpi-dd-badge ok">${escXml(x.t)}</span></td><td>${escXml(x.d||'')}</td><td>${escXml(x.m)}</td></tr>`).join('') + `</tbody></table>`
+            : `<div class="kpi-dd-empty">Aucun formulaire FO-21 / FO-02 pour ce filtre.</div>`;
+          window.openKpiDrillModal(`FO-21 / FO-02 (${hRap.length} / ${hEnq.length})`, 'Historique filtré', body);
+        }
+      });
+    });
     const filter = document.getElementById('h-filter-type').value;
     let items = [];
     if (filter === 'ALL' || filter === 'tournees') {
@@ -16479,7 +16713,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           action: firstAct || rec.desc,
           resp: (rec.actions && rec.actions[0] && rec.actions[0].resp) ? rec.actions[0].resp : (isTechCanal(rec.canal) ? 'À affecter (Maintenance)' : 'À affecter (5S / Chaudronnerie)'),
           bon: rec.bon,
-          statut: rec.bon ? 'Bon en cours' : (isNuitShift ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)'),
+          statut: rec.bon ? 'Bon en cours' : (isNuitShift ? 'Attente Bon' : 'Attente Bon'),
           dateReal: '',
           fo02Date: rec.date
         });
@@ -18059,7 +18293,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
             ec.statut = 'Réalisé';
           } else {
             ec.dateReal = '';
-            ec.statut = ec.bon ? 'Bon en cours' : (ec.posteType === 'Nuit' ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)');
+            ec.statut = ec.bon ? 'Bon en cours' : (ec.posteType === 'Nuit' ? 'Attente Bon' : 'Attente Bon');
           }
         }
       });
@@ -18091,7 +18325,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         ec.statut = 'Réalisé';
       } else {
         ec.dateReal = '';
-        ec.statut = ec.bon ? 'Bon en cours' : (ec.posteType === 'Nuit' ? 'Attente Bon (Nuit)' : 'Attente Bon (Jour)');
+        ec.statut = ec.bon ? 'Bon en cours' : (ec.posteType === 'Nuit' ? 'Attente Bon' : 'Attente Bon');
       }
     }
     if (enq.photoAvant !== undefined) ec.photoAvant = enq.photoAvant;
@@ -18653,7 +18887,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       if (enq || ecOnly) {
         if (enq && Array.isArray(enq.actions)) enq.actions.forEach(a => { a.dateReal = ''; });
         const ec = enq ? findLinkedEcartForEnquete(enq) : ecOnly;
-        if (ec) { ec.dateReal = ''; ec.statut = ec.bon ? 'Bon en cours' : 'Attente Bon (Jour)'; }
+        if (ec) { ec.dateReal = ''; ec.statut = ec.bon ? 'Bon en cours' : 'Attente Bon'; }
         saveDB(); renderPreuves(); renderEcarts(); renderDossierFo02(); renderHome();
         showToast('Fiche réouverte (En cours)');
       }
@@ -19591,12 +19825,29 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const nArr = list.filter(x => !x.sansArret && Number(x.arretJours) >0).length;
     const totJours = list.reduce((s, x) =>s + (x.sansArret ? 0 : (Number(x.arretJours) || 0)), 0);
     const nSign = list.filter(x => !!x.photoFo04Signee).length;
-    document.getElementById('fo04-kpis').innerHTML = `
-      <div class="kpi-box"><div class="kpi-val">${list.length}</div><div class="kpi-lbl">Rapports FO-04</div></div>
-      <div class="kpi-box"><div class="kpi-val" style="color:var(--red);">${nArr}</div><div class="kpi-lbl">Avec arrêt</div></div>
-      <div class="kpi-box"><div class="kpi-val" style="color:var(--amber);">${totJours} j</div><div class="kpi-lbl">Jours perdus</div></div>
-      <div class="kpi-box"><div class="kpi-val" style="color:var(--green);">${nSign}</div><div class="kpi-lbl">FO-04 Signées</div></div>
+    const fo04KpiEl = document.getElementById('fo04-kpis');
+    fo04KpiEl.innerHTML = `
+      <div class="kpi-box kpi-clickable" data-f4kpi="all"><div class="kpi-val">${list.length}</div><div class="kpi-lbl">Rapports FO-04</div></div>
+      <div class="kpi-box kpi-clickable" data-f4kpi="arret"><div class="kpi-val" style="color:var(--red);">${nArr}</div><div class="kpi-lbl">Avec arrêt</div></div>
+      <div class="kpi-box kpi-clickable" data-f4kpi="jours"><div class="kpi-val" style="color:var(--amber);">${totJours} j</div><div class="kpi-lbl">Jours perdus</div></div>
+      <div class="kpi-box kpi-clickable" data-f4kpi="signe"><div class="kpi-val" style="color:var(--green);">${nSign}</div><div class="kpi-lbl">FO-04 Signées</div></div>
     `;
+    fo04KpiEl.querySelectorAll('[data-f4kpi]').forEach(card => {
+      card.addEventListener('click', () => {
+        if (typeof window.openKpiDrillModal !== 'function') return;
+        const k = card.getAttribute('data-f4kpi');
+        const subset = (k === 'arret' || k === 'jours') ? list.filter(x => x.arret === 'Oui' || Number(x.joursPerdus || x.nbJours || 0) > 0)
+          : k === 'signe' ? list.filter(x => x.signe === true || x.signe === 'Oui' || Boolean(x.signature))
+          : list;
+        const ttl = k === 'arret' ? 'Rapports avec arrêt' : k === 'jours' ? `Jours perdus (${totJours} j)` : k === 'signe' ? 'FO-04 Signées' : 'Rapports FO-04';
+        const body = subset.length
+          ? `<table class="kpi-dd-table"><thead><tr><th>Date</th><th>Victime / Réf</th><th>Zone / Machine</th><th>Arrêt</th><th>Jours</th></tr></thead><tbody>` +
+            subset.map(x => `<tr><td>${escXml(x.date || '')}</td><td><b>${escXml(x.victime || x.nom || x.ref || '—')}</b></td><td>${escXml(x.zone || x.machine || '—')}</td><td>${escXml(x.arret || '—')}</td><td>${Number(x.joursPerdus || x.nbJours || 0)}</td></tr>`).join('') +
+            `</tbody></table>`
+          : `<div class="kpi-dd-empty">Aucun rapport FO-04 dans cette catégorie.</div>`;
+        window.openKpiDrillModal(`${ttl} (${subset.length})`, 'Détail des rapports CHS FO-04', body);
+      });
+    });
     const q = (document.getElementById('f4-search')?.value || '').trim().toLowerCase();
     const filtered = q ? list.filter(x => ((x.num||'') + ' ' + (x.vicNom||'') + ' ' + (x.vicMat||'') + ' ' + (x.accLieu||'')).toLowerCase().includes(q)) : list;
     const wrap = document.getElementById('f4-archive-list');
@@ -26253,6 +26504,51 @@ function closeFormationAccueil() {
   }
 })();
 </script>
+
+
+<script>
+/* FIX53: Global KPI Drill-down Modal Helper */
+(function() {
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function closeModal() {
+    var old = document.getElementById('kpi-dd-modal');
+    if (old) old.remove();
+  }
+  window.closeKpiDrillModal = closeModal;
+  window.openKpiDrillModal = function(title, subtitle, bodyHtml, onBind) {
+    closeModal();
+    var wrap = document.createElement('div');
+    wrap.id = 'kpi-dd-modal';
+    wrap.className = 'kpi-dd-backdrop';
+    wrap.innerHTML =
+      '<div class="kpi-dd-dialog" role="dialog" aria-modal="true">' +
+        '<div class="kpi-dd-head">' +
+          '<div>' +
+            '<h3 class="kpi-dd-title">' + esc(title) + '</h3>' +
+            (subtitle ? '<div class="kpi-dd-sub">' + esc(subtitle) + '</div>' : '') +
+          '</div>' +
+          '<button type="button" class="kpi-dd-close" aria-label="Fermer">&times;</button>' +
+        '</div>' +
+        '<div class="kpi-dd-body">' + bodyHtml + '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    wrap.querySelector('.kpi-dd-close').addEventListener('click', closeModal);
+    wrap.addEventListener('click', function(ev) {
+      if (ev.target === wrap) closeModal();
+    });
+    if (typeof onBind === 'function') {
+      try { onBind(wrap, closeModal); } catch (err) { console.warn('KPI drill bind error:', err); }
+    }
+  };
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape' && document.getElementById('kpi-dd-modal')) closeModal();
+  });
+})();
+</script>
+
 
 </body>
 </html>

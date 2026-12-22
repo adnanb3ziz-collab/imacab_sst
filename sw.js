@@ -1,4 +1,4 @@
-const CACHE_NAME = 'imacab-sst-v2-fix52';
+const CACHE_NAME = 'imacab-sst-v2-fix55';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
