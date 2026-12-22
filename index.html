@@ -20591,6 +20591,55 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     return buildZip(files, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   }
 
+
+  function __splitRiskPairs(r) {
+    const rawR = String((r && r.risque) || '').trim();
+    const rawG = String((r && r.gravite) !== undefined && r.gravite !== null ? r.gravite : '').trim();
+    const rParts = rawR.split(/\s*(?:\/|\r?\n|,|;)\s*/).map(s => s.trim()).filter(Boolean);
+    const gParts = rawG.split(/\s*(?:\/|\r?\n|,|;|\s+)\s*/).map(s => s.trim()).filter(Boolean);
+    const guessG = name => {
+      const k = name.toLowerCase();
+      if (k.includes('mort') || k.includes('plaie grave')) return '5';
+      if (k.includes('fracture') || k.includes('electr') || k.includes('électr') || k.includes('oculaire')) return '4';
+      if (k.includes('traumat')) return '3';
+      if (k.includes('plaie') || k.includes('coupure') || k.includes('brul') || k.includes('brûl')) return '2';
+      return '';
+    };
+    if (!rParts.length) return [{ r: '', g: rawG }];
+    return rParts.map((rn, idx) => ({
+      r: rn,
+      g: gParts[idx] || (gParts.length === 1 && rParts.length === 1 ? gParts[0] : (guessG(rn) || gParts[0] || ''))
+    }));
+  }
+
+  function __normalizePpRiskRows(rawRisks) {
+    const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const out = (rawRisks && rawRisks.length ? rawRisks : [{ etape: '', situation: '', risque: '', gravite: '', maitrise: '' }]).map(x => ({
+      etape: String(x.etape || '').trim(),
+      situation: String(x.situation || '').trim(),
+      risque: String(x.risque || '').trim(),
+      gravite: x.gravite !== undefined && x.gravite !== null ? String(x.gravite).trim() : '',
+      maitrise: String(x.maitrise || '').trim()
+    }));
+    // If consecutive rows share the SAME (Étape + Situation) and one has maitrise while another is empty, share it!
+    for (let i = 0; i < out.length; ) {
+      const ek = norm(out[i].etape);
+      const sk = norm(out[i].situation);
+      let j = i + 1;
+      if (ek || sk) {
+        while (j < out.length && norm(out[j].etape) === ek && norm(out[j].situation) === sk && sk !== '') j++;
+      }
+      if (j - i > 1) {
+        const bestM = out.slice(i, j).map(x => x.maitrise).find(Boolean) || '';
+        for (let k = i; k < j; k++) {
+          if (!out[k].maitrise) out[k].maitrise = bestM;
+        }
+      }
+      i = j;
+    }
+    return out;
+  }
+
   function buildPpDocxBlob(pp) {
     const isCourt = pp.planType === 'COURT';
     const bKey = isCourt ? 'PP_COURT' : 'PP_PV';
@@ -20629,28 +20678,57 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           let rowTpl = docXml.slice(trStart, trEnd + 7);
           rowTpl = rowTpl.replace(/<w:trHeight[^/]*\/>/g, '<w:trHeight w:val="360" w:hRule="atLeast"/>');
           rowTpl = stripEmptyP(rowTpl);
-          const _normEt = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+          const _norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+          const _normRisks = __normalizePpRiskRows(risks);
           const _fmtMaitXml = txt => {
             const items = String(txt || '').split(/(?:\r?\n|\s*•\s*|(?=\s*\*\s+))/).map(s => s.trim()).filter(Boolean);
             return items.length <= 1 ? escXml(String(txt || '').trim()) : items.map(x => escXml(x)).join('</w:t><w:br/><w:t xml:space="preserve">');
           };
-          const expandedRows = risks.map((r, ri) => {
-            const prevSame = ri > 0 && _normEt(r.etape) !== '' && _normEt(r.etape) === _normEt(risks[ri - 1].etape);
-            const nextSame = ri < risks.length - 1 && _normEt(r.etape) !== '' && _normEt(r.etape) === _normEt(risks[ri + 1].etape);
-            let rowXml = rowTpl;
-            // Inject w:vMerge into the FIRST cell's <w:tcPr> when consecutive rows share the same Étape
-            const vmTag = prevSame ? '<w:vMerge/>' : (nextSame ? '<w:vMerge w:val="restart"/>' : '');
-            rowXml = rowXml.replace(/<w:tcPr>/, '<w:tcPr>' + vmTag + '<w:vAlign w:val="center"/>');
-            if (!vmTag) {
-              // Still vertically center single-row Etape cells to match the original IMACAB form
-              rowXml = rowXml.replace('<w:tcPr><w:vAlign w:val="center"/>', '<w:tcPr><w:vAlign w:val="center"/>');
+          const _injectTcPr = (tcXml, extraXml) => tcXml.replace(/<w:tcPr>/, '<w:tcPr>' + extraXml);
+          const expandedRows = _normRisks.map((r, ri) => {
+            const etKey = _norm(r.etape);
+            const sitKey = _norm(r.situation);
+            const prevEtSame = ri > 0 && etKey !== '' && etKey === _norm(_normRisks[ri - 1].etape);
+            const nextEtSame = ri < _normRisks.length - 1 && etKey !== '' && etKey === _norm(_normRisks[ri + 1].etape);
+            const prevSitSame = prevEtSame && sitKey !== '' && sitKey === _norm(_normRisks[ri - 1].situation);
+            const nextSitSame = nextEtSame && sitKey !== '' && sitKey === _norm(_normRisks[ri + 1].situation);
+
+            const vmEt = prevEtSame ? '<w:vMerge/>' : (nextEtSame ? '<w:vMerge w:val="restart"/>' : '');
+            const vmSit = prevSitSame ? '<w:vMerge/>' : (nextSitSame ? '<w:vMerge w:val="restart"/>' : '');
+            const pairs = __splitRiskPairs(r);
+            const rXml = pairs.map(p => escXml(p.r)).join('</w:t><w:br/><w:t xml:space="preserve">');
+            const gXml = pairs.map(p => escXml(p.g)).join('</w:t><w:br/><w:t xml:space="preserve">');
+
+            // Split rowTpl into its 5 <w:tc> cells so we merge Col 1 (Étape), Col 2 (Situation), and Col 5 (Moyen de maîtrise) accurately!
+            const tcs = [];
+            const tcRe = /<w:tc(?:\s[^>]*)?>.*?<\/w:tc>/gs;
+            let tm;
+            while ((tm = tcRe.exec(rowTpl)) !== null) tcs.push({ start: tm.index, end: tm.index + tm[0].length, xml: tm[0] });
+            if (tcs.length === 5) {
+              let outRow = rowTpl.slice(0, tcs[0].start);
+              // Col 1: Étape (merged across same Étape, vertically centered)
+              outRow += _injectTcPr(tcs[0].xml, vmEt + '<w:vAlign w:val="center"/>').replace('{{R_ETAPE}}', prevEtSame ? '' : escXml(r.etape || ''));
+              outRow += rowTpl.slice(tcs[0].end, tcs[1].start);
+              // Col 2: Situation dangereuse (merged across same Étape+Situation)
+              outRow += _injectTcPr(tcs[1].xml, vmSit + '<w:vAlign w:val="center"/>').replace('{{R_SIT}}', prevSitSame ? '' : escXml(r.situation || ''));
+              outRow += rowTpl.slice(tcs[1].end, tcs[2].start);
+              // Col 3: Risque HSE (line-by-line paired with Gravité)
+              outRow += _injectTcPr(tcs[2].xml, '<w:vAlign w:val="center"/>').replace('{{R_RISQ}}', rXml);
+              outRow += rowTpl.slice(tcs[2].end, tcs[3].start);
+              // Col 4: Gravité (line-by-line paired with Risque HSE)
+              outRow += _injectTcPr(tcs[3].xml, '<w:vAlign w:val="center"/>').replace('{{R_GRAV}}', gXml);
+              outRow += rowTpl.slice(tcs[3].end, tcs[4].start);
+              // Col 5: Moyen de maîtrise (merged strictly per Situation dangereuse!)
+              outRow += _injectTcPr(tcs[4].xml, vmSit + '<w:vAlign w:val="center"/>').replace('{{R_MAIT}}', prevSitSame ? '' : _fmtMaitXml(r.maitrise || ''));
+              outRow += rowTpl.slice(tcs[4].end);
+              return outRow;
             }
-            return rowXml
-              .replace('{{R_ETAPE}}', prevSame ? '' : escXml(r.etape || ''))
-              .replace('{{R_SIT}}', escXml(r.situation || ''))
-              .replace('{{R_RISQ}}', escXml(r.risque || ''))
-              .replace('{{R_GRAV}}', escXml(r.gravite !== undefined && r.gravite !== '' ? String(r.gravite) : ''))
-              .replace('{{R_MAIT}}', _fmtMaitXml(r.maitrise || ''));
+            return rowTpl
+              .replace('{{R_ETAPE}}', prevEtSame ? '' : escXml(r.etape || ''))
+              .replace('{{R_SIT}}', prevSitSame ? '' : escXml(r.situation || ''))
+              .replace('{{R_RISQ}}', rXml)
+              .replace('{{R_GRAV}}', gXml)
+              .replace('{{R_MAIT}}', prevSitSame ? '' : _fmtMaitXml(r.maitrise || ''));
           }).join('');
           docXml = docXml.slice(0, trStart) + expandedRows + docXml.slice(trEnd + 7);
         }
@@ -21351,18 +21429,29 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const title = isCourt ? 'Plan de prévention' : 'PV des travaux : Plan de prévention HSE des travaux';
     const logoSrc = 'data:image/png;base64,' + OFFICIAL_MEDIA_B64.logo;
     const persLines = (pp.personnel || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    const _normEtH = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const _normH = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
     const _fmtMaitH = txt => String(txt || '').split(/(?:\r?\n|\s*•\s*|(?=\s*\*\s+))/).map(s => s.trim()).filter(Boolean).map(x => escXml(x)).join('<br>');
-    const _rArr = pp.risks || [];
+    const _rArr = __normalizePpRiskRows(pp.risks || []);
     const riskRows = _rArr.length ? _rArr.map((r, ri) => {
-      const etKey = _normEtH(r.etape);
-      const prevSame = ri > 0 && etKey !== '' && etKey === _normEtH(_rArr[ri - 1].etape);
-      let span = 1;
-      if (!prevSame && etKey !== '') {
-        while (ri + span < _rArr.length && _normEtH(_rArr[ri + span].etape) === etKey) span++;
+      const etKey = _normH(r.etape);
+      const sitKey = _normH(r.situation);
+      const prevEtSame = ri > 0 && etKey !== '' && etKey === _normH(_rArr[ri - 1].etape);
+      const prevSitSame = prevEtSame && sitKey !== '' && sitKey === _normH(_rArr[ri - 1].situation);
+      let etSpan = 1;
+      if (!prevEtSame && etKey !== '') {
+        while (ri + etSpan < _rArr.length && _normH(_rArr[ri + etSpan].etape) === etKey) etSpan++;
       }
-      const etCell = prevSame ? '' : `<td${span > 1 ? ` rowspan="${span}"` : ''} style="vertical-align:middle;text-align:center;font-weight:700;">${escXml(r.etape)}</td>`;
-      return `<tr>${etCell}<td style="vertical-align:middle;">${escXml(r.situation)}</td><td style="vertical-align:middle;text-align:center;">${escXml(r.risque)}</td><td style="vertical-align:middle;text-align:center;"><strong>${r.gravite || 4}</strong></td><td style="vertical-align:middle;">${_fmtMaitH(r.maitrise)}</td></tr>`;
+      let sitSpan = 1;
+      if (!prevSitSame && sitKey !== '') {
+        while (ri + sitSpan < _rArr.length && _normH(_rArr[ri + sitSpan].etape) === etKey && _normH(_rArr[ri + sitSpan].situation) === sitKey) sitSpan++;
+      }
+      const pairs = __splitRiskPairs(r);
+      const rHtml = pairs.map(p => `<div style="line-height:1.45;">${escXml(p.r)}</div>`).join('');
+      const gHtml = pairs.map(p => `<div style="line-height:1.45;font-weight:700;">${escXml(p.g)}</div>`).join('');
+      const etCell = prevEtSame ? '' : `<td${etSpan > 1 ? ` rowspan="${etSpan}"` : ''} style="vertical-align:middle;text-align:center;font-weight:700;">${escXml(r.etape)}</td>`;
+      const sitCell = prevSitSame ? '' : `<td${sitSpan > 1 ? ` rowspan="${sitSpan}"` : ''} style="vertical-align:middle;text-align:center;">${escXml(r.situation)}</td>`;
+      const maitCell = prevSitSame ? '' : `<td${sitSpan > 1 ? ` rowspan="${sitSpan}"` : ''} style="vertical-align:middle;">${_fmtMaitH(r.maitrise)}</td>`;
+      return `<tr>${etCell}${sitCell}<td style="vertical-align:middle;text-align:center;">${rHtml}</td><td style="vertical-align:middle;text-align:center;">${gHtml}</td>${maitCell}</tr>`;
     }).join('') : '<tr><td colspan="5">&nbsp;</td></tr>';
     if (isCourt) {
       const p8 = [];
