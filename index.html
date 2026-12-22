@@ -5336,21 +5336,47 @@
             <div id="pp-dp-status" class="dp-status-ko">Dossier préalable incomplet (0/5) — Accès et démarrage des travaux suspendus jusqu'à complétion.</div>
             <input type="file" id="pp-dp-file-inp" accept="image/*" style="display:none;">
           </div>
-          <div class="field">
-            <label>Personnel intervenant (1 personne par ligne : Nom - Organisme)</label>
-            <textarea id="pp-personnel" class="textarea" rows="3" placeholder="Ex:&#10;AHMED BEN AKKOUCHT - RIOSTEEL&#10;AHMED KHARISSI - RIOSTEEL"></textarea>
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <strong style="font-size:12.5px;color:var(--navy);">Personnel intervenant (1 case par opérateur)</strong>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <label for="pp-pers-count" style="font-size:11.5px;color:#475569;margin:0;">Nombre :</label>
+                <select id="pp-pers-count" class="select" style="width:68px;padding:4px 6px;font-size:12px;">
+                  <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                  <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                  <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+                </select>
+              </div>
+            </div>
+            <div id="pp-pers-rows" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <textarea id="pp-personnel" style="display:none;"></textarea>
           </div>
-          <div class="field" style="margin-top:8px;">
-            <label>Autorisation de conduite (Nom | Type d'engin | N° permis)</label>
-            <textarea id="pp-conduite" class="textarea" rows="2" placeholder="Ex: ALI MANSOUR | Chariot élévateur / Nacelle | CACES-2026"></textarea>
+
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:12.5px;color:var(--navy);">Autorisation de conduite</strong>
+              <button type="button" class="btn btn-xs btn-outline" id="btn-pp-add-cond">+ Ajouter</button>
+            </div>
+            <div id="pp-cond-rows" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <textarea id="pp-conduite" style="display:none;"></textarea>
           </div>
-          <div class="field" style="margin-top:8px;">
-            <label>Autorisation d'habilitation électrique (Nom | Type | N°)</label>
-            <textarea id="pp-hab" class="textarea" rows="2" placeholder="Ex: KARIM IDRISSI | B2V / BR | HAB-412"></textarea>
+
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:12.5px;color:var(--navy);">Autorisation d'habilitation électrique</strong>
+              <button type="button" class="btn btn-xs btn-outline" id="btn-pp-add-hab">+ Ajouter</button>
+            </div>
+            <div id="pp-hab-rows" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <textarea id="pp-hab" style="display:none;"></textarea>
           </div>
-          <div class="field" style="margin-top:8px;">
-            <label>Conformité des équipements (Engin/Matériel | Matricule | Certificat)</label>
-            <textarea id="pp-conformite" class="textarea" rows="2" placeholder="Ex: Nacelle ciseaux | MAT-88 | Rapport conformité OK"></textarea>
+
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:12.5px;color:var(--navy);">Conformité des équipements de travail</strong>
+              <button type="button" class="btn btn-xs btn-outline" id="btn-pp-add-conf">+ Ajouter</button>
+            </div>
+            <div id="pp-conf-rows" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <textarea id="pp-conformite" style="display:none;"></textarea>
           </div>
           <div style="display:flex;justify-content:space-between;margin-top:12px;">
             <button type="button" class="btn btn-outline" data-ppnext="1">&larr; Précédent</button>
@@ -20557,22 +20583,84 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const isCourt = pp.planType === 'COURT';
     const bKey = isCourt ? 'PP_COURT' : 'PP_PV';
     if (typeof OFFICIAL_DOCX_BUNDLES !== 'undefined' && OFFICIAL_DOCX_BUNDLES[bKey]) {
-      const persLines = (pp.personnel || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const risks = pp.risks || [];
+      const bundle = OFFICIAL_DOCX_BUNDLES[bKey];
+      const ops = parsePeopleLines(pp.personnel || '', pp.entreprise || '');
+      const risks = (pp.risks && pp.risks.length) ? pp.risks : [{ etape: '', situation: '', risque: '', gravite: '', maitrise: '' }];
+
+      let docXml = bundle.docXml;
+      // 1) Fix microscopic 6pt (sz=12) font -> crisp readable 8pt (sz=16)
+      docXml = docXml.replace(/<w:sz w:val="12"\/><w:szCs w:val="12"\/>/g, '<w:sz w:val="16"/><w:szCs w:val="16"/>');
+
+      // Helper: safely remove ONLY genuinely empty <w:p> paragraphs (containing NO <w:t> text!)
+      const stripEmptyP = seg => seg.replace(/<w:p>(?:(?!<\/w:p>|<w:t[ >]).)*?<\/w:p>/g, '');
+
+      // 2) Trim blank spacer paragraphs right after {{PP_ETAPES}} so Page 1 fits completely
+      const idxEt = docXml.indexOf('{{PP_ETAPES}}');
+      if (idxEt !== -1) {
+        const pEndEt = docXml.indexOf('</w:p>', idxEt);
+        if (pEndEt !== -1) {
+          const nextTbl = docXml.indexOf('<w:tbl>', pEndEt + 6);
+          if (nextTbl !== -1) {
+            docXml = docXml.slice(0, pEndEt + 6) + stripEmptyP(docXml.slice(pEndEt + 6, nextTbl)) + docXml.slice(nextTbl);
+          }
+        }
+      }
+
+      // 3) Properly clone the REAL <w:tr> row containing {{R_ETAPE}} with clean auto row height (360 twips)
+      const idxR = docXml.indexOf('{{R_ETAPE}}');
+      if (idxR !== -1) {
+        const trRe = /<w:tr(?:\s[^>]*)?>/g;
+        let m, trStart = -1;
+        while ((m = trRe.exec(docXml)) !== null && m.index < idxR) trStart = m.index;
+        const trEnd = docXml.indexOf('</w:tr>', idxR);
+        if (trStart !== -1 && trEnd !== -1) {
+          let rowTpl = docXml.slice(trStart, trEnd + 7);
+          rowTpl = rowTpl.replace(/<w:trHeight[^/]*\/>/g, '<w:trHeight w:val="360" w:hRule="atLeast"/>');
+          rowTpl = stripEmptyP(rowTpl);
+          const expandedRows = risks.map(r => rowTpl
+            .replace('{{R_ETAPE}}', escXml(r.etape || ''))
+            .replace('{{R_SIT}}', escXml(r.situation || ''))
+            .replace('{{R_RISQ}}', escXml(r.risque || ''))
+            .replace('{{R_GRAV}}', escXml(r.gravite !== undefined && r.gravite !== '' ? String(r.gravite) : ''))
+            .replace('{{R_MAIT}}', escXml(r.maitrise || ''))
+          ).join('');
+          docXml = docXml.slice(0, trStart) + expandedRows + docXml.slice(trEnd + 7);
+        }
+      }
+
+      // 4) Inject emergency contact name & phone even if template used dotted placeholder lines
+      const uNom = String(pp.contactUrgence || pp.urgNom || '').trim();
+      const uTel = String(pp.telUrgence || pp.urgTel || '').trim();
+      if (uNom && docXml.indexOf('{{PP_URG_NOM}}') === -1) {
+        docXml = docXml.replace(/Nom\/Prénom\s*:[^<]*?(?=\s*<)/, 'Nom/Prénom : ' + escXml(uNom) + '   ');
+      }
+      if (uTel && docXml.indexOf('{{PP_URG_TEL}}') === -1) {
+        docXml = docXml.replace(/Tél\s*:[^<]*?(?=\s*<)/, 'Tél : ' + escXml(uTel) + '   ');
+      }
+
+      // 5) Clean page break right BEFORE "Identification des dangers et évaluation des risques HSE" so Page 1 & 2 NEVER split tables
+      const idxId = docXml.indexOf('Identification des dangers et évaluation des risques HSE');
+      if (idxId !== -1) {
+        const pId = docXml.lastIndexOf('<w:p>', idxId);
+        if (pId !== -1) {
+          docXml = docXml.slice(0, pId) + '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' + docXml.slice(pId);
+        }
+      }
+
       const repl = {
         '{{PP_DATE}}': fmtFrDate(pp.date),
         '{{PP_LIEU}}': pp.lieu || '',
         '{{PP_NATURE}}': pp.nature || '',
         '{{PP_DDEB}}': fmtFrDate(pp.dateDebut),
-        '{{PP_DFIN}}': fmtFrDate(pp.dateFin),
+        '{{PP_DFIN}}': pp.dateFin ? fmtFrDate(pp.dateFin) : '',
         '{{PP_HDEB}}': pp.heureDebut || '08:00',
         '{{PP_HFIN}}': pp.heureFin || '',
-        '{{PP_HOR}}': (pp.heureDebut || '08:00') + (pp.heureFin ? ' à ' + pp.heureFin : ' (en cours)'),
+        '{{PP_HOR}}': pp.horaires || 'Horaire normal',
         '{{PP_ENT}}': pp.entreprise || '',
         '{{PP_REP}}': pp.representant || '',
         '{{PP_CHARGE}}': pp.charge || '',
-        '{{PP_URG_NOM}}': pp.contactUrgence || pp.urgNom || '',
-        '{{PP_URG_TEL}}': pp.telUrgence || pp.urgTel || '',
+        '{{PP_URG_NOM}}': uNom,
+        '{{PP_URG_TEL}}': uTel,
         '{{PP_CONDUITE}}': pp.conduite || '—',
         '{{PP_HABIL}}': pp.habilitation || '—',
         '{{PP_CONFORM}}': pp.conformite || '—',
@@ -20580,15 +20668,10 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         '{{PP_RESP_SST}}': pp.respSst || 'RHAZI Marouane',
         '{{CHK_IMACAB}}': pp.organisme === 'IMACAB' ? '[X]' : '[ ]',
         '{{CHK_ST}}': pp.organisme !== 'IMACAB' ? '[X]' : '[ ]',
-        '{{PP_ETAPES}}': (pp.etapes || '').replace(/\n+/g, ' • ') || '—',
-        '{{R_ETAPE}}': risks.map(r => r.etape || '').join('\n') || '—',
-        '{{R_SIT}}': risks.map(r => r.situation || '').join('\n') || '—',
-        '{{R_RISQ}}': risks.map(r => r.risque || '').join('\n') || '—',
-        '{{R_GRAV}}': risks.map(r => String(r.gravite || 4)).join('\n') || '—',
-        '{{R_MAIT}}': risks.map(r => r.maitrise || '').join('\n') || '—'
+        '{{PP_ETAPES}}': (pp.etapes || '').replace(/\n+/g, ' • ') || '—'
       };
-      for (let i = 1; i <= 9; i++) repl[`{{EQ${i}}}`] = persLines[i - 1] || '';
-      return renderBundleDocx(OFFICIAL_DOCX_BUNDLES[bKey], repl);
+      for (let i = 1; i <= 9; i++) repl[`{{EQ${i}}}`] = ops[i - 1] ? ops[i - 1].nom : '';
+      return renderBundleDocx({ docXml, files: bundle.files }, repl);
     }
     throw new Error('Modèle Plan de prévention introuvable');
   }
@@ -21122,6 +21205,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
   });
 
   function collectPpForm() {
+    if (typeof window.__syncPpStructured === 'function') window.__syncPpStructured();
     const linked = Array.from(document.querySelectorAll('#pp-linked-permis-chks input:checked')).map(c => c.value);
     return {
       id: ppEditingId || ('PP-' + Date.now()),
@@ -21237,13 +21321,22 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         </table>
       </div>`;
     }
+    const parsedOps = [];
+    persLines.forEach(l => l.split(/[;,]+/).map(x => x.trim()).filter(Boolean).forEach(item => {
+      let nom = item, org = pp.entreprise || '';
+      const mp = item.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+      if (mp) { nom = mp[1].trim(); org = mp[2].trim(); }
+      else if (item.includes(' - ')) { const pts = item.split(' - '); nom = pts[0].trim(); org = pts.slice(1).join(' - ').trim(); }
+      nom = nom.replace(/^mr\s*:?\s*/i, '').trim();
+      if (nom) parsedOps.push({ nom, org });
+    }));
     const p9 = [];
     for (let i = 0; i < 3; i++) {
-      p9.push(`<tr>
-        <td><strong>Mr :</strong> ${escXml(persLines[i*3] || '')}<br>Organisme : ${escXml(pp.entreprise)}</td>
-        <td><strong>Mr :</strong> ${escXml(persLines[i*3+1] || '')}<br>Organisme : ${escXml(pp.entreprise)}</td>
-        <td><strong>Mr :</strong> ${escXml(persLines[i*3+2] || '')}<br>Organisme : ${escXml(pp.entreprise)}</td>
-      </tr>`);
+      const cellHtml = c => {
+        const op = parsedOps[c];
+        return `<td><strong>Mr :</strong> ${escXml(op ? op.nom : '')}<br>Organisme : ${escXml(op ? (op.org || pp.entreprise) : (pp.entreprise || ''))}</td>`;
+      };
+      p9.push(`<tr>${cellHtml(i*3)}${cellHtml(i*3+1)}${cellHtml(i*3+2)}</tr>`);
     }
     return `
       <div class="fo02-paper pp-multi-paper" style="font-size:10px;">
@@ -21263,7 +21356,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         </table>
         <div style="margin:5px 0;"><strong>Lieu de l'intervention :</strong> ${escXml(pp.lieu)}</div>
         <div style="margin:5px 0;"><strong>Nature de l'opération :</strong> ${escXml(pp.nature)}</div>
-        <div style="margin:5px 0;"><strong>Etapes et tâches de travail :</strong> ${escXml((pp.etapes || '').replace(/\n/g, ' • '))}</div>
+        <div style="margin:5px 0;line-height:1.35;"><strong>Etapes et tâches de travail :</strong><div style="margin-top:2px;font-size:9.2px;">${(pp.etapes || '').split(/[\r\n]+/).map(s=>s.trim()).filter(Boolean).map(s=>'• ' + escXml(s)).join('<br>') || '—'}</div></div>
         <table class="fo02-tbl">
           <thead><tr><th colspan="3" style="text-align:center;">Personnel intervenant</th></tr></thead>
           <tbody>${p9.join('')}</tbody>
@@ -21350,6 +21443,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     });
     ppEditingId = '';
     if (typeof resetPpDossier === 'function') resetPpDossier({});
+    if (typeof window.__resetPpStructuredStep2 === 'function') window.__resetPpStructuredStep2();
     ['pp-etapes','pp-val-charge-date','pp-val-rep-date','pp-val-anim-date','pp-val-resp-date','pp-eng-date'].forEach(id => {
       const el = document.getElementById(id); if (el) el.value = '';
     });
@@ -21448,6 +21542,157 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const tot = Object.values(res.counts).reduce((a, b) => a + b, 0);
     showToast(tot ? (`${tot} permis synchronisé(s) dans le Rapport journalier SST`) : 'Aucun permis enregistré pour cette date');
   });
+
+  // --- FIX71: STRUCTURED INDIVIDUAL INPUTS FOR STEP 2 (NO COMMA-SEPARATED PROSE) ---
+  function parsePeopleLines(raw, defOrg) {
+    const out = [];
+    if (Array.isArray(raw)) {
+      raw.forEach(item => {
+        if (!item) return;
+        if (typeof item === 'object') {
+          const nom = String(item.nom || item.name || '').trim();
+          const org = String(item.org || item.organisme || defOrg || '').trim();
+          if (nom) out.push({ nom, org });
+        } else {
+          parsePeopleLines(String(item), defOrg).forEach(x => out.push(x));
+        }
+      });
+      return out;
+    }
+    String(raw || '').split(/[\r\n;,]+/).map(s => s.trim()).filter(Boolean).forEach(line => {
+      let nom = line, org = defOrg || '';
+      const mParen = line.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+      if (mParen) { nom = mParen[1].trim(); org = mParen[2].trim(); }
+      else if (line.includes(' - ')) { const pts = line.split(' - '); nom = pts[0].trim(); org = pts.slice(1).join(' - ').trim(); }
+      else if (line.includes('|')) { const pts = line.split('|'); nom = pts[0].trim(); org = pts.slice(1).join(' ').trim(); }
+      nom = nom.replace(/^mr\s*:?\s*/i, '').trim();
+      if (nom) out.push({ nom, org });
+    });
+    return out;
+  }
+
+  function parsePipeRows(raw, nCols) {
+    const lines = Array.isArray(raw) ? raw : String(raw || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    return lines.map(l => {
+      if (typeof l === 'object' && l) {
+        return Array.from({ length: nCols }, (_, i) => String(l[i] || Object.values(l)[i] || '').trim());
+      }
+      const pts = String(l).split('|').map(s => s.trim());
+      return Array.from({ length: nCols }, (_, i) => pts[i] || '');
+    }).filter(r => r.some(Boolean));
+  }
+
+  let ppPersData = [{ nom: '', org: '' }];
+  let ppCondData = [];
+  let ppHabData = [];
+  let ppConfData = [];
+
+  function syncStructuredToHidden() {
+    const hp = document.getElementById('pp-personnel');
+    if (hp) hp.value = ppPersData.filter(p => p.nom.trim()).map(p => p.nom.trim() + (p.org.trim() ? ' - ' + p.org.trim() : '')).join('\n');
+    const hc = document.getElementById('pp-conduite');
+    if (hc) hc.value = ppCondData.filter(r => r.some(x => x.trim())).map(r => r.map(x => x.trim()).join(' | ')).join('\n');
+    const hh = document.getElementById('pp-hab');
+    if (hh) hh.value = ppHabData.filter(r => r.some(x => x.trim())).map(r => r.map(x => x.trim()).join(' | ')).join('\n');
+    const hf = document.getElementById('pp-conformite');
+    if (hf) hf.value = ppConfData.filter(r => r.some(x => x.trim())).map(r => r.map(x => x.trim()).join(' | ')).join('\n');
+  }
+
+  function renderPpPersRows() {
+    const wrap = document.getElementById('pp-pers-rows');
+    const sel = document.getElementById('pp-pers-count');
+    if (!wrap) return;
+    if (!ppPersData.length) ppPersData = [{ nom: '', org: document.getElementById('pp-entreprise')?.value.trim() || '' }];
+    if (sel) sel.value = String(Math.min(9, Math.max(1, ppPersData.length)));
+    const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+    wrap.innerHTML = ppPersData.map((p, i) => `
+      <div style="display:grid;grid-template-columns:26px 1.25fr 1fr auto;gap:5px;align-items:center;">
+        <span style="font-size:11px;font-weight:800;color:#475569;text-align:center;">${i+1}</span>
+        <input type="text" class="input" data-pp-pers-nom="${i}" value="${esc(p.nom)}" placeholder="Nom &amp; Prénom" style="padding:6px 8px;font-size:12.5px;">
+        <input type="text" class="input" data-pp-pers-org="${i}" value="${esc(p.org)}" placeholder="Organisme" style="padding:6px 8px;font-size:12.5px;">
+        <button type="button" class="btn btn-xs btn-outline" data-pp-pers-del="${i}" style="color:#b91c1c;padding:4px 7px;" title="Supprimer">×</button>
+      </div>`).join('');
+    wrap.querySelectorAll('[data-pp-pers-nom]').forEach(inp => inp.addEventListener('input', e => { ppPersData[+e.target.dataset.ppPersNom].nom = e.target.value; syncStructuredToHidden(); }));
+    wrap.querySelectorAll('[data-pp-pers-org]').forEach(inp => inp.addEventListener('input', e => { ppPersData[+e.target.dataset.ppPersOrg].org = e.target.value; syncStructuredToHidden(); }));
+    wrap.querySelectorAll('[data-pp-pers-del]').forEach(btn => btn.addEventListener('click', e => {
+      const idx = +e.target.dataset.ppPersDel;
+      ppPersData.splice(idx, 1);
+      if (!ppPersData.length) ppPersData.push({ nom: '', org: document.getElementById('pp-entreprise')?.value.trim() || '' });
+      renderPpPersRows(); syncStructuredToHidden();
+    }));
+    syncStructuredToHidden();
+  }
+
+  function renderPpGenericRows(wrapId, dataArr, placeholders, prefix) {
+    const wrap = document.getElementById(wrapId);
+    if (!wrap) return;
+    const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+    if (!dataArr.length) {
+      wrap.innerHTML = '<div style="font-size:11.5px;color:#64748b;padding:2px 0;">Aucune ligne (cliquez sur "+ Ajouter" si besoin).</div>';
+      syncStructuredToHidden();
+      return;
+    }
+    const cols = placeholders.length === 3 ? '1fr 1fr 0.8fr auto' : '1fr 1.2fr auto';
+    wrap.innerHTML = dataArr.map((row, i) => `
+      <div style="display:grid;grid-template-columns:${cols};gap:5px;align-items:center;">
+        ${placeholders.map((ph, c) => `<input type="text" class="input" data-${prefix}="${i}:${c}" value="${esc(row[c] || '')}" placeholder="${ph}" style="padding:6px 8px;font-size:12px;">`).join('')}
+        <button type="button" class="btn btn-xs btn-outline" data-${prefix}-del="${i}" style="color:#b91c1c;padding:4px 7px;" title="Supprimer">×</button>
+      </div>`).join('');
+    wrap.querySelectorAll('[data-' + prefix + ']').forEach(inp => inp.addEventListener('input', e => {
+      const [ri, ci] = e.target.getAttribute('data-' + prefix).split(':').map(Number);
+      dataArr[ri][ci] = e.target.value; syncStructuredToHidden();
+    }));
+    wrap.querySelectorAll('[data-' + prefix + '-del]').forEach(btn => btn.addEventListener('click', e => {
+      dataArr.splice(+e.target.getAttribute('data-' + prefix + '-del'), 1);
+      renderPpGenericRows(wrapId, dataArr, placeholders, prefix);
+    }));
+    syncStructuredToHidden();
+  }
+
+  document.getElementById('pp-pers-count')?.addEventListener('change', e => {
+    const target = Math.max(1, Math.min(9, parseInt(e.target.value, 10) || 1));
+    const defOrg = document.getElementById('pp-entreprise')?.value.trim() || '';
+    while (ppPersData.length < target) ppPersData.push({ nom: '', org: defOrg });
+    if (ppPersData.length > target) ppPersData = ppPersData.slice(0, target);
+    renderPpPersRows();
+  });
+  document.getElementById('btn-pp-add-cond')?.addEventListener('click', () => { ppCondData.push(['','','']); renderPpGenericRows('pp-cond-rows', ppCondData, ['Nom / Prénom','Type engin','N° permis'], 'ppcond'); });
+  document.getElementById('btn-pp-add-hab')?.addEventListener('click', () => { ppHabData.push(['','','']); renderPpGenericRows('pp-hab-rows', ppHabData, ['Nom','Type (B2V, BR...)','N° habilitation'], 'pphab'); });
+  document.getElementById('btn-pp-add-conf')?.addEventListener('click', () => { ppConfData.push(['','']); renderPpGenericRows('pp-conf-rows', ppConfData, ['Engin / Matériel','Certificat / Rapport contrôle'], 'ppconf'); });
+
+  window.__setPpStructuredStep2 = function(obj) {
+    const defOrg = (obj && obj.entreprise) || document.getElementById('pp-entreprise')?.value.trim() || '';
+    if (obj && obj.personnel !== undefined && obj.personnel !== null && String(obj.personnel).trim()) {
+      ppPersData = parsePeopleLines(obj.personnel, defOrg).slice(0, 9);
+      if (!ppPersData.length) ppPersData = [{ nom: '', org: defOrg }];
+      renderPpPersRows();
+    }
+    if (obj && obj.conduite !== undefined && String(obj.conduite).trim()) {
+      ppCondData = parsePipeRows(obj.conduite, 3);
+      renderPpGenericRows('pp-cond-rows', ppCondData, ['Nom / Prénom','Type engin','N° permis'], 'ppcond');
+    }
+    if (obj && obj.hab !== undefined && String(obj.hab).trim()) {
+      ppHabData = parsePipeRows(obj.hab, 3);
+      renderPpGenericRows('pp-hab-rows', ppHabData, ['Nom','Type (B2V, BR...)','N° habilitation'], 'pphab');
+    }
+    if (obj && obj.conformite !== undefined && String(obj.conformite).trim()) {
+      ppConfData = parsePipeRows(obj.conformite, 2);
+      renderPpGenericRows('pp-conf-rows', ppConfData, ['Engin / Matériel','Certificat / Rapport contrôle'], 'ppconf');
+    }
+  };
+  window.__resetPpStructuredStep2 = function() {
+    ppPersData = [{ nom: '', org: '' }]; ppCondData = []; ppHabData = []; ppConfData = [];
+    renderPpPersRows();
+    renderPpGenericRows('pp-cond-rows', ppCondData, ['Nom / Prénom','Type engin','N° permis'], 'ppcond');
+    renderPpGenericRows('pp-hab-rows', ppHabData, ['Nom','Type (B2V, BR...)','N° habilitation'], 'pphab');
+    renderPpGenericRows('pp-conf-rows', ppConfData, ['Engin / Matériel','Certificat / Rapport contrôle'], 'ppconf');
+  };
+  window.__syncPpStructured = syncStructuredToHidden;
+  // Init Step 2 structured rows immediately
+  renderPpPersRows();
+  renderPpGenericRows('pp-cond-rows', ppCondData, ['Nom / Prénom','Type engin','N° permis'], 'ppcond');
+  renderPpGenericRows('pp-hab-rows', ppHabData, ['Nom','Type (B2V, BR...)','N° habilitation'], 'pphab');
+  renderPpGenericRows('pp-conf-rows', ppConfData, ['Engin / Matériel','Certificat / Rapport contrôle'], 'ppconf');
 
   function renderPlansPrevList() {
     const wrap = document.getElementById('pp-list-wrap');
@@ -27138,6 +27383,7 @@ function closeFormationAccueil() {
     if (setField('pp-nature', d.nature)) n++;
     if (setField('pp-etapes', d.etapes_desc)) n++;
     if (setField('pp-horaires', d.horaires)) n++;
+    if (typeof window.__setPpStructuredStep2 === 'function') window.__setPpStructuredStep2(d);
     if (setField('pp-personnel', d.personnel)) n++;
     if (setField('pp-d-deb', d.d_deb)) n++;
     if (setField('pp-h-deb', d.h_deb)) n++;
