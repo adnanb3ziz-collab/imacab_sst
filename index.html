@@ -5254,11 +5254,13 @@
         <div class="ai-scan-bar" id="ai-scan-pp-bar">
           <div class="ai-scan-bar-info">
             <span class="ai-scan-bar-title">Scanner IA — Plan de prévention (FO-18)</span>
-            <span class="ai-scan-bar-sub">Prenez en photo 1 ou plusieurs pages : remplissage automatique</span>
+            <span class="ai-scan-bar-sub">Galerie ou caméra (1 à 5 pages) : remplissage automatique</span>
           </div>
           <div class="ai-scan-actions">
-            <input type="file" id="ai-scan-pp-inp" accept="image/*" multiple capture="environment" style="display:none;">
-            <button type="button" class="ai-scan-btn" id="btn-ai-scan-pp">Scanner photo(s) IA</button>
+            <input type="file" id="ai-scan-pp-inp" accept="image/*" multiple style="display:none;">
+            <input type="file" id="ai-scan-pp-cam-inp" accept="image/*" capture="environment" style="display:none;">
+            <button type="button" class="ai-scan-btn" id="btn-ai-scan-pp">Galerie (IA)</button>
+            <button type="button" class="ai-scan-key-btn" id="btn-ai-scan-pp-cam">Caméra</button>
             <button type="button" class="ai-scan-key-btn" data-ai-proofs-view="pp">Preuves</button>
             <button type="button" class="ai-scan-key-btn" data-ai-key-cfg="1">Clé IA</button>
           </div>
@@ -5452,11 +5454,13 @@
         <div class="ai-scan-bar" id="ai-scan-pm-bar">
           <div class="ai-scan-bar-info">
             <span class="ai-scan-bar-title">Scanner IA — Permis de travail (FO-03 / Feu / etc.)</span>
-            <span class="ai-scan-bar-sub">Photo du permis rempli : extraction automatique des champs</span>
+            <span class="ai-scan-bar-sub">Galerie ou caméra : extraction automatique des champs</span>
           </div>
           <div class="ai-scan-actions">
-            <input type="file" id="ai-scan-pm-inp" accept="image/*" capture="environment" style="display:none;">
-            <button type="button" class="ai-scan-btn" id="btn-ai-scan-pm">Scanner photo IA</button>
+            <input type="file" id="ai-scan-pm-inp" accept="image/*" multiple style="display:none;">
+            <input type="file" id="ai-scan-pm-cam-inp" accept="image/*" capture="environment" style="display:none;">
+            <button type="button" class="ai-scan-btn" id="btn-ai-scan-pm">Galerie (IA)</button>
+            <button type="button" class="ai-scan-key-btn" id="btn-ai-scan-pm-cam">Caméra</button>
             <button type="button" class="ai-scan-key-btn" data-ai-proofs-view="pm">Preuves</button>
             <button type="button" class="ai-scan-key-btn" data-ai-key-cfg="1">Clé IA</button>
           </div>
@@ -26889,7 +26893,7 @@ function closeFormationAccueil() {
     var body = toolbar + (list.length
       ? list.map(function(p) {
           var imgs = (p.images || []).map(function(src, j) {
-            return '<a href="' + src + '" target="_blank" style="display:inline-block;margin:4px;"><img src="' + src + '" alt="Page ' + (j+1) + '" style="width:120px;height:160px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;"></a>';
+            return '<img src="' + src + '" data-proof-zoom="1" alt="Page ' + (j+1) + '" style="width:120px;height:160px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;margin:4px;cursor:zoom-in;">';
           }).join('');
           return '<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:10px;">' +
             '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">' +
@@ -26910,6 +26914,28 @@ function closeFormationAccueil() {
             await clearProofs(kind);
             openProofsModal(kind);
           }
+        });
+        wrap.querySelectorAll('[data-proof-zoom]').forEach(function(im) {
+          im.addEventListener('click', function() {
+            var ov = document.createElement('div');
+            ov.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(2,6,23,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;';
+            var cl = document.createElement('button');
+            cl.type = 'button';
+            cl.textContent = 'Fermer ×';
+            cl.style.cssText = 'position:fixed;top:14px;right:14px;padding:8px 14px;border:none;border-radius:9px;background:#fff;color:#0f172a;font-weight:800;font-size:13px;cursor:pointer;z-index:100002;';
+            var big = document.createElement('img');
+            big.src = im.src;
+            big.alt = im.alt || 'Preuve';
+            big.style.cssText = 'max-width:96vw;max-height:88vh;object-fit:contain;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.6);';
+            var closeOv = function() { ov.remove(); document.removeEventListener('keydown', onEsc); };
+            var onEsc = function(e) { if (e.key === 'Escape') closeOv(); };
+            cl.addEventListener('click', closeOv);
+            ov.addEventListener('click', function(e) { if (e.target === ov) closeOv(); });
+            document.addEventListener('keydown', onEsc);
+            ov.appendChild(cl);
+            ov.appendChild(big);
+            document.body.appendChild(ov);
+          });
         });
         wrap.querySelectorAll('[data-del-proof]').forEach(function(btn) {
           btn.addEventListener('click', async function() {
@@ -27050,14 +27076,22 @@ function closeFormationAccueil() {
       var inp = document.getElementById('ai-scan-pp-inp');
       if (inp) { inp.value = ''; inp.click(); }
     }
+    if (ev.target.closest('#btn-ai-scan-pp-cam')) {
+      var inpC = document.getElementById('ai-scan-pp-cam-inp');
+      if (inpC) { inpC.value = ''; inpC.click(); }
+    }
     if (ev.target.closest('#btn-ai-scan-pm')) {
       var inp2 = document.getElementById('ai-scan-pm-inp');
       if (inp2) { inp2.value = ''; inp2.click(); }
     }
+    if (ev.target.closest('#btn-ai-scan-pm-cam')) {
+      var inp2C = document.getElementById('ai-scan-pm-cam-inp');
+      if (inp2C) { inp2C.value = ''; inp2C.click(); }
+    }
   });
   document.addEventListener('change', function(ev) {
-    if (ev.target && ev.target.id === 'ai-scan-pp-inp') scanPlanPrevention(ev.target.files);
-    if (ev.target && ev.target.id === 'ai-scan-pm-inp') scanPermis(ev.target.files);
+    if (ev.target && (ev.target.id === 'ai-scan-pp-inp' || ev.target.id === 'ai-scan-pp-cam-inp')) scanPlanPrevention(ev.target.files);
+    if (ev.target && (ev.target.id === 'ai-scan-pm-inp' || ev.target.id === 'ai-scan-pm-cam-inp')) scanPermis(ev.target.files);
   });
   // Migrate any legacy localStorage proofs quietly on boot
   migrateLegacyProofs();
