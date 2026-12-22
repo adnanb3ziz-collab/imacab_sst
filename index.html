@@ -26626,7 +26626,37 @@ function closeFormationAccueil() {
   var LEGACY_PROOFS_KEY = 'imacab_sst_ai_proofs_v1';
   var IDB_NAME = 'imacab_sst_ai_proofs_idb';
   var IDB_STORE = 'proofs';
-  var MODEL = 'gemini-2.5-flash';
+  var MODEL_STORE = 'imacab_sst_gemini_model';
+  var DEFAULT_MODELS = ['gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-2.5-flash'];
+
+  function getModelCandidates() {
+    var list = [];
+    try {
+      var saved = (localStorage.getItem(MODEL_STORE) || '').trim();
+      if (saved) list.push(saved);
+    } catch (e) {}
+    DEFAULT_MODELS.forEach(function(m) {
+      if (list.indexOf(m) === -1) list.push(m);
+    });
+    return list;
+  }
+
+  async function discoverGeminiModel(apiKey) {
+    try {
+      var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey));
+      if (!r.ok) return '';
+      var j = await r.json();
+      var models = Array.isArray(j.models) ? j.models : [];
+      var flash = models.filter(function(m) {
+        var name = String(m.name || '').replace(/^models\//, '');
+        var methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        return /gemini.*flash/i.test(name) && !/image|audio|tts|live|embedding/i.test(name) && methods.indexOf('generateContent') !== -1;
+      }).map(function(m) { return String(m.name || '').replace(/^models\//, ''); });
+      // Prefer newest non-preview flash or flash-latest
+      flash.sort(function(a, b) { return b.localeCompare(a); });
+      return flash[0] || '';
+    } catch (e) { return ''; }
+  }
 
   function getApiKey() {
     try { return (localStorage.getItem(KEY_STORE) || '').trim(); } catch (e) { return ''; }
@@ -26857,19 +26887,43 @@ function closeFormationAccueil() {
       parts.push({ inline_data: { mime_type: img.mimeType, data: img.data } });
     }
 
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent?key=' + encodeURIComponent(apiKey);
-    var res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: parts }],
-        generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
-      })
+    var payload = JSON.stringify({
+      contents: [{ parts: parts }],
+      generationConfig: { responseMimeType: 'application/json' }
     });
-    if (!res.ok) {
-      var errTxt = await res.text();
-      throw new Error('Erreur API Gemini (' + res.status + ') : ' + errTxt.slice(0, 140));
+    var candidates = getModelCandidates();
+    var res = null, lastErr = '', usedModel = '';
+    for (var mIdx = 0; mIdx < candidates.length; mIdx++) {
+      var modelName = candidates[mIdx];
+      var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(apiKey);
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload
+      });
+      if (res.ok) { usedModel = modelName; break; }
+      lastErr = await res.text();
+      if (res.status !== 404) {
+        throw new Error('Erreur API Gemini (' + res.status + ') : ' + lastErr.slice(0, 180));
+      }
     }
+    if (!res || !res.ok) {
+      var discovered = await discoverGeminiModel(apiKey);
+      if (discovered && candidates.indexOf(discovered) === -1) {
+        var dUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(discovered) + ':generateContent?key=' + encodeURIComponent(apiKey);
+        res = await fetch(dUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload
+        });
+        if (res.ok) usedModel = discovered;
+        else lastErr = await res.text();
+      }
+    }
+    if (!res || !res.ok) {
+      throw new Error('Erreur API Gemini (' + (res ? res.status : 'ERR') + ') : ' + String(lastErr).slice(0, 180));
+    }
+    try { if (usedModel) localStorage.setItem(MODEL_STORE, usedModel); } catch (e) {}
     var data = await res.json();
     var txt = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '{}';
     txt = txt.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
