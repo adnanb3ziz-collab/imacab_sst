@@ -5306,8 +5306,15 @@
             <textarea id="pp-nature" class="textarea" rows="2" placeholder="Description de l'opération à effectuer..."></textarea>
           </div>
           <div class="field" style="margin-top:8px;">
-            <label>Étapes et tâches de travail (description générale — page 1)</label>
-            <textarea id="pp-etapes" class="textarea" rows="3" placeholder="Ex: 1. Balisage de la zone  2. Déchargement des tôles..."></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+              <label style="margin:0;">Étapes et tâches de travail (page 1 — chaque tâche dans sa case)</label>
+              <button type="button" class="btn btn-xs btn-outline" id="btn-pp-etapes-from-risks" style="font-size:10.5px;">↻ Importer depuis Risques</button>
+            </div>
+            <div id="pp-etapes-builder" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <button type="button" class="btn btn-xs btn-outline" id="btn-pp-add-etape" style="color:#1e3a8a;border-color:#bfdbfe;background:#eff6ff;">+ Ajouter une étape / tâche</button>
+            </div>
+            <textarea id="pp-etapes" style="display:none;"></textarea>
           </div>
           <div class="field" style="margin-top:8px;">
             <label>Horaires de travail</label>
@@ -12130,7 +12137,7 @@
             let body = '';
             if (items.length) {
               body = `<div style="margin-bottom:10px;font-size:12px;color:var(--muted);">Total unique : <b>${dedupRes.maj} MAJ / ${dedupRes.min} MIN</b> (brut rapports : ${dedupRes.rawMaj} / ${dedupRes.rawMin})</div>` +
-                `<table class="kpi-dd-table"><thead><tr><th>Gravité</th><th>Source</th><th>Date</th><th>Machine</th><th>Catégorie / Critère</th><th>Détail</th></tr></thead><tbody>` +
+                `<table class="kpi-dd-table"><thead><tr><th>Gravité<br><span style="font-size:8px;font-weight:600;">1≤G≤5</span></th><th>Source</th><th>Date</th><th>Machine</th><th>Catégorie / Critère</th><th>Détail</th></tr></thead><tbody>` +
                 items.map(it => `<tr><td><span class="kpi-dd-badge ${it.grav === 'MAJ' ? 'maj' : 'min'}">${escXml(it.grav)}</span></td><td><span class="kpi-dd-badge info">${escXml(it.source)}</span></td><td>${escXml(it.date || '')}</td><td><b>${escXml(it.machine || '—')}</b></td><td>${escXml(it.catRaw || 'Autre')}</td><td>${escXml(it.labelRaw || '')}${it.score !== undefined ? ` <span style="color:var(--muted);">(${it.score}/${it.max})</span>` : ''}${it.bon ? ` • Bon: ${escXml(it.bon)}` : ''}</td></tr>`).join('') +
                 `</tbody></table>`;
             } else if (dedupRes.fallbackFromRaps && raps.length) {
@@ -20622,13 +20629,29 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
           let rowTpl = docXml.slice(trStart, trEnd + 7);
           rowTpl = rowTpl.replace(/<w:trHeight[^/]*\/>/g, '<w:trHeight w:val="360" w:hRule="atLeast"/>');
           rowTpl = stripEmptyP(rowTpl);
-          const expandedRows = risks.map(r => rowTpl
-            .replace('{{R_ETAPE}}', escXml(r.etape || ''))
-            .replace('{{R_SIT}}', escXml(r.situation || ''))
-            .replace('{{R_RISQ}}', escXml(r.risque || ''))
-            .replace('{{R_GRAV}}', escXml(r.gravite !== undefined && r.gravite !== '' ? String(r.gravite) : ''))
-            .replace('{{R_MAIT}}', escXml(r.maitrise || ''))
-          ).join('');
+          const _normEt = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+          const _fmtMaitXml = txt => {
+            const items = String(txt || '').split(/(?:\r?\n|\s*•\s*|(?=\s*\*\s+))/).map(s => s.trim()).filter(Boolean);
+            return items.length <= 1 ? escXml(String(txt || '').trim()) : items.map(x => escXml(x)).join('</w:t><w:br/><w:t xml:space="preserve">');
+          };
+          const expandedRows = risks.map((r, ri) => {
+            const prevSame = ri > 0 && _normEt(r.etape) !== '' && _normEt(r.etape) === _normEt(risks[ri - 1].etape);
+            const nextSame = ri < risks.length - 1 && _normEt(r.etape) !== '' && _normEt(r.etape) === _normEt(risks[ri + 1].etape);
+            let rowXml = rowTpl;
+            // Inject w:vMerge into the FIRST cell's <w:tcPr> when consecutive rows share the same Étape
+            const vmTag = prevSame ? '<w:vMerge/>' : (nextSame ? '<w:vMerge w:val="restart"/>' : '');
+            rowXml = rowXml.replace(/<w:tcPr>/, '<w:tcPr>' + vmTag + '<w:vAlign w:val="center"/>');
+            if (!vmTag) {
+              // Still vertically center single-row Etape cells to match the original IMACAB form
+              rowXml = rowXml.replace('<w:tcPr><w:vAlign w:val="center"/>', '<w:tcPr><w:vAlign w:val="center"/>');
+            }
+            return rowXml
+              .replace('{{R_ETAPE}}', prevSame ? '' : escXml(r.etape || ''))
+              .replace('{{R_SIT}}', escXml(r.situation || ''))
+              .replace('{{R_RISQ}}', escXml(r.risque || ''))
+              .replace('{{R_GRAV}}', escXml(r.gravite !== undefined && r.gravite !== '' ? String(r.gravite) : ''))
+              .replace('{{R_MAIT}}', _fmtMaitXml(r.maitrise || ''));
+          }).join('');
           docXml = docXml.slice(0, trStart) + expandedRows + docXml.slice(trEnd + 7);
         }
       }
@@ -20643,6 +20666,14 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         docXml = docXml.replace(/Tél\s*:[^<]*?(?=\s*<)/, 'Tél : ' + escXml(uTel) + '   ');
       }
 
+      // 4b) Add clean breathing space before Validation table
+      const _idxValT = docXml.indexOf("Validation de l'identification des dangers");
+      if (_idxValT !== -1) {
+        const _tblValStart = docXml.lastIndexOf('<w:tbl>', _idxValT);
+        if (_tblValStart !== -1) {
+          docXml = docXml.slice(0, _tblValStart) + '<w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr></w:p>' + docXml.slice(_tblValStart);
+        }
+      }
       // 5) Clean page break right BEFORE "Identification des dangers et évaluation des risques HSE" so Page 1 & 2 NEVER split tables
       const idxId = docXml.indexOf('Identification des dangers et évaluation des risques HSE');
       if (idxId !== -1) {
@@ -20673,9 +20704,46 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         '{{PP_RESP_SST}}': pp.respSst || 'RHAZI Marouane',
         '{{CHK_IMACAB}}': pp.organisme === 'IMACAB' ? '[X]' : '[ ]',
         '{{CHK_ST}}': pp.organisme !== 'IMACAB' ? '[X]' : '[ ]',
-        '{{PP_ETAPES}}': (pp.etapes || '').replace(/\n+/g, ' • ') || '—'
+        '{{PP_ETAPES}}': (() => {
+          const rList = pp.risks || [];
+          if (rList.length) {
+            const groups = [];
+            rList.forEach(r => {
+              const et = String(r.etape || '').trim();
+              const sit = String(r.situation || '').trim();
+              if (!et && !sit) return;
+              const k = et.toLowerCase().replace(/\s+/g, ' ');
+              const last = groups[groups.length - 1];
+              if (last && last.k === k && k) { if (sit) last.sits.push(sit); }
+              else groups.push({ k, et, sits: sit ? [sit] : [] });
+            });
+            return groups.map(g => (g.et ? `</w:t></w:r><w:r><w:rPr><w:b/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t>${escXml(g.et)}</w:t><w:br/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">` : '') + g.sits.map(s => `    ${escXml(s)}`).join('</w:t><w:br/><w:t xml:space="preserve">')).join('</w:t><w:br/><w:t xml:space="preserve">');
+          }
+          const lines = (pp.etapes || '').split(/[\r\n]+/).map(s => s.trim()).filter(Boolean);
+          return lines.length ? lines.map(s => `</w:t></w:r><w:r><w:rPr><w:b/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t>${escXml(s)}</w:t><w:br/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">`).join('') : '—';
+        })()
       };
       for (let i = 1; i <= 9; i++) repl[`{{EQ${i}}}`] = ops[i - 1] ? ops[i - 1].nom : '';
+      const _ppEtapesRawXml = (() => {
+        const rList = pp.risks || [];
+        if (rList.length) {
+          const groups = [];
+          rList.forEach(r => {
+            const et = String(r.etape || '').trim();
+            const sit = String(r.situation || '').trim();
+            if (!et && !sit) return;
+            const k = et.toLowerCase().replace(/\s+/g, ' ');
+            const last = groups[groups.length - 1];
+            if (last && last.k === k && k) { if (sit) last.sits.push(sit); }
+            else groups.push({ k, et, sits: sit ? [sit] : [] });
+          });
+          return groups.map(g => (g.et ? '</w:t></w:r><w:r><w:rPr><w:b/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t>' + escXml(g.et) + '</w:t><w:br/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">' : '') + g.sits.map(s => '    ' + escXml(s)).join('</w:t><w:br/><w:t xml:space="preserve">')).join('</w:t><w:br/><w:t xml:space="preserve">');
+        }
+        const lines = (pp.etapes || '').split(/[\r\n]+/).map(s => s.trim()).filter(Boolean);
+        return lines.length ? lines.map(s => '</w:t></w:r><w:r><w:rPr><w:b/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t>' + escXml(s) + '</w:t><w:br/></w:r><w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">').join('') : '—';
+      })();
+      docXml = docXml.replace('{{PP_ETAPES}}', _ppEtapesRawXml);
+      delete repl['{{PP_ETAPES}}'];
       return renderBundleDocx({ docXml, files: bundle.files }, repl);
     }
     throw new Error('Modèle Plan de prévention introuvable');
@@ -21211,6 +21279,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
 
   function collectPpForm() {
     if (typeof window.__syncPpStructured === 'function') window.__syncPpStructured();
+    if (typeof window.__syncPpEtapesStructured === 'function') window.__syncPpEtapesStructured();
     const linked = Array.from(document.querySelectorAll('#pp-linked-permis-chks input:checked')).map(c => c.value);
     return {
       id: ppEditingId || ('PP-' + Date.now()),
@@ -21282,7 +21351,19 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     const title = isCourt ? 'Plan de prévention' : 'PV des travaux : Plan de prévention HSE des travaux';
     const logoSrc = 'data:image/png;base64,' + OFFICIAL_MEDIA_B64.logo;
     const persLines = (pp.personnel || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    const riskRows = (pp.risks || []).map(r => `<tr><td><strong>${escXml(r.etape)}</strong></td><td>${escXml(r.situation)}</td><td>${escXml(r.risque)}</td><td style="text-align:center;"><strong>${r.gravite || 4}</strong></td><td>${escXml(r.maitrise)}</td></tr>`).join('') || '<tr><td colspan="5">&nbsp;</td></tr>';
+    const _normEtH = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const _fmtMaitH = txt => String(txt || '').split(/(?:\r?\n|\s*•\s*|(?=\s*\*\s+))/).map(s => s.trim()).filter(Boolean).map(x => escXml(x)).join('<br>');
+    const _rArr = pp.risks || [];
+    const riskRows = _rArr.length ? _rArr.map((r, ri) => {
+      const etKey = _normEtH(r.etape);
+      const prevSame = ri > 0 && etKey !== '' && etKey === _normEtH(_rArr[ri - 1].etape);
+      let span = 1;
+      if (!prevSame && etKey !== '') {
+        while (ri + span < _rArr.length && _normEtH(_rArr[ri + span].etape) === etKey) span++;
+      }
+      const etCell = prevSame ? '' : `<td${span > 1 ? ` rowspan="${span}"` : ''} style="vertical-align:middle;text-align:center;font-weight:700;">${escXml(r.etape)}</td>`;
+      return `<tr>${etCell}<td style="vertical-align:middle;">${escXml(r.situation)}</td><td style="vertical-align:middle;text-align:center;">${escXml(r.risque)}</td><td style="vertical-align:middle;text-align:center;"><strong>${r.gravite || 4}</strong></td><td style="vertical-align:middle;">${_fmtMaitH(r.maitrise)}</td></tr>`;
+    }).join('') : '<tr><td colspan="5">&nbsp;</td></tr>';
     if (isCourt) {
       const p8 = [];
       for (let i = 0; i < 4; i++) {
@@ -21361,7 +21442,23 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         </table>
         <div style="margin:5px 0;"><strong>Lieu de l'intervention :</strong> ${escXml(pp.lieu)}</div>
         <div style="margin:5px 0;"><strong>Nature de l'opération :</strong> ${escXml(pp.nature)}</div>
-        <div style="margin:5px 0;line-height:1.35;"><strong>Etapes et tâches de travail :</strong><div style="margin-top:2px;font-size:9.2px;">${(pp.etapes || '').split(/[\r\n]+/).map(s=>s.trim()).filter(Boolean).map(s=>'• ' + escXml(s)).join('<br>') || '—'}</div></div>
+        <div style="margin:5px 0;line-height:1.35;"><strong>Etapes et tâches de travail (description de l'opération à effectuer)</strong><div style="margin-top:2px;font-size:9.2px;">${(() => {
+          const rList = pp.risks || [];
+          if (rList.length) {
+            const groups = [];
+            rList.forEach(r => {
+              const et = String(r.etape || '').trim();
+              const sit = String(r.situation || '').trim();
+              if (!et && !sit) return;
+              const k = et.toLowerCase().replace(/\s+/g, ' ');
+              const last = groups[groups.length - 1];
+              if (last && last.k === k && k) { if (sit) last.sits.push(sit); }
+              else groups.push({ k, et, sits: sit ? [sit] : [] });
+            });
+            return groups.map(g => (g.et ? `<div style="font-weight:700;margin-top:2px;">${escXml(g.et)}</div>` : '') + g.sits.map(s => `<div style="padding-left:14px;font-weight:400;">${escXml(s)}</div>`).join('')).join('') || '—';
+          }
+          return (pp.etapes || '').split(/[\r\n]+/).map(s=>s.trim()).filter(Boolean).map(s=>`<div style="font-weight:700;">${escXml(s)}</div>`).join('') || '—';
+        })()}</div></div>
         <table class="fo02-tbl">
           <thead><tr><th colspan="3" style="text-align:center;">Personnel intervenant</th></tr></thead>
           <tbody>${p9.join('')}</tbody>
@@ -21449,6 +21546,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     ppEditingId = '';
     if (typeof resetPpDossier === 'function') resetPpDossier({});
     if (typeof window.__resetPpStructuredStep2 === 'function') window.__resetPpStructuredStep2();
+    if (typeof window.__resetPpEtapesStructured === 'function') window.__resetPpEtapesStructured();
     ['pp-etapes','pp-val-charge-date','pp-val-rep-date','pp-val-anim-date','pp-val-resp-date','pp-eng-date'].forEach(id => {
       const el = document.getElementById(id); if (el) el.value = '';
     });
@@ -21762,6 +21860,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
     sv('pp-urg-nom', pp.urgNom || pp.contactUrgence || '');
     sv('pp-urg-tel', pp.urgTel || pp.telUrgence || '');
     if (typeof window.__resetPpStructuredStep2 === 'function') window.__resetPpStructuredStep2();
+    if (typeof window.__resetPpEtapesStructured === 'function') window.__resetPpEtapesStructured();
     if (typeof window.__setPpStructuredStep2 === 'function') {
       window.__setPpStructuredStep2({
         entreprise: pp.entreprise || '',
@@ -21772,6 +21871,7 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
       });
     }
     if (typeof window.__setPpRisks === 'function') window.__setPpRisks(Array.isArray(pp.risks) ? pp.risks : []);
+    if (typeof window.__setPpEtapesStructured === 'function') window.__setPpEtapesStructured(pp.risks && pp.risks.length ? pp.risks : (pp.etapes || ''));
     const lset = new Set(pp.linkedPermisTypes || []);
     document.querySelectorAll('#pp-linked-permis-chks input[type="checkbox"]').forEach(cb => { cb.checked = lset.has(cb.value); });
     if (typeof resetPpDossier === 'function') resetPpDossier(pp.dossierPrealable || {});
@@ -27446,7 +27546,7 @@ function closeFormationAccueil() {
     if (setField('pp-charge', d.charge)) n++;
     if (setField('pp-lieu', d.lieu)) n++;
     if (setField('pp-nature', d.nature)) n++;
-    if (setField('pp-etapes', d.etapes_desc)) n++;
+    if (setField('pp-etapes', d.etapes_desc)) { n++; if (typeof window.__setPpEtapesStructured === 'function') window.__setPpEtapesStructured(d.etapes_desc); }
     if (setField('pp-horaires', d.horaires)) n++;
     if (typeof window.__setPpStructuredStep2 === 'function') window.__setPpStructuredStep2(d);
     if (setField('pp-personnel', d.personnel)) n++;
@@ -28103,6 +28203,135 @@ function closeFormationAccueil() {
     const dbBtn = e.target.closest('[data-pp-dossier-id]');
     if (dbBtn) exportCompletePpDossier(dbBtn.dataset.ppDossierId);
   });
+})();
+</script>
+
+
+<script>
+(function() {
+  let ppEtapesGroups = [{ etape: '', situations: [''] }];
+  const escAttr = s => String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+  function syncEtapesToHidden() {
+    const ta = document.getElementById('pp-etapes');
+    if (!ta) return;
+    const lines = [];
+    ppEtapesGroups.forEach(g => {
+      const et = String(g.etape || '').trim();
+      const sits = (g.situations || []).map(x => String(x || '').trim()).filter(Boolean);
+      if (et) lines.push(et);
+      sits.forEach(s => lines.push('  ' + s));
+    });
+    ta.value = lines.join('\n');
+  }
+
+  function renderEtapesBuilder() {
+    const wrap = document.getElementById('pp-etapes-builder');
+    if (!wrap) return;
+    if (!ppEtapesGroups.length) ppEtapesGroups = [{ etape: '', situations: [''] }];
+    wrap.innerHTML = ppEtapesGroups.map((g, gi) => `
+      <div style="border:1px solid #cbd5e1;border-radius:10px;padding:8px;background:#f8fafc;">
+        <div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;margin-bottom:6px;">
+          <span style="font-size:11px;font-weight:800;color:#1e3a8a;background:#dbeafe;padding:2px 7px;border-radius:6px;">Étape ${gi + 1}</span>
+          <input type="text" class="input" data-ppet-title="${gi}" value="${escAttr(g.etape)}" placeholder="Titre de l'étape / tâche (en gras sur le PV)" style="font-weight:700;padding:6px 8px;font-size:12.5px;background:#fff;">
+          <button type="button" class="btn btn-xs btn-outline" data-ppet-del="${gi}" style="color:#b91c1c;padding:4px 7px;" title="Supprimer l'étape">×</button>
+        </div>
+        <div style="padding-left:14px;display:flex;flex-direction:column;gap:5px;">
+          ${(g.situations || []).map((s, si) => `
+            <div style="display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center;">
+              <input type="text" class="input" data-ppet-sit="${gi}:${si}" value="${escAttr(s)}" placeholder="Tâche / situation dangereuse #${si + 1}" style="padding:5px 8px;font-size:12px;background:#fff;">
+              <button type="button" class="btn btn-xs btn-outline" data-ppet-sit-del="${gi}:${si}" style="color:#64748b;padding:3px 6px;" title="Supprimer">×</button>
+            </div>`).join('')}
+          <button type="button" class="btn btn-xs btn-outline" data-ppet-sit-add="${gi}" style="align-self:flex-start;font-size:10.5px;color:#334155;">+ Ajouter une situation</button>
+        </div>
+      </div>`).join('');
+
+    wrap.querySelectorAll('[data-ppet-title]').forEach(inp => inp.addEventListener('input', e => {
+      ppEtapesGroups[+e.target.dataset.ppetTitle].etape = e.target.value;
+      syncEtapesToHidden();
+    }));
+    wrap.querySelectorAll('[data-ppet-sit]').forEach(inp => inp.addEventListener('input', e => {
+      const [gi, si] = e.target.dataset.ppetSit.split(':').map(Number);
+      ppEtapesGroups[gi].situations[si] = e.target.value;
+      syncEtapesToHidden();
+    }));
+    wrap.querySelectorAll('[data-ppet-del]').forEach(btn => btn.addEventListener('click', e => {
+      ppEtapesGroups.splice(+e.target.dataset.ppetDel, 1);
+      if (!ppEtapesGroups.length) ppEtapesGroups.push({ etape: '', situations: [''] });
+      renderEtapesBuilder();
+    }));
+    wrap.querySelectorAll('[data-ppet-sit-del]').forEach(btn => btn.addEventListener('click', e => {
+      const [gi, si] = e.target.dataset.ppetSitDel.split(':').map(Number);
+      ppEtapesGroups[gi].situations.splice(si, 1);
+      renderEtapesBuilder();
+    }));
+    wrap.querySelectorAll('[data-ppet-sit-add]').forEach(btn => btn.addEventListener('click', e => {
+      const gi = +e.target.dataset.ppetSitAdd;
+      if (!Array.isArray(ppEtapesGroups[gi].situations)) ppEtapesGroups[gi].situations = [];
+      ppEtapesGroups[gi].situations.push('');
+      renderEtapesBuilder();
+    }));
+    syncEtapesToHidden();
+  }
+
+  function buildGroupsFromRisks(riskList) {
+    const groups = [];
+    (riskList || []).forEach(r => {
+      const et = String(r.etape || '').trim();
+      const sit = String(r.situation || '').trim();
+      if (!et && !sit) return;
+      const k = et.toLowerCase().replace(/\s+/g, ' ');
+      const last = groups[groups.length - 1];
+      if (last && last.k === k && k) { if (sit) last.situations.push(sit); }
+      else groups.push({ k, etape: et, situations: sit ? [sit] : [''] });
+    });
+    return groups.map(g => ({ etape: g.etape, situations: g.situations.length ? g.situations : [''] }));
+  }
+
+  window.__setPpEtapesStructured = function(src) {
+    if (Array.isArray(src)) {
+      const g = buildGroupsFromRisks(src);
+      ppEtapesGroups = g.length ? g : [{ etape: '', situations: [''] }];
+    } else if (typeof src === 'string' && src.trim()) {
+      const lines = src.split(/\r?\n/).filter(l => l.trim());
+      const groups = [];
+      lines.forEach(raw => {
+        if (/^\s{2,}/.test(raw) && groups.length) groups[groups.length - 1].situations.push(raw.trim());
+        else groups.push({ etape: raw.replace(/^[•*\-]\s*/, '').trim(), situations: [] });
+      });
+      ppEtapesGroups = groups.length ? groups.map(g => ({ etape: g.etape, situations: g.situations.length ? g.situations : [''] })) : [{ etape: '', situations: [''] }];
+    } else {
+      ppEtapesGroups = [{ etape: '', situations: [''] }];
+    }
+    renderEtapesBuilder();
+  };
+  window.__resetPpEtapesStructured = function() {
+    ppEtapesGroups = [{ etape: '', situations: [''] }];
+    renderEtapesBuilder();
+  };
+  window.__syncPpEtapesStructured = syncEtapesToHidden;
+
+  document.getElementById('btn-pp-add-etape')?.addEventListener('click', () => {
+    ppEtapesGroups.push({ etape: '', situations: [''] });
+    renderEtapesBuilder();
+  });
+  document.getElementById('btn-pp-etapes-from-risks')?.addEventListener('click', () => {
+    const rEls = document.querySelectorAll('#pp-risks-list [data-ppf="etape"]');
+    const sEls = document.querySelectorAll('#pp-risks-list [data-ppf="situation"]');
+    const tmp = [];
+    for (let i = 0; i < rEls.length; i++) {
+      tmp.push({ etape: rEls[i].value || '', situation: sEls[i] ? sEls[i].value : '' });
+    }
+    if (!tmp.length) {
+      if (typeof showToast === 'function') showToast('Aucune étape trouvée dans Risques (Étape 3)');
+      return;
+    }
+    window.__setPpEtapesStructured(tmp);
+    if (typeof showToast === 'function') showToast(ppEtapesGroups.length + ' étape(s) importée(s) depuis Risques');
+  });
+
+  // Init immediately
+  renderEtapesBuilder();
 })();
 </script>
 
