@@ -340,8 +340,9 @@
 
   /* Print Preview Modal (PS-01/FO-02) */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 80;
-    display: none; align-items: center; justify-content: center; padding: 14px;
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 1050;
+    display: none; align-items: center; justify-content: center;
+    padding: 14px 14px calc(24px + env(safe-area-inset-bottom, 0px));
   }
   .modal-backdrop.open { display: flex; }
   .modal-box {
@@ -2731,7 +2732,7 @@
 
 
   /* --- v2.0-beta CLEAN DESIGN (5-Tab Bottom Bar + Plus Drawer + Fiche Machine) --- */
-  .main { padding-bottom: 88px !important; }
+  .main { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important; }
   .btn, .chip, .s-pill { min-height: 40px; }
   .bottom-nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
@@ -4134,6 +4135,15 @@
         </div>
       </div>
       <div id="subpanel-tournee" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card" style="padding:10px 14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div class="seg-group" style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <button type="button" class="seg-btn active" id="btn-t-sub-form" style="font-size:12.5px;">1. Check-list Tournée SST</button>
+            <button type="button" class="seg-btn" id="btn-t-sub-hist" style="font-size:12.5px;">2. Check-lists Enregistrées</button>
+          </div>
+        </div>
+      </div>
+      <div id="t-subpanel-form" style="display:flex;flex-direction:column;gap:14px;">
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">1. Check-list Tournée SST</h2>
@@ -4210,7 +4220,8 @@
         </button>
         <div id="t-fo02-reminder" style="display:none;margin-top:12px;"></div>
       </div>
-
+      </div>
+      <div id="t-subpanel-hist" style="display:none;flex-direction:column;gap:14px;">
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">Check-lists Tournée Enregistrées</h2>
@@ -4240,6 +4251,7 @@
         <div id="t-history-list" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
       </div>
+      </div>
       <div id="subpanel-fo21" style="display:none;flex-direction:column;gap:14px;">
 
       <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
@@ -4254,32 +4266,20 @@
 
     <!-- TAB 3: RAPPORT JOURNALIER SST (PS-01/FO-21 v02) -->
     <section id="view-rapport" class="view">
-      <div class="card" style="padding:12px 14px;margin-bottom:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-          <strong style="font-size:13px;color:var(--navy);">Filtre KPI &amp; Rapports FO-21</strong>
-          <button type="button" class="btn btn-xs btn-outline" id="btn-rap-reset-filter" style="display:none;">Réinitialiser</button>
+      <div class="card" style="padding:10px 14px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <strong style="color:var(--navy);font-size:13px;">Saisie Quotidienne</strong>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" id="btn-rap-go-tournee">Check-list Tournée</button>
+            <button type="button" class="seg-btn active">Rapport FO-21</button>
+          </div>
         </div>
-        <div class="grid-2" style="gap:8px;">
-          <select id="rap-f-period" class="select" style="font-size:12.5px;padding:7px 10px;">
-            <option value="ALL">Toutes périodes</option>
-            <option value="MONTH">Ce mois</option>
-            <option value="WEEK">7 derniers jours</option>
-          </select>
-          <select id="rap-f-poste" class="select" style="font-size:12.5px;padding:7px 10px;">
-            <option value="ALL">Tous postes</option>
-            <option value="06h">06h &rarr; 14h</option>
-            <option value="14h">14h &rarr; 22h</option>
-            <option value="22h">22h &rarr; 06h (Nuit)</option>
-          </select>
-          <select id="rap-f-zone" class="select" style="font-size:12.5px;padding:7px 10px;">
-            <option value="ALL">Toutes zones</option>
-          </select>
-          <select id="rap-f-machine" class="select" style="font-size:12.5px;padding:7px 10px;">
-            <option value="ALL">Toutes machines</option>
-          </select>
+        <div class="seg-group" style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button type="button" class="seg-btn active" id="btn-rap-sub-form" style="font-size:12.5px;">1. Rapport Journalier SST</button>
+          <button type="button" class="seg-btn" id="btn-rap-sub-hist" style="font-size:12.5px;">2. Suivi &amp; Historique Rapports</button>
         </div>
       </div>
-      <div class="kpi-grid" id="rap-kpis"></div>
+      <div id="rap-subpanel-form" style="display:flex;flex-direction:column;gap:14px;">
 
       <div class="card">
         <div class="card-header">
@@ -4380,7 +4380,34 @@
           <button type="button" class="btn btn-sm btn-danger" id="btn-r-to-fo04">Déclarer AT / Soins (FO-04)</button>
         </div>
       </div>
-
+      </div>
+      <div id="rap-subpanel-hist" style="display:none;flex-direction:column;gap:14px;">
+      <div class="card" style="padding:12px 14px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <strong style="font-size:13px;color:var(--navy);">Filtre KPI &amp; Rapports FO-21</strong>
+          <button type="button" class="btn btn-xs btn-outline" id="btn-rap-reset-filter" style="display:none;">Réinitialiser</button>
+        </div>
+        <div class="grid-2" style="gap:8px;">
+          <select id="rap-f-period" class="select" style="font-size:12.5px;padding:7px 10px;">
+            <option value="ALL">Toutes périodes</option>
+            <option value="MONTH">Ce mois</option>
+            <option value="WEEK">7 derniers jours</option>
+          </select>
+          <select id="rap-f-poste" class="select" style="font-size:12.5px;padding:7px 10px;">
+            <option value="ALL">Tous postes</option>
+            <option value="06h">06h &rarr; 14h</option>
+            <option value="14h">14h &rarr; 22h</option>
+            <option value="22h">22h &rarr; 06h (Nuit)</option>
+          </select>
+          <select id="rap-f-zone" class="select" style="font-size:12.5px;padding:7px 10px;">
+            <option value="ALL">Toutes zones</option>
+          </select>
+          <select id="rap-f-machine" class="select" style="font-size:12.5px;padding:7px 10px;">
+            <option value="ALL">Toutes machines</option>
+          </select>
+        </div>
+      </div>
+      <div class="kpi-grid" id="rap-kpis"></div>
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">Suivi &amp; Historique Rapports FO-21</h2>
@@ -4410,6 +4437,7 @@
         </div>
         <div id="rap-history-list" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
+      </div>
     </section>
 
     <!-- TAB 2: MENSUELS (ORGANES & PALANS) -->
@@ -4425,6 +4453,11 @@
 
         <!-- Sub-panel Organes -->
         <div id="panel-organes">
+          <div class="seg-group" style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;">
+            <button type="button" class="seg-btn active" id="btn-o-sub-form" style="font-size:12px;">1. Contrôle Organes (100%)</button>
+            <button type="button" class="seg-btn" id="btn-o-sub-hist" style="font-size:12px;">2. Suivi &amp; Historique</button>
+          </div>
+          <div id="o-subpanel-form">
           <div class="grid-3">
             <div class="field">
               <label for="o-zone">Zone (FC-60 à FC-64)</label>
@@ -4460,8 +4493,9 @@
           <button type="button" class="btn btn-primary btn-block" id="btn-save-organes" style="margin-top:12px;">
             Enregistrer Vérification Organes
           </button>
-
-          <div style="margin-top:18px;padding-top:14px;border-top:1.5px solid var(--border);">
+          </div>
+          <div id="o-subpanel-hist" style="display:none;">
+          <div>
             <div class="card-header" style="margin-bottom:8px;">
               <h3 class="card-title" style="font-size:14px;">Vérifications Organes Enregistrées</h3>
               <span class="card-code" id="o-hist-count">0 relevé(s)</span>
@@ -4493,10 +4527,16 @@
             </div>
             <div id="o-history-list" style="display:flex;flex-direction:column;gap:10px;"></div>
           </div>
+          </div>
         </div>
 
         <!-- Sub-panel Palans -->
         <div id="panel-palans" style="display:none;">
+          <div class="seg-group" style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;">
+            <button type="button" class="seg-btn active" id="btn-p-sub-form" style="font-size:12px;">1. Check-list Palans (100%)</button>
+            <button type="button" class="seg-btn" id="btn-p-sub-hist" style="font-size:12px;">2. Suivi &amp; Historique</button>
+          </div>
+          <div id="p-subpanel-form">
           <div class="grid-2">
             <div class="field">
               <label for="p-equip">Palan / Pont Roulant</label>
@@ -4522,8 +4562,9 @@
           <button type="button" class="btn btn-primary btn-block" id="btn-save-palans" style="margin-top:12px;">
             Enregistrer Vérification Palan
           </button>
-
-          <div style="margin-top:18px;padding-top:14px;border-top:1.5px solid var(--border);">
+          </div>
+          <div id="p-subpanel-hist" style="display:none;">
+          <div>
             <div class="card-header" style="margin-bottom:8px;">
               <h3 class="card-title" style="font-size:14px;">Vérifications Palans Enregistrées</h3>
               <span class="card-code" id="p-hist-count">0 relevé(s)</span>
@@ -4548,6 +4589,7 @@
               <button type="button" class="btn btn-xs btn-outline" id="btn-p-hist-reset">✕ Réinitialiser filtres</button>
             </div>
             <div id="p-history-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
           </div>
         </div>
       </div>
@@ -8850,11 +8892,67 @@
     document.getElementById('subpanel-fo21').style.display = 'none';
   });
   document.getElementById('btn-sub-fo21').addEventListener('click', () => {
-    document.getElementById('btn-sub-fo21').classList.add('active');
-    document.getElementById('btn-sub-tournee').classList.remove('active');
-    document.getElementById('subpanel-tournee').style.display = 'none';
-    document.getElementById('subpanel-fo21').style.display = 'flex';
+    if (typeof goToTab === 'function') {
+      goToTab('rapport');
+      const fBtn = document.getElementById('btn-rap-sub-form');
+      const hBtn = document.getElementById('btn-rap-sub-hist');
+      const fPan = document.getElementById('rap-subpanel-form');
+      const hPan = document.getElementById('rap-subpanel-hist');
+      if (fBtn && hBtn && fPan && hPan) {
+        fBtn.classList.add('active'); hBtn.classList.remove('active');
+        fPan.style.display = 'flex'; hPan.style.display = 'none';
+      }
+    }
   });
+  document.getElementById('btn-rap-go-tournee')?.addEventListener('click', () => {
+    if (typeof goToTab === 'function') {
+      goToTab('tournee');
+      document.getElementById('btn-sub-tournee')?.click();
+    }
+  });
+  document.getElementById('btn-t-sub-form')?.addEventListener('click', () => {
+    document.getElementById('btn-t-sub-form').classList.add('active');
+    document.getElementById('btn-t-sub-hist').classList.remove('active');
+    document.getElementById('t-subpanel-form').style.display = 'flex';
+    document.getElementById('t-subpanel-hist').style.display = 'none';
+  });
+  document.getElementById('btn-t-sub-hist')?.addEventListener('click', () => {
+    document.getElementById('btn-t-sub-hist').classList.add('active');
+    document.getElementById('btn-t-sub-form').classList.remove('active');
+    document.getElementById('t-subpanel-form').style.display = 'none';
+    document.getElementById('t-subpanel-hist').style.display = 'flex';
+    if (typeof renderTourneeHistory === 'function') renderTourneeHistory();
+  });
+  document.getElementById('btn-rap-sub-form')?.addEventListener('click', () => {
+    document.getElementById('btn-rap-sub-form').classList.add('active');
+    document.getElementById('btn-rap-sub-hist').classList.remove('active');
+    document.getElementById('rap-subpanel-form').style.display = 'flex';
+    document.getElementById('rap-subpanel-hist').style.display = 'none';
+  });
+  document.getElementById('btn-rap-sub-hist')?.addEventListener('click', () => {
+    document.getElementById('btn-rap-sub-hist').classList.add('active');
+    document.getElementById('btn-rap-sub-form').classList.remove('active');
+    document.getElementById('rap-subpanel-form').style.display = 'none';
+    document.getElementById('rap-subpanel-hist').style.display = 'flex';
+    if (typeof renderRapportHistory === 'function') renderRapportHistory();
+  });
+  window.__unlockSaveTourneeBtn = function() {
+    const b = document.getElementById('btn-save-tournee');
+    if (b && b.disabled) {
+      b.disabled = false;
+      b.style.opacity = '';
+      b.textContent = state.editingTourneeId ? 'Mettre à jour la Check-list Tournée' : 'Enregistrer la Check-list Tournée';
+    }
+  };
+  const _tFormPanel = document.getElementById('t-subpanel-form');
+  if (_tFormPanel) {
+    ['input', 'change'].forEach(ev => _tFormPanel.addEventListener(ev, () => window.__unlockSaveTourneeBtn()));
+    _tFormPanel.addEventListener('click', (e) => {
+      if (e.target && e.target.closest('.chip, .s-pill, #btn-t-allmax, #btn-etat-marche, #btn-etat-arret')) {
+        window.__unlockSaveTourneeBtn();
+      }
+    });
+  }
 
   // --- TAB 1: TOURNÉE ---
 
@@ -8999,7 +9097,6 @@
     const s = ((label || '') + ' ' + (cat || '')).toLowerCase();
     return s.includes('organes de sécurité')
       || s.includes('parties tournantes')
-      || s.includes('armoires')
       || s.includes('câbles')
       || s.includes('portes de la machine')
       || s.includes('porte de protection')
@@ -9813,6 +9910,12 @@
       else db.tournees.unshift(rec);
     } else {
       db.tournees.unshift(rec);
+    }
+    const _saveBtnLock = document.getElementById('btn-save-tournee');
+    if (_saveBtnLock) {
+      _saveBtnLock.disabled = true;
+      _saveBtnLock.style.opacity = '0.72';
+      _saveBtnLock.textContent = 'Check-list enregistrée ✓ (modifiez pour réactiver)';
     }
     const wasEditing = !!state.editingTourneeId;
     saveDB();
@@ -10661,6 +10764,32 @@
     document.getElementById('btn-m-organes').classList.remove('active');
     document.getElementById('panel-palans').style.display = '';
     document.getElementById('panel-organes').style.display = 'none';
+  });
+  document.getElementById('btn-o-sub-form')?.addEventListener('click', () => {
+    document.getElementById('btn-o-sub-form').classList.add('active');
+    document.getElementById('btn-o-sub-hist').classList.remove('active');
+    document.getElementById('o-subpanel-form').style.display = '';
+    document.getElementById('o-subpanel-hist').style.display = 'none';
+  });
+  document.getElementById('btn-o-sub-hist')?.addEventListener('click', () => {
+    document.getElementById('btn-o-sub-hist').classList.add('active');
+    document.getElementById('btn-o-sub-form').classList.remove('active');
+    document.getElementById('o-subpanel-form').style.display = 'none';
+    document.getElementById('o-subpanel-hist').style.display = '';
+    if (typeof renderOrganesHistory === 'function') renderOrganesHistory();
+  });
+  document.getElementById('btn-p-sub-form')?.addEventListener('click', () => {
+    document.getElementById('btn-p-sub-form').classList.add('active');
+    document.getElementById('btn-p-sub-hist').classList.remove('active');
+    document.getElementById('p-subpanel-form').style.display = '';
+    document.getElementById('p-subpanel-hist').style.display = 'none';
+  });
+  document.getElementById('btn-p-sub-hist')?.addEventListener('click', () => {
+    document.getElementById('btn-p-sub-hist').classList.add('active');
+    document.getElementById('btn-p-sub-form').classList.remove('active');
+    document.getElementById('p-subpanel-form').style.display = 'none';
+    document.getElementById('p-subpanel-hist').style.display = '';
+    if (typeof renderPalansHistory === 'function') renderPalansHistory();
   });
 
   function selectOrganesZone(zId) {
@@ -13582,10 +13711,10 @@
             <span class="badge ${cCls}">${escXml(ec.canal)}</span>
             <span class="badge ${sCls}">${escXml(ec.statut)}${ec.bon ? ' • N° ' + escXml(ec.bon) : ''}</span>
           </div>
-          ${!isExp ? `<div style="font-size:12px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escXml(ec.critCat)} — ${escXml(ec.desc)}</div>` : ''}
+          ${!isExp ? `<div style="font-size:12px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ec.critCat ? escXml(ec.critCat) + ' — ' : ''}${escXml(ec.desc)}</div>` : ''}
         </div>
         <div class="ec-card-details" style="display:${isExp ? 'block' : 'none'};margin-top:8px;padding-top:8px;border-top:1px solid #f1f5f9;">
-        <div style="font-size:12.5px;font-weight:700;">Critère : ${escXml(ec.critCat)} &mdash; ${escXml(ec.desc)}</div>
+        <div style="font-size:12.5px;font-weight:700;">Critère : ${ec.critCat ? escXml(ec.critCat) + ' &mdash; ' : ''}${escXml(ec.desc)}</div>
         ${ec.risque ? `<div class="hist-meta"><strong>Risque :</strong> ${escXml(ec.risque)}</div>` : ''}
         ${ec.cause ? `<div class="hist-meta"><strong>Cause :</strong> ${escXml(ec.cause)}</div>` : ''}
         <div class="hist-meta"><strong>Action :</strong> ${escXml(ec.action)}${ec.remarqueTerrain ? ' &bull; <span style="color:#1d4ed8;font-weight:800;"> ' + escXml(ec.remarqueTerrain) + '</span>' : ''}${ec.fo02Date ? ' • FO-02 du ' + fmtFrDate(ec.fo02Date) : ''}${ec.dateReal ? ' • Clôturé le ' + fmtFrDate(ec.dateReal) : ''}</div>
@@ -15923,6 +16052,20 @@ const ecWaBtn = e.target.closest('button[data-ec-wa]');
         malfixe: { cause: "Boîtier / armoire électrique laissé ouvert ou mal fixé.", action: "Fermer et verrouiller l'armoire / refixer le boîtier solidement." },
         bricolage: { cause: "Boîtier maintenu fermé de façon artisanale (fil / scotch).", action: "Réparer la fixation d'origine pour garantir la fermeture étanche." },
         usure: { cause: "Joint d'étanchéité du boîtier usé / présence de poussière interne.", action: "Nettoyer l'intérieur et remplacer le joint d'étanchéité." }
+      }
+    },
+    armoire_ouverte: {
+      cat: 'elec', label: 'Armoire électrique ouverte', subject: "Armoire électrique",
+      keywords: 'armoire electrique ouverte porte coffret fermer serrure maintenance محلولة ارموار',
+      canal: 'Agent Technique', critCat: 'Armoires électriques',
+      desc: "Armoire électrique laissée ouverte exposant les opérateurs à un risque d'électrisation et d'intrusion de poussière.",
+      cause: "Porte de l'armoire électrique laissée ouverte / non verrouillée.",
+      action: "Fermer immédiatement l'armoire électrique (fermeture simple par maintenance sans bon si serrure intacte).",
+      variants: {
+        malfixe: { cause: "Porte de l'armoire électrique laissée ouverte ou mal enclenchée.", action: "Fermer et verrouiller l'armoire électrique (sans bon si serrure intacte)." },
+        hs: { cause: "Serrure / poignée de l'armoire électrique hors service empêchant la fermeture.", action: "Réparer / remplacer la serrure et fermer l'armoire (Bon maintenance requis)." },
+        endommage: { cause: "Porte ou charnière de l'armoire électrique endommagée.", action: "Réparer la porte / charnière et assurer la fermeture sécurisée." },
+        absent: { cause: "Porte / plastron de l'armoire électrique absent(e).", action: "Remettre une porte / plastron conforme et verrouiller l'armoire." }
       }
     },
     palan: {
