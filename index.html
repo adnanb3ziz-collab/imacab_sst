@@ -8710,6 +8710,10 @@
     if (stepBtn) stepBtn.style.display = (tab !== 'home' && navStack.length >0) ? 'inline-flex' : 'none';
   }
   function goToTab(tab, pushHist = true) {
+    if (tab === 'ecarts' && state.ecFilter === 'REALISE') {
+      state.ecFilter = 'ALL';
+      document.querySelectorAll('#ec-filters .chip').forEach(c => c.classList.toggle('active', c.dataset.ecfilter === 'ALL'));
+    }
     const prevTab = state.tab;
     if (pushHist && prevTab && prevTab !== tab) {
       navStack.push(prevTab);
@@ -13662,7 +13666,12 @@
     else if (state.ecFilter === 'AMELIO') rows = rows.filter(x =>inferActionNature(x) === 'Amélioration');
     else if (state.ecFilter === 'NEW_YEAR') rows = rows.filter(x => matchYearSimple(x.date));
     else if (state.ecFilter === 'RELIQUAT') rows = rows.filter(x => isEcartReliquat(x));
-    else if (state.ecFilter === 'REALISE') { goToTab('realises'); return; }
+    else if (state.ecFilter === 'REALISE') {
+      state.ecFilter = 'ALL';
+      document.querySelectorAll('#ec-filters .chip').forEach(c => c.classList.toggle('active', c.dataset.ecfilter === 'ALL'));
+      goToTab('realises');
+      return;
+    }
 
     if (fZone) rows = rows.filter(x =>x.zone === fZone);
     if (q) {
